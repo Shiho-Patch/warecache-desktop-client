@@ -1,0 +1,88 @@
+#include <ui/ui_menu_bar.h>
+
+bool show_menu_bar(enum view_type *view) {
+    bool retval = true;
+    if (ImGui::BeginMenuBar())
+    {
+        if( ImGui::BeginMenu("File")) {
+            /* File Menu */
+            if (ImGui::MenuItem("New Part")) {
+                y_log_message(Y_LOG_LEVEL_DEBUG, "New Part menu clicked");
+            } 
+            else if (ImGui::MenuItem("New BOM")) {
+                y_log_message(Y_LOG_LEVEL_DEBUG, "New BOM menu clicked");
+            } 
+            else if (ImGui::MenuItem("New Project")) {
+                y_log_message(Y_LOG_LEVEL_DEBUG, "New Project menu clicked");
+            } 
+            else if (ImGui::MenuItem("Import Parts")) {
+                y_log_message(Y_LOG_LEVEL_DEBUG, "Import Parts menu clicked");
+            } 
+            else if (ImGui::MenuItem("Quit")) {
+                /* Exit application, run flag should be terminated */
+                retval = false;
+            }
+            ImGui::EndMenu();
+
+        }
+        /* Edit Menu */
+        if (ImGui::BeginMenu("Edit")) {
+            if (ImGui::MenuItem("Edit Project")) {
+
+            } 
+            else if (ImGui::MenuItem("Edit Part")) {
+                y_log_message(Y_LOG_LEVEL_DEBUG, "Edit Part menu clicked");
+            } 
+            else if (ImGui::MenuItem("Application Settings")) {
+                
+            }
+            ImGui::EndMenu();
+        }
+
+        /* View Menu */
+        if (ImGui::BeginMenu("View")) {
+            if (ImGui::MenuItem("Project View")) {
+                *view = project_view;
+            } 
+            else if (ImGui::MenuItem("Part View")) {
+                *view = part_view;
+            } 
+            else if (ImGui::MenuItem("Inventory View")) {
+                *view = inventory_view;
+            }
+            ImGui::EndMenu();
+        }
+
+        /* Network Menu */
+        if (ImGui::BeginMenu("Network")) {
+            if (ImGui::MenuItem("Connect")) {
+                y_log_message(Y_LOG_LEVEL_DEBUG, "Clicked Network->connect");
+            } 
+            else if (ImGui::MenuItem("Server Settings")) {
+            
+            } 
+            else if (ImGui::MenuItem("Server Status")) {
+            
+            }
+            ImGui::EndMenu();
+        }
+
+        /* Help Menu */
+        if (ImGui::BeginMenu("Help")) {
+            if (ImGui::MenuItem("About")) {
+
+            } 
+            else if (ImGui::MenuItem("Documentation")) {
+
+            } 
+            else if (ImGui::MenuItem("Contact Support")) {
+            
+            }
+            ImGui::EndMenu();
+        }
+
+        ImGui::EndMenuBar();
+    }
+  /* Run flag should remain true */
+  return retval;
+}

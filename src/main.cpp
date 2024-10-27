@@ -6,6 +6,7 @@
  */
 
 /* Need this because C++ sucks */
+#include "ui/ui_main.h"
 #define restrict __restrict__
 
 #include <GLFW/glfw3.h>
@@ -28,6 +29,7 @@
 #include <vector>
 
 #include <ui/ui_themes.h>
+#include <ui/ui_main.h>
 
 // #include <bom_cache.h>
 // #include <part_cache.h>
@@ -78,14 +80,6 @@ static bool show_all_projects = false;
 #else
 #define DB_REFRESH_SEC (5 * 1000)
 #endif
-
-enum view_type {
-  project_view,
-  part_view,
-  inventory_view,
-};
-
-static enum view_type current_view = project_view;
 
 bool show_new_part_window = false;
 bool show_edit_part_window = false;
@@ -148,9 +142,7 @@ static int thread_ui(GLFWwindow **win) {
     
     /* Window Routing Logic */
 
-
-
-
+    run_flag = root_view();
 
     ImGui::End();
 

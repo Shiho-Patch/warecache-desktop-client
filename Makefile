@@ -297,6 +297,7 @@ COBJ		 = $(CSRC:.c=.o)
 CDEP	 	 = $(COBJ:.o=.d)
 
 CXXSRC		+= $(wildcard $(SRC_DIR)/*.cpp)
+CXXSRC		+= $(wildcard $(SRC_DIR)/**/*.cpp)
 CXXOBJ		 = $(CXXSRC:.cpp=.o)
 CXXDEP		 = $(CXXOBJ:.o=.d)
 

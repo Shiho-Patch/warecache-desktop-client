@@ -5,15 +5,16 @@
  * 	SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-#ifndef UI_PROJVIEW_H
-#define UI_PROJVIEW_H
+#ifndef UI_MAIN_H
+#define UI_MAIN_H
 
 #include <imgui.h>
 #include <misc/cpp/imgui_stdlib.h>
 #include <time.h>
 #include <vector>
 #include <yder.h>
+#include <ui/ui_view_settings.h>
 
-void root_view( std::string  );
+bool root_view(void);
 
-#endif /* UI_PROJVIEW_H */
+#endif /* UI_MAIN_H */

@@ -5,8 +5,8 @@
 *.d
 *.o
 imgui.ini
-pop
-pop.exe
+warecache
+warecache.exe
 imgui/**/*.d
 imgui/**/*.o
 *.log
@@ -25,6 +25,6 @@ plugins/mfg_digikey/cache-sandbox/
 plugins/mfg_digikey/cache-production/
 redis-server.old/
 apply.sh
-tests/pop-tests
+tests/wc-tests
 tests/test-report.xml
 .cache
