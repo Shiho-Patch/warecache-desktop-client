@@ -1,0 +1,15 @@
+[submodule "imgui"]
+	path = imgui
+	url = https://github.com/ocornut/imgui.git
+[submodule "implot"]
+	path = implot
+	url = https://github.com/epezent/implot.git
+[submodule "libs/yder"]
+	path = libs/yder
+	url = https://github.com/babelouest/yder.git
+[submodule "libs/orcania"]
+	path = libs/orcania
+	url = https://github.com/babelouest/orcania.git
+[submodule "imgui-filedialog"]
+	path = imgui-filedialog
+	url = https://gitlab.slant.tech/open-source/L2DFileDialog.git
