@@ -437,7 +437,7 @@ valgrind: $(PRGNAME)
 %.d: %.cpp
 	@$(CXX) $(CXXFLAGS) $< -MM -MT $(@:.d=.o) >$@
 
-.PHONY: clean clean-lib #tests check
+.PHONY: clean clean-lib clean-imgui clean-implot #tests check
 clean:
 	-@echo "Cleaning project files"
 	-@rm -f $(COBJ)
@@ -459,6 +459,12 @@ clean:
 	-@rm -rf ./release
 #	-@$(MAKE) -C ./tests clean
 
+clean-imgui:
+	-@cd $(IMGUI) && git clean -d -f -x
+
+clean-implot:
+	-@cd $(IMPLOT) && git clean -d -f -x
+
 clean-lib:
 	-@echo "Cleaning libraries"
 #	-@$(MAKE) -C ./redis clean
@@ -467,6 +473,7 @@ clean-lib:
 #	-@rm -rf $(LIBHIREDIS_DIR)/build
 #	-@rm -rf $(LIBJSONC_DIR)/build
 	-@rm -rf $(LIB_INSTALL_DIR_BASE)
+
 
 
 -include $(CDEP) $(CXXDEP)
