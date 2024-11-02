@@ -142,6 +142,15 @@ COPTIONS += $(OPTIONS)
 CXXOPTIONS  += -std=gnu++17
 CXXOPTIONS += $(OPTIONS)
 
+# Rust library
+WC_API_DIR = ./wc-api
+WC_API_LIB_DIR.DEBUG = $(WC_API_DIR)/target/debug
+WC_API_LIB_DIR.RELEASE = $(WC_API_DIR)/target/release
+WC_API_LIB_DIR = ${WC_API_LIB_DIR.${BUILD}} 
+WC_API_LIB.DEBUG = $(WC_API_LIB_DIR.DEBUG)/libwc_api.so
+WC_API_LIB.RELEASE = $(WC_API_LIB_DIR.RELEASE)/libwc_api.so
+WC_API_LIB = ${WC_API_LIB.${BUILD}} 
+
 # External Library Locations
 LIBDIR= ./libs
 LIBYDER_DIR= $(LIBDIR)/yder
@@ -195,9 +204,10 @@ INC += -I./imgui
 INC += -I./imgui/backends
 INC += -I./imgui-filedialog/L2DFileDialog/src
 INC += -I./implot
+INC += -I$(RUSTSRC_DIR)
 #INC += -I./redis
 INC += `pkg-config --cflags glfw3`
-
+LDFLAGS += -L$(WC_API_LIB_DIR) -lwc_api
 #Library options for each OS
 ifeq ($(OS), Windows)
 INC     += -I/usr/x86_64-w64-mingw/include -I$(LIB_INSTALL_DIR)/include
@@ -246,6 +256,8 @@ endif
 endif
 
 endif
+
+
 
 CFLAGS  += -std=gnu17 -DHAVE_INLINE
 CFLAGS	+= $(INC)
@@ -300,6 +312,13 @@ CXXSRC		+= $(wildcard $(SRC_DIR)/*.cpp)
 CXXSRC		+= $(wildcard $(SRC_DIR)/**/*.cpp)
 CXXOBJ		 = $(CXXSRC:.cpp=.o)
 CXXDEP		 = $(CXXOBJ:.o=.d)
+
+RUSTSRC_DIR	 = ./wc-api/src
+RUSTSRC 	 = $(wildcard $(SRC_DIR)/*.rs)
+RUSTSRC 	+= $(wildcard $(SRC_DIR)/boms/*.rs)
+RUSTSRC 	+= $(wildcard $(SRC_DIR)/parts/*.rs)
+RUSTSRC 	+= $(wildcard $(SRC_DIR)/prjs/*.rs)
+RUSTSRC 	+= $(wildcard $(SRC_DIR)/invs/*.rs)
 
 ifeq ($(OS), Windows)
 #all: libyder libhiredis $(PRGNAME) 
@@ -428,16 +447,40 @@ endif
 #	make -C $(LIBJSONC_DIR)/build 
 #	make -C $(LIBJSONC_DIR)/build install
 
-valgrind: $(PRGNAME)
-	valgrind --tool=memcheck --leak-check=full --show-leak-kinds=all --track-origins=yes --show-reachable=yes --read-inline-info=yes --show-leak-kinds=possible  --gen-suppressions=all --log-file="valgrind.log" ./$(PRGNAME)
-#	valgrind --leak-check=yes --track-origins=yes --show-reachable=yes --read-inline-info=yes --show-leak-kinds=possible --xtree-leak=yes --xtree-memory=full --gen-suppressions=all --xtree-memory-file="xtree_mem.log" --log-file="valgrind.log" ./$(PRGNAME)
+valgrind: memcheck leakcheck
+
+memcheck: $(PRGNAME)
+	env LD_LIBRARY_PATH=$(WC_API_LIB_DIR) LD_PRELOAD=$(WC_API_LIB) valgrind --tool=memcheck --leak-check=full --show-leak-kinds=all --track-origins=yes --show-reachable=yes --read-inline-info=yes --show-leak-kinds=possible  --gen-suppressions=all --log-file="valgrind.log" ./$(PRGNAME)
+	mv ./valgrind.log ./memcheck.log
+
+leakcheck: $(PRGNAME)
+	env LD_LIBRARY_PATH=$(WC_API_LIB_DIR) LD_PRELOAD=$(WC_API_LIB) valgrind --leak-check=yes --track-origins=yes --show-reachable=yes --read-inline-info=yes --show-leak-kinds=possible --xtree-leak=yes --xtree-memory=full --gen-suppressions=all --xtree-memory-file="xtree_mem.log" --log-file="valgrind.log" ./$(PRGNAME)
+	mv ./valgrind.log ./leakcheck.log
+
+$(RUSTSRC_DIR)/wc-api.h: $(WC_API_LIB.${BUILD})
+
+$(RUSTSRC_DIR)/wc-api-cpp.h: $(WC_API_LIB.${BUILD})
+
+$(WC_API_LIB.DEBUG): $(RUSTSRC)
+	cd $(RUSTSRC_DIR) && cargo build
+
+$(WC_API_LIB.RELEASE): $(RUSTSRC)
+	cd $(RUSTSRC_DIR) && cargo build -r
+
+run: $(PRGNAME) $(RUSTSRC_DIR)/wc-api-cpp.h
+	env LD_LIBRARY_PATH=$(WC_API_LIB_DIR) LD_PRELOAD=$(WC_API_LIB) ./$(PRGNAME)
+
+gdb: $(PRGNAME) $(RUSTSRC_DIR)/wc-api-cpp.h
+	env LD_LIBRARY_PATH=$(WC_API_LIB_DIR) LD_PRELOAD=$(WC_API_LIB) gdb ./$(PRGNAME)
+
 
 %.d: %.c
 	@$(CC) $(CFLAGS) $< -MM -MT $(@:.d=.o) >$@
 %.d: %.cpp
 	@$(CXX) $(CXXFLAGS) $< -MM -MT $(@:.d=.o) >$@
 
-.PHONY: clean clean-lib clean-imgui clean-implot #tests check
+.PHONY: clean clean-lib clean-imgui clean-implot $(RUSTSRC_DIR)/wc-api-cpp.h $(WC_API_LIB.DEBUG) $(WC_API_LIB.RELEASE)
+ #tests check
 clean:
 	-@echo "Cleaning project files"
 	-@rm -f $(COBJ)
