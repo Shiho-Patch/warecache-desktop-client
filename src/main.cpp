@@ -31,6 +31,8 @@
 #include <ui/ui_themes.h>
 #include <ui/ui_main.h>
 
+#include <wc-api/wc-api-cpp.h>
+
 // #include <bom_cache.h>
 // #include <part_cache.h>
 // #include <prj_cache.h>
@@ -61,8 +63,6 @@ struct db_settings_t {
 static struct db_settings_t db_set = {NULL, 0};
 static struct dbinfo_t *dbinfo = nullptr;
 
-static std::mutex partvec_mtx;
-
 static void glfw_error_callback(int error, const char *description) {
   y_log_message(Y_LOG_LEVEL_ERROR, "GLFW Error %d: %s", error, description);
 }
@@ -81,12 +81,12 @@ static bool show_all_projects = false;
 #define DB_REFRESH_SEC (5 * 1000)
 #endif
 
-bool show_new_part_window = false;
-bool show_edit_part_window = false;
-bool show_new_proj_window = false;
-bool show_new_bom_window = false;
-bool show_import_parts_window = false;
-bool show_db_settings_window = false;
+// bool show_new_part_window = false;
+// bool show_edit_part_window = false;
+// bool show_new_proj_window = false;
+// bool show_new_bom_window = false;
+// bool show_import_parts_window = false;
+// bool show_db_settings_window = false;
 
 #define DEFAULT_ROOT_W 1280
 #define DEFAULT_ROOT_H 720
@@ -94,12 +94,12 @@ bool show_db_settings_window = false;
 /* Variable to continue running */
 static std::atomic<bool> run_flag = true;
 
-static int thread_srv_update(){
+static int thread_srv_update(DataCache** cache){
 
     return 0;
 }
 
-static int thread_ui(GLFWwindow **win) {
+static int thread_ui(DataCache** cache, GLFWwindow** win) {
   y_log_message(Y_LOG_LEVEL_INFO, "Start thread_ui");
 
   GLFWwindow *window = *win;
@@ -142,7 +142,7 @@ static int thread_ui(GLFWwindow **win) {
     
     /* Window Routing Logic */
 
-    run_flag = root_view();
+    run_flag = root_view(cache);
 
     ImGui::End();
 
@@ -178,6 +178,14 @@ int main(int, char **) {
   /* Initialize logging */
   y_init_logs("warecache", Y_LOG_MODE_FILE, Y_LOG_LEVEL_DEBUG, "./warecache.log",
               "warecache Inventory Management");
+
+  /* Create data cache; these settings provide preallocation for arrays */
+  const uint64_t maxprjs    = 256;//32768;
+  const uint64_t maxboms    = 256;//32768;
+  const uint64_t maxinv     = 256;//32768;
+  const uint64_t maxptypes  = 256;//32768;
+
+  static DataCache** data_cache = new_cache(maxprjs, maxboms, maxinv, maxptypes);
 
   /* initialize GLFW/OpenGL */
 
@@ -262,12 +270,15 @@ int main(int, char **) {
    * like it either. Leaving commented out part incase opengl/glfw isn't used
    * in the future */
 
-  thread_ui(&window);
+  thread_ui(data_cache, &window);
   /* Join threads */
   //	ui.join();
 
   /* Make sure that if the UI is closed, subsequent threads also close too */
   run_flag = false;
+
+  /* Free the data cache */
+  free_cache(data_cache);
 
   y_close_logs();
 

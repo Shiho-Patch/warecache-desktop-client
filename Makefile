@@ -235,7 +235,7 @@ INC      += -I$(LIB_INSTALL_DIR)/linux/include
 INC		 += `$(PYTHON_CONFIG) --includes`
 LDFLAGS  += -lc
 #LDFLAGS   = -lhiredis -ljson-c -lyder -lpthread
-LDFLAGS   = -lyder -lpthread
+LDFLAGS  += -lyder -lpthread
 LDFLAGS  += -lGL
 LDFLAGS  += `pkg-config --static --libs glfw3`
 #LDFLAGS  += `$(PYTHON_CONFIG) --ldflags --embed`
@@ -348,7 +348,7 @@ endif
 
 ifeq ($(OS), Linux)
 all: $(PRGNAME)
-$(PRGNAME): $(COBJ) $(CXXOBJ) #./redis/libredis-wrapper.a
+$(PRGNAME): $(COBJ) $(CXXOBJ) $(WC_API_LIB) #./redis/libredis-wrapper.a
 	-@echo "Linking $@"
 	-@$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $^
 
@@ -481,7 +481,7 @@ gdb: $(PRGNAME) $(RUSTSRC_DIR)/wc-api-cpp.h
 
 .PHONY: clean clean-lib clean-imgui clean-implot $(RUSTSRC_DIR)/wc-api-cpp.h $(WC_API_LIB.DEBUG) $(WC_API_LIB.RELEASE)
  #tests check
-clean:
+clean: clean-imgui clean-implot
 	-@echo "Cleaning project files"
 	-@rm -f $(COBJ)
 	-@rm -f $(CXXOBJ)

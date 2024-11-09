@@ -28,3 +28,4 @@ apply.sh
 tests/wc-tests
 tests/test-report.xml
 .cache
+.gdbinit

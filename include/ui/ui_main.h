@@ -14,7 +14,8 @@
 #include <vector>
 #include <yder.h>
 #include <ui/ui_view_settings.h>
+#include <wc-api/wc-api-cpp.h>
 
-bool root_view(void);
+bool root_view(DataCache** cache);
 
 #endif /* UI_MAIN_H */
