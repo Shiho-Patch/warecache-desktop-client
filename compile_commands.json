@@ -1,7 +1,0 @@
-[
-    {
-        "command": "c++ -c -I./ -I./include -I./imgui -I./imgui/backends -I./imgui-filedialog/L2DFileDialog/src -I./implot -I/home/bit0fun/Documents/workspace/Slant_Tech/Products/inventory-management/client/redo/libs/install/linux/linux/include -I/usr/include/python3.12 -I/usr/include/python3.12 -std=gnu++17 -fstack-protector -fstack-clash-protection -D_FORTIFY_SOURCES=2 -D_GNU_SOURCE -fsanitize=undefined -D_GLIBCXX_USE_CXX11_ABI=0 -ggdb3 -fvar-tracking -fvar-tracking-assignments -ginline-points -gstatement-frontiers -o src/main.o src/main.cpp",
-        "directory": "/home/bit0fun/Documents/workspace/Slant_Tech/Products/inventory-management/client/redo",
-        "file": "/home/bit0fun/Documents/workspace/Slant_Tech/Products/inventory-management/client/redo/src/main.cpp"
-    }
-]
