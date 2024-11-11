@@ -347,7 +347,7 @@ $(PRGNAME): $(COBJ) $(CXXOBJ) $(LIBS)
 endif
 
 ifeq ($(OS), Linux)
-all: $(PRGNAME)
+all: $(PRGNAME) compile_commands.json
 $(PRGNAME): $(COBJ) $(CXXOBJ) $(WC_API_LIB) #./redis/libredis-wrapper.a
 	-@echo "Linking $@"
 	-@$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $^
@@ -473,7 +473,6 @@ run: $(PRGNAME) $(RUSTSRC_DIR)/wc-api-cpp.h
 gdb: $(PRGNAME) $(RUSTSRC_DIR)/wc-api-cpp.h
 	env LD_LIBRARY_PATH=$(WC_API_LIB_DIR) LD_PRELOAD=$(WC_API_LIB) gdb ./$(PRGNAME)
 
-
 %.d: %.c
 	@$(CC) $(CFLAGS) $< -MM -MT $(@:.d=.o) >$@
 %.d: %.cpp
@@ -500,6 +499,8 @@ clean: clean-imgui clean-implot
 	-@rm -f ./**/*.d
 	-@rm -f *.gcov
 	-@rm -rf ./release
+	-@rm -rf ./*.log
+	-@rm -rf ./xtleak.*
 #	-@$(MAKE) -C ./tests clean
 
 clean-imgui:

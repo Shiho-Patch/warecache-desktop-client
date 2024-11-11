@@ -10,17 +10,16 @@
 
 
 static void part_data_window(DataCache **cache, char* ptype);
-static void show_part_select_window(DataCache **cache, char **selected);
+static void show_part_select_window(DataCache **cache );
 static void new_part_window( bool* show, DataCache** cache );
 static void edit_part_window( bool* show, DataCache** cache );
 static void display_parts( DataCache** cache, char* ptype, bool* clicked );
 static void part_analytic_tab(DataCache **cache, char *ptype);
-static void part_data_window(DataCache **cache, char *ptype);
+static void part_data_window(DataCache **cache );
 static void part_info_tab(DataCache **cache, char *ptype);
 void partinfo_window(DataCache **cache);
 
 void show_part_view( DataCache** cache, ImGuiTableFlags table_flags ){
-	static char selected_ptype[128] = {0};
 
 	if( ImGui::BeginTable("view_split", 2, table_flags) ){
 		
@@ -30,7 +29,7 @@ void show_part_view( DataCache** cache, ImGuiTableFlags table_flags ){
 		/* Show project view */
 		ImGui::BeginChild("Part Type Selector", ImVec2(ImGui::GetContentRegionAvail().x * 0.95f, ImGui::GetContentRegionAvail().y * 0.95f ));
 		if( nullptr != cache ){
-			show_part_select_window(cache, (char**) &selected_ptype);
+			show_part_select_window(cache );
 		}
 		ImGui::EndChild();
 
@@ -40,7 +39,7 @@ void show_part_view( DataCache** cache, ImGuiTableFlags table_flags ){
 
 		/* Get selected part type cache info */
 		if( nullptr != cache ){
-			part_data_window( cache, selected_ptype );
+			part_data_window( cache );
 		} 
 
 		ImGui::EndChild();
@@ -50,9 +49,14 @@ void show_part_view( DataCache** cache, ImGuiTableFlags table_flags ){
 
 }
 
-static void show_part_select_window(DataCache** cache, char** selected ){
+static void show_part_select_window(DataCache** cache ){
 	
 	const float TEXT_BASE_WIDTH = ImGui::CalcTextSize("A").x;
+
+	/* The selected part type */
+	char** selected = cache_get_selected_part_type(cache);
+
+
 
 	/* Following does nothing; was copied from example code, forget what it was
 	 * for or where it came from. Should pend deletion at some point, unless
@@ -93,30 +97,27 @@ static void show_part_select_window(DataCache** cache, char** selected ){
 		ImGui::TableNextRow();
 		ImGui::TableNextColumn();
 
-		size_t npart_types = cache_part_type_len(cache);
-		char** ptypes = (char**) calloc( npart_types, sizeof(char*) );
-		size_t mdata_nptypes = cache_get_part_type_names(cache, ptypes);
-
-
+		//size_t npart_types = cache_part_type_len(cache);
+		char** ptypes;// = (char***) calloc( 1, sizeof(char*) );
+		size_t npart_types = cache_get_part_type_names(cache, &ptypes);
+		//printf("Number of part types: %u\n", npart_types);
 		if( npart_types > 0 ){
 			bool node_clicked = false;
 			for( unsigned int i = 0; i < npart_types; i++ ){
 				/* Check if item has been clicked */
-				display_parts(cache, ptypes[i], &(node_clicked));
-				if( cache_is_selected_part_type(cache, ptypes[i]) ){
-					y_log_message( Y_LOG_LEVEL_DEBUG, "Part type %s is open", ptypes[i] );
-					*selected = strndup(ptypes[i], 128);
+				if ( ptypes != nullptr && ptypes[i] != nullptr ) {
+					//printf("Ptype[%u]: %s\n", i, ptypes[i]);
+					display_parts(cache, ptypes[i], &(node_clicked));
+					bool part_type_selected = cache_is_selected_part_type(cache, ptypes[i]);
+					if ( part_type_selected ){ //&& (selected != nullptr) && (*selected != nullptr) && strcmp(*selected, ptypes[i])) {
+						y_log_message(Y_LOG_LEVEL_DEBUG, "Part type %s is open", ptypes[i]);
+						cache_select_part_type(cache, ptypes[i]);
+					}
 				}
 			}
-		}
-		// prj_disp_stat = PRJDISP_IDLE;
-		ImGui::EndTable();
-		if( nullptr != ptypes && npart_types > 0 ){
 			free_string_vec(ptypes, npart_types);
 		}
-			
-		//free(ptypes);
-
+		ImGui::EndTable();
 	}
 
 }
@@ -149,8 +150,8 @@ void display_parts( DataCache** cache, char* ptype, bool* clicked ){
 		cache_select_part_type(cache, ptype);
 	}
 
-        ImGui::TableNextColumn();
-        size_t nparts = cache_part_type_parts_len(cache, ptype);
+	ImGui::TableNextColumn();
+	size_t nparts = cache_part_type_parts_len(cache, ptype);
 	ImGui::Text("%d", nparts );
 
 #if 0
@@ -245,23 +246,45 @@ void DisplayNode( DataCache** cache, char* ptype, Part** part ){
 }
 
 
-static void part_data_window(DataCache** cache, char* ptype ){
+static void part_data_window(DataCache** cache ){
 	/* Show BOM/Information View */
 	ImGuiTabBarFlags tabbar_flags = ImGuiTabBarFlags_None;
 
-	if( ImGui::BeginTabBar("Part Info", tabbar_flags ) ){
-		if( ImGui::BeginTabItem("Analytics") ){
-			part_analytic_tab( cache, ptype );
-			ImGui::EndTabItem();
-		}
-		if( ImGui::BeginTabItem("Info") ){
-			part_info_tab( cache, ptype );
-			ImGui::EndTabItem();
-		}
-		
-		ImGui::EndTabBar();
-	}
+	char** ptype = cache_get_selected_part_type(cache);
 
+	if( ptype != nullptr && *ptype != nullptr ){
+
+		if( ImGui::BeginTabBar("Part Info", tabbar_flags ) ){
+			if( ImGui::BeginTabItem("Analytics") ){
+				part_analytic_tab( cache, *ptype );
+				ImGui::EndTabItem();
+			}
+			if( ImGui::BeginTabItem("Info") ){
+				part_info_tab( cache, *ptype );
+				ImGui::EndTabItem();
+			}
+			
+			ImGui::EndTabBar();
+		}
+
+		if( ptype != nullptr ){
+			free_string(ptype);
+		}
+	}
+	else {
+		if( ImGui::BeginTabBar("Part Info", tabbar_flags ) ){
+			if( ImGui::BeginTabItem("Analytics") ){
+				ImGui::Text("No Part Type selected");
+				ImGui::EndTabItem();
+			}
+			if( ImGui::BeginTabItem("Info") ){
+				ImGui::Text("No Part Type selected");
+				ImGui::EndTabItem();
+			}
+			
+			ImGui::EndTabBar();
+		}
+	}
 }
 
 static void part_analytic_tab(DataCache **cache, char *ptype){
@@ -339,82 +362,87 @@ static void part_info_tab(DataCache **cache, char *ptype){
 			for( size_t i = 0; i < nparts; i++){
 				ImGui::TableNextRow();
 
+				//printf("Part type: %s, ipn: %u", ptype, part_ipns[i]);
 				part = cache_get_part(cache, ptype, part_ipns[i]);
 
+				if( part != nullptr ){
 
-				/* Part fields, information gathering */
-				uint64_t ipn = part_get_ipn( part );
-				uint64_t q = part_get_q( part );
-				PartStatus status = part_get_status( part );
-				char** mfg_ptr = part_get_mfg( part );
-				char** mpn_ptr = part_get_mpn( part );
-				
-				char* mfg = *mfg_ptr;
-				char* mpn = *mpn_ptr;
+					/* Part fields, information gathering */
+					uint64_t ipn = part_get_ipn( part );
+					uint64_t q = part_get_q( part );
+					PartStatus status = part_get_status( part );
+					char** mfg_ptr = part_get_mfg( part );
+					char** mpn_ptr = part_get_mpn( part );
+					
+					char* mfg = *mfg_ptr;
+					char* mpn = *mpn_ptr;
 
-                                
-				/* Part number */
-				ImGui::TableSetColumnIndex(0);
-				snprintf(part_mpn_label, 64, "%s", mpn);
-				ImGui::Selectable(part_mpn_label, &selected, ImGuiSelectableFlags_SpanAllColumns);
+									
+					/* Part number */
+					ImGui::TableSetColumnIndex(0);
+					snprintf(part_mpn_label, 64, "%s", mpn);
+					ImGui::Selectable(part_mpn_label, &selected, ImGuiSelectableFlags_SpanAllColumns);
 
-				/* Manufacturer */
-				ImGui::TableSetColumnIndex(1);
-				ImGui::Text("%s", mfg );
+					/* Manufacturer */
+					ImGui::TableSetColumnIndex(1);
+					ImGui::Text("%s", mfg );
 
-				/* Quantity */
-				ImGui::TableSetColumnIndex(2);
-				//unsigned int total = 0;
-				// for( unsigned int i = 0; i < part->inv_len; i++ ){
-				// 	total += part->inv[i].q;	
-				// }
-				ImGui::Text("%d", q );
+					/* Quantity */
+					ImGui::TableSetColumnIndex(2);
+					//unsigned int total = 0;
+					// for( unsigned int i = 0; i < part->inv_len; i++ ){
+					// 	total += part->inv[i].q;	
+					// }
+					ImGui::Text("%d", q );
 
-				/* Type */
-				ImGui::TableSetColumnIndex(3);
-				ImGui::Text("%s", ptype);
+					/* Type */
+					ImGui::TableSetColumnIndex(3);
+					ImGui::Text("%s", ptype);
 
-				/* Status */
-				ImGui::TableSetColumnIndex(4);
-				switch ( status ) {
-					case PartStatus::Prod:
-						ImGui::Text("Production");
-						break;
-					// case pstat_low_stock:
-					// 	ImGui::TextColored(ImVec4(1.0f, 0.8117647f, 0.0f, 1.0f),"Low Stock");
-					// 	break;
-					// case pstat_unavailable:
-					// 	ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Unavailable");
-					// 	break;
-					case PartStatus::Nrnd:
-						ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Not Recommended for New Designs");
-						break;
-					case PartStatus::LastTimeBuy:
-						ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Last Time Buy");
-						break;
-					case PartStatus::Obsolete:
-						ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Obsolete");
-						break;
-					case PartStatus::Unknown:
-					default:
-						/* FALLTHRU */
-						ImGui::TextColored(ImVec4(1.0f, 0.8117647f, 0.0f, 1.0f),"Unknown");
-						break;
+					/* Status */
+					ImGui::TableSetColumnIndex(4);
+					switch ( status ) {
+						case PartStatus::Prod:
+							ImGui::Text("Production");
+							break;
+						// case pstat_low_stock:
+						// 	ImGui::TextColored(ImVec4(1.0f, 0.8117647f, 0.0f, 1.0f),"Low Stock");
+						// 	break;
+						// case pstat_unavailable:
+						// 	ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Unavailable");
+						// 	break;
+						case PartStatus::Nrnd:
+							ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Not Recommended for New Designs");
+							break;
+						case PartStatus::LastTimeBuy:
+							ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Last Time Buy");
+							break;
+						case PartStatus::Obsolete:
+							ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Obsolete");
+							break;
+						case PartStatus::Unknown:
+						default:
+							/* FALLTHRU */
+							ImGui::TextColored(ImVec4(1.0f, 0.8117647f, 0.0f, 1.0f),"Unknown");
+							break;
+					}
+
+
+					if( selected ){
+						/* Open popup for part info */
+						ImGui::OpenPopup("PartInfo");
+						y_log_message(Y_LOG_LEVEL_DEBUG, "%s was selected", mpn);
+						cache_select_part(cache, ptype, ipn );
+					}
+
+	//				if( nullptr != part ){
+	//					free_part_t( part );
+	//					part = nullptr;
+	//				}
 				}
-
-
-				if( selected ){
-					/* Open popup for part info */
-					ImGui::OpenPopup("PartInfo");
-					y_log_message(Y_LOG_LEVEL_DEBUG, "%s was selected", mpn);
-					cache_select_part(cache, ptype, ipn );
+				else {
+					y_log_message(Y_LOG_LEVEL_ERROR, "Part was not able to be found in cache for ptype: %s, ipn: %u", ptype, part_ipns[i]);
 				}
-
-//				if( nullptr != part ){
-//					free_part_t( part );
-//					part = nullptr;
-//				}
-
 			}
 			/* Popup window for Part info */
 			partinfo_window( cache );
@@ -484,8 +512,8 @@ void partinfo_window( DataCache** cache ){
 			ImGui::Text("Part Fields:");
 			ImGui::Indent();
 			size_t ninfo = part_info_get_len(selected_item);
-			char** info_fields = (char**)calloc( ninfo, sizeof(char*) );
-			part_get_info_keys(selected_item, info_fields);
+			char** info_fields; // = (char**)calloc( ninfo, sizeof(char*) );
+			part_get_info_keys(selected_item, &info_fields);
 			for( unsigned int i = 0 ; i < ninfo; i++ ){
 				char** val = part_get_info_val( selected_item, info_fields[i] );
 				ImGui::Text("%s", info_fields[i] );
@@ -517,13 +545,13 @@ void partinfo_window( DataCache** cache ){
 			ImGui::Indent();
 
 			size_t ndist = part_dist_get_len(selected_item);
-			char** dist_names = (char**)calloc( ninfo, sizeof(char*) );
-			part_dist_get_names(selected_item);
+			char** dist_names;// = (char**)calloc( ninfo, sizeof(char*) );
+			dist_names = part_dist_get_names(selected_item);
 			for( unsigned int i = 0; i <  ndist; i++ ){
 				char** dist_pn = part_get_dist_pn(selected_item, dist_names[i]);
 				ImGui::Text("%s", dist_names[i]);	
 				ImGui::SameLine(PARTINFO_SPACING); 
-				ImGui::Text("%s", dist_pn  );
+				ImGui::Text("%s", *dist_pn );
 
 
 				ImGui::Text("Price Breaks:");
@@ -533,9 +561,9 @@ void partinfo_window( DataCache** cache ){
 				uint64_t** pbreaks = part_dist_get_pb_quantities(selected_item, dist_names[i]);
                                 
 				for( unsigned int j = 0; j < nbreaks; j++ ){
-					ImGui::Text("%ld:", *pbreaks[j]);	
+					ImGui::Text("Quantity: %ld:", *pbreaks[j]);	
 					ImGui::SameLine(PARTINFO_SPACING); 
-					ImGui::Text("$%0.6lf", part_dist_get_pb(selected_item, dist_names[i], *pbreaks[i]) );
+					ImGui::Text("Price: $%0.6lf", part_dist_get_pb(selected_item, dist_names[i], *pbreaks[i]) );
 				}
 				ImGui::Unindent();
 				ImGui::Spacing();

@@ -1,14 +1,24 @@
 #include <ui/ui_menu_bar.h>
+#include <ui/ui_parts.h>
 
-bool show_menu_bar(enum view_type *view) {
+
+bool show_menu_bar(enum view_type *view, DataCache **cache) {
+    static bool show_new_part_window = false;
     bool retval = true;
+
+    /* Windows spawned from menu bar */
+    if( show_new_part_window ){
+        new_part_window(&show_new_part_window, cache);
+    }
+
     if (ImGui::BeginMenuBar())
     {
         if( ImGui::BeginMenu("File")) {
             /* File Menu */
             if (ImGui::MenuItem("New Part")) {
                 y_log_message(Y_LOG_LEVEL_DEBUG, "New Part menu clicked");
-            } 
+                show_new_part_window = true;
+            }
             else if (ImGui::MenuItem("New BOM")) {
                 y_log_message(Y_LOG_LEVEL_DEBUG, "New BOM menu clicked");
             } 

@@ -2,11 +2,10 @@
 #include <ui/ui_menu_bar.h>
 #include <ui/ui_part_view.h>
 
-
 bool root_view(DataCache** cache){
     static enum view_type current_view = project_view;
     /* Create menu items */
-    bool quit = show_menu_bar( &current_view );
+    bool quit = show_menu_bar(& current_view, cache);
 
     /* Put the different items into columns*/
     static ImGuiTableFlags table_flags =

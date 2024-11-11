@@ -10,7 +10,6 @@
 
 #include <cstring>
 #include <ctype.h>
-#include <db_handle.h>
 #include <imgui.h>
 #include <iterator>
 #include <misc/cpp/imgui_stdlib.h>
@@ -18,9 +17,9 @@
 #include <string>
 #include <vector>
 #include <yder.h>
+#include <wc-api/wc-api-cpp.h>
 
-void new_part_window(bool *show, struct dbinfo_t **info);
-void edit_part_window(bool *show, struct part_t *part_in,
-                      struct dbinfo_t **info);
+void new_part_window(bool *show, DataCache** cache);
+void edit_part_window(bool *show, DataCache **cache);
 
 #endif /* UI_PARTS_H */
