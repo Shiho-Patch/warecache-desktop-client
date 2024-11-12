@@ -1,6 +1,7 @@
 #include <ui/ui_main.h>
 #include <ui/ui_menu_bar.h>
 #include <ui/ui_part_view.h>
+#include <ui/ui_prj_view.h>
 
 bool root_view(DataCache** cache){
     static enum view_type current_view = project_view;
@@ -20,6 +21,7 @@ bool root_view(DataCache** cache){
         case inventory_view:
             break;
         case project_view:
+            show_prj_view(cache, table_flags);
             break;
         default:
             break; 
