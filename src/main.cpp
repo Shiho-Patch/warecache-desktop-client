@@ -12,6 +12,10 @@
 #include <GLFW/glfw3.h>
 #include <L2DFileDialog.h>
 #include <atomic>
+#include <chrono>
+#include <cstddef>
+#include <ctime>
+#include <ctype.h>
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
@@ -19,14 +23,15 @@
 #include <iterator>
 #include <misc/cpp/imgui_stdlib.h>
 #include <mutex>
-// #include <plugin_api.h>
 #include <sstream>
 #include <stdio.h>
 #include <string>
-#include <yder.h>
 #include <thread>
 #include <time.h>
 #include <vector>
+#include <yder.h>
+
+// #include <plugin_api.h>
 
 #include <ui/ui_themes.h>
 #include <ui/ui_main.h>
@@ -35,13 +40,6 @@
 
 #include <wc-api/wc-api-cpp.h>
 
-// #include <bom_cache.h>
-// #include <part_cache.h>
-// #include <prj_cache.h>
-
-#include <ctype.h>
-// #include <ui/ui_parts.h>
-// #include <ui/ui_prjview.h>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -52,7 +50,6 @@
 
 /* Font */
 #include <hack.h>
-#include <cstddef>
 
 static void glfw_error_callback(int error, const char *description)
 {
@@ -64,21 +61,8 @@ static void glfw_error_callback(int error, const char *description)
 /* All project view: will show projects that do or do not have a subproject */
 static bool show_all_projects = false;
 
-/* Auto refresh once every 15 seconds.
- * Issue is longer times leads to longer quit times.
- * Need to figure out better way to do this*/
-#ifndef _WIN32
-#define DB_REFRESH_SEC (5)
-#else
-#define DB_REFRESH_SEC (5 * 1000)
-#endif
 
-// bool show_new_part_window = false;
-// bool show_edit_part_window = false;
-// bool show_new_proj_window = false;
-// bool show_new_bom_window = false;
-// bool show_import_parts_window = false;
-// bool show_db_settings_window = false;
+#define DB_REFRESH_SEC (5s)
 
 #define DEFAULT_ROOT_W 1280
 #define DEFAULT_ROOT_H 720
@@ -86,13 +70,24 @@ static bool show_all_projects = false;
 /* Variable to continue running */
 static std::atomic<bool> run_flag = true;
 
-static int thread_srv_update(DataCache **cache)
-{
+struct wc_flags_t {
+	std::atomic<bool> db_connected;
+};
 
+
+static int thread_srv_update(std::shared_ptr<DataCache**> cache, std::shared_ptr<struct wc_flags_t> flags) {
+
+	/* Check if database is connected */
+	while( run_flag ){
+		ConfigFfi *cfg = cache_get_config(*cache);
+		flags->db_connected = api_check_server(cfg);
+
+		std::this_thread::sleep_for(DB_REFRESH_SEC);
+	}
 	return 0;
 }
 
-static int thread_ui(DataCache **cache, GLFWwindow **win)
+static int thread_ui(std::shared_ptr<DataCache**> cache, GLFWwindow **win, std::shared_ptr<struct wc_flags_t> flags)
 {
 	y_log_message(Y_LOG_LEVEL_INFO, "Start thread_ui");
 
@@ -138,7 +133,7 @@ static int thread_ui(DataCache **cache, GLFWwindow **win)
 
 		/* Window Routing Logic */
 
-		run_flag = root_view(cache);
+		run_flag = root_view(*cache, flags->db_connected);
 
 		ImGui::End();
 
@@ -166,6 +161,9 @@ static int thread_ui(DataCache **cache, GLFWwindow **win)
 
 	y_log_message(Y_LOG_LEVEL_INFO, "Exit thread_ui");
 
+	/* Force run flag to terminate if the UI exits */
+	run_flag = false;
+
 	return 0;
 }
 
@@ -188,9 +186,21 @@ int main(int, char **)
 		.version = "v1"
 	};
 
+	/* DataCache setup */
 	static DataCache **data_cache = new_cache( &server_cfg, maxprjs, maxboms, maxinv, maxptypes);
+	static std::shared_ptr<DataCache **> data_cache_ptr = std::make_shared<DataCache**>();
+	*data_cache_ptr = data_cache;
+
+	/* Flags setup */
+	ConfigFfi *cfg = cache_get_config(*data_cache_ptr);
+
+	static wc_flags_t wc_flags_t {
+		.db_connected = api_check_server(cfg)
+	};
+	static std::shared_ptr<struct wc_flags_t> wc_flags_ptr = std::make_shared<struct wc_flags_t>();
+
 	/* Initialize data cache */
-	if( !init_cache(data_cache) ){
+	if( !init_cache(*data_cache_ptr) ){
 		y_log_message(Y_LOG_LEVEL_WARNING, "Was not able to initialize the datacache. Check your internet connection, or server settings");
 	}
 
@@ -271,7 +281,7 @@ int main(int, char **)
 	ImFont *font = io.Fonts->AddFontFromMemoryCompressedBase85TTF(
 		HackRegular_compressed_data_base85, 14.0f);
 	/* Start database connection thread */
-	// std::thread db(thread_db_connection, prjcache, &partcache);
+	std::thread db(thread_srv_update, data_cache_ptr, wc_flags_ptr);
 
 	/* Start UI thread */
 
@@ -279,15 +289,16 @@ int main(int, char **)
 	 * like it either. Leaving commented out part incase opengl/glfw isn't used
 	 * in the future */
 
-	thread_ui(data_cache, &window);
-	/* Join threads */
-	//	ui.join();
+	thread_ui(data_cache_ptr, &window, wc_flags_ptr);
 
 	/* Make sure that if the UI is closed, subsequent threads also close too */
 	run_flag = false;
 
+	/* Join threads */
+	db.join();
+
 	/* Free the data cache */
-	free_cache(data_cache);
+	free_cache(*data_cache_ptr);
 
 	y_close_logs();
 

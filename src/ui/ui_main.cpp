@@ -3,7 +3,7 @@
 #include <ui/ui_part_view.h>
 #include <ui/ui_prj_view.h>
 
-bool root_view(DataCache** cache){
+bool root_view(DataCache** cache, bool db_connected){
     static enum view_type current_view = project_view;
     /* Create menu items */
     bool quit = show_menu_bar(& current_view, cache);
@@ -25,6 +25,14 @@ bool root_view(DataCache** cache){
             break;
         default:
             break; 
+    }
+
+    /* Check status of database connection */
+    if( db_connected ){
+        ImGui::Text("Server Connected");
+    }
+    else {
+        ImGui::Text("Server Disconnected");
     }
 
     return quit;

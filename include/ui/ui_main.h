@@ -16,6 +16,6 @@
 #include <ui/ui_view_settings.h>
 #include <wc-api/wc-api-cpp.h>
 
-bool root_view(DataCache** cache);
+bool root_view(DataCache **cache, bool db_connected);
 
 #endif /* UI_MAIN_H */
