@@ -31,6 +31,8 @@
 #include <ui/ui_themes.h>
 #include <ui/ui_main.h>
 
+// #include <cfg/settings.h>
+
 #include <wc-api/wc-api-cpp.h>
 
 // #include <bom_cache.h>
@@ -188,7 +190,18 @@ int main(int, char **)
 	const uint64_t maxinv = 256;	// 32768;
 	const uint64_t maxptypes = 256; // 32768;
 
-	static DataCache **data_cache = new_cache(maxprjs, maxboms, maxinv, maxptypes);
+	static ConfigFfi server_cfg = {
+		.https = false,
+		.base_url = "localhost",
+		.port = 8118,
+		.version = "v1"
+	};
+
+	static DataCache **data_cache = new_cache( &server_cfg, maxprjs, maxboms, maxinv, maxptypes);
+	/* Initialize data cache */
+	if( !init_cache(data_cache) ){
+		y_log_message(Y_LOG_LEVEL_WARNING, "Was not able to initialize the datacache. Check your internet connection, or server settings");
+	}
 
 	/* initialize GLFW/OpenGL */
 

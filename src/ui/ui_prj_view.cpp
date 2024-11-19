@@ -107,7 +107,7 @@ static void prj_data_window(DataCache **cache){
 static void display_prj(DataCache **cache){
 	size_t nprjs = 0;
 	uint64_t* toplevel_ipns;
-	if ( cache_get_all_toplevel_prj_ipns(cache, &toplevel_ipns, &nprjs) ){
+	if ( nprjs = cache_get_all_toplevel_prj_ipns(cache, &toplevel_ipns) ){
 		for( size_t i = 0; i < nprjs; i++ ){
 			display_prj_node(cache, toplevel_ipns[i]);
 		}
@@ -215,7 +215,7 @@ static void display_prj_node(DataCache **cache, uint64_t ipn){
 					free_prj(subprj);
 				}
 			}
-			free_u64_vec(&sub_ipns, nsubprj);
+			free_u64_vec(sub_ipns, nsubprj);
 		}
 		else {
 			/* No more subprojects, can simply display the info */
