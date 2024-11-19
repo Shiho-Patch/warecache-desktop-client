@@ -52,16 +52,7 @@
 
 /* Font */
 #include <hack.h>
-
-// static part_t *gselected_part = nullptr;
-
-struct db_settings_t
-{
-	char *hostname;
-	int port;
-};
-
-static struct db_settings_t db_set = {NULL, 0};
+#include <cstddef>
 
 static void glfw_error_callback(int error, const char *description)
 {
@@ -227,8 +218,8 @@ int main(int, char **)
 
 	/* Create window with graphics content */
 	GLFWwindow *window =
-		glfwCreateWindow(DEFAULT_ROOT_W, DEFAULT_ROOT_H, "warecache", NULL, NULL);
-	if (window == NULL)
+		glfwCreateWindow(DEFAULT_ROOT_W, DEFAULT_ROOT_H, "warecache", nullptr, nullptr);
+	if (window == nullptr)
 	{
 		return 1;
 	}

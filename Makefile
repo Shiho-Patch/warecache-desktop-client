@@ -370,7 +370,9 @@ $(PRGNAME): $(COBJ) $(CXXOBJ) $(WC_API_LIB) #./redis/libredis-wrapper.a
 #	-@$(MAKE) -C ./tests check
 endif
 
-
+compile_commands.json:
+	-@ $(MAKE) clean
+	-@bear -- $(MAKE) -j$(nproc) $(PRGNAME)
 
 #ifneq ($(OS), Windows)
 #ifneq ($(OS), web )
@@ -478,7 +480,7 @@ gdb: $(PRGNAME) $(RUSTSRC_DIR)/wc-api-cpp.h
 %.d: %.cpp
 	@$(CXX) $(CXXFLAGS) $< -MM -MT $(@:.d=.o) >$@
 
-.PHONY: clean clean-lib clean-imgui clean-implot $(RUSTSRC_DIR)/wc-api-cpp.h $(WC_API_LIB.DEBUG) $(WC_API_LIB.RELEASE)
+.PHONY: clean clean-lib clean-imgui clean-implot $(RUSTSRC_DIR)/wc-api-cpp.h $(WC_API_LIB.DEBUG) $(WC_API_LIB.RELEASE) compile_commands.json
  #tests check
 clean: clean-imgui clean-implot
 	-@echo "Cleaning project files"
