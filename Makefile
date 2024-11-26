@@ -347,7 +347,7 @@ $(PRGNAME): $(COBJ) $(CXXOBJ) $(LIBS)
 endif
 
 ifeq ($(OS), Linux)
-all: $(PRGNAME) compile_commands.json
+all: $(PRGNAME)
 $(PRGNAME): $(COBJ) $(CXXOBJ) $(WC_API_LIB) #./redis/libredis-wrapper.a
 	-@echo "Linking $@"
 	-@$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $^

@@ -5,9 +5,10 @@
  * 	SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-#include <ui/ui_parts.h>
-#include <vector>
 #include <string>
+#include <ui/ui_parts.h>
+#include <utils.h>
+#include <vector>
 
 #define NEWPART_SPACING 250
 
@@ -45,12 +46,15 @@ void new_part_window(bool *show, DataCache **cache){
 			"Last Time Buy",
 			"Obsolete"
 	};
-	static const char* selection_str = NULL;
+	static const char* status_sel_string = NULL;
 
     /* Reset the status selection index */
 	if( !(status_sel_idx >= 0 && status_sel_idx < ((uint64_t)PartStatus::MaxStatus)) ){
 		status_sel_idx = 0;
 	}
+
+	/* Get the */
+	status_sel_string = status_options[status_sel_idx];
 
     /* Ensure popup is in the center */
 	ImVec2 center = ImGui::GetMainViewport()->GetCenter();
@@ -84,7 +88,7 @@ void new_part_window(bool *show, DataCache **cache){
 
 		ImGui::Text("Part Status");
 		ImGui::SameLine(NEWPART_SPACING);
-		if( ImGui::BeginCombo("##new-part-status", selection_str, 0 ) ){
+		if( ImGui::BeginCombo("##new-part-status", status_sel_string, 0 ) ){
 			for( int i = 0; i < IM_ARRAYSIZE( status_options ); i++){
 				const bool is_selected = ( status_sel_idx == i );
 				if( ImGui::Selectable(status_options[i], is_selected ) ){
@@ -220,12 +224,12 @@ void new_part_window(bool *show, DataCache **cache){
 
             /* Add info fields */
             for( size_t i = 0; i < ninfo; i++ ){
-                part_add_info(part, info_key[i].c_str(), info_val[i].c_str());
+                part_add_info(part, sanitize_redis_string((char*)info_key[i].c_str()), sanitize_redis_string((char*)info_val[i].c_str()));
             }
 
             /* Add Distributor information */
             for (size_t i = 0; i < ndist; i++ ){
-                part_add_dist(part, dist_name[i].c_str(), dist_pn[i].c_str());
+                part_add_dist(part, sanitize_redis_string((char*)  dist_name[i].c_str()), sanitize_redis_string( (char*) dist_pn[i].c_str()));
             }
 
             // /* Add Inventory information */
@@ -245,10 +249,10 @@ void new_part_window(bool *show, DataCache **cache){
             dist_name.clear();
             dist_pn.clear();
 
-            memset(quantity, 0, 127);
-            memset(ptype, 0, 255);
-            memset(mfg, 0, 511);
-            memset(mpn, 0, 511);
+            memset(quantity, 0, 128);
+            memset(ptype, 0, 256);
+            memset(mfg, 0, 512);
+            memset(mpn, 0, 512);
             y_log_message(Y_LOG_LEVEL_DEBUG, "Cleared out part, finished writing");
             *show = false;
         }

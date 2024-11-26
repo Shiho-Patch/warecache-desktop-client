@@ -1,0 +1,170 @@
+---
+
+Language: Cpp
+Standard: Cpp11
+
+
+AlignAfterOpenBracket: Align
+AlignArrayOfStructures: Right
+AlignConsecutiveAssignments:
+  Enabled: true
+  AcrossEmptyLines: false
+  AcrossComments: true
+  AlignCompound: true
+  PadOperators: true
+
+AlignConsecutiveDeclarations:
+  Enabled: true
+  # AlignFunctionPointers: true
+
+AlignConsecutiveBitFields:
+  Enabled: true
+  AcrossEmptyLines: false
+  AcrossComments: true
+
+AlignConsecutiveMacros:
+  Enabled: true
+  AcrossEmptyLines: false
+  AcrossComments: true
+
+
+AlignEscapedNewlines: Right
+
+AlignOperands: AlignAfterOperator
+
+AlignTrailingComments:
+  Kind: Always
+  OverEmptyLines: 2
+
+AllowAllArgumentsOnNextLine: true
+AllowAllParametersOfDeclarationOnNextLine: true
+
+AllowShortBlocksOnASingleLine: false
+
+# Only available in clang-format 19
+# AllowShortCaseExpressionOnASingleLine: false
+AllowShortEnumsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: false
+AllowShortIfStatementsOnASingleLine: false
+AllowShortLoopsOnASingleLine: true
+AlwaysBreakBeforeMultilineStrings: false
+
+BinPackArguments: true
+BinPackParameters: true
+BitFieldColonSpacing: Both
+
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterCaseLabel: false
+  AfterClass: false
+  AfterControlStatement: Never
+  AfterEnum: false
+  AfterFunction: false
+  AfterNamespace: false
+  AfterStruct: false
+  AfterUnion: false
+  AfterExternBlock: false
+  BeforeCatch: true
+  BeforeElse: true
+  BeforeLambdaBody: false
+  BeforeWhile: false
+  SplitEmptyFunction: true
+
+BracedInitializerIndentWidth: 4
+
+BreakAfterAttributes: Always
+
+# JSON ONLY
+BreakArrays: true
+BreakConstructorInitializers: AfterColon
+BreakConstructorInitializersBeforeComma: false
+
+BreakBeforeBinaryOperators: All
+
+BreakBeforeInlineASMColon: Always
+BreakBeforeTernaryOperators: true
+
+# Only available in clang-format 19
+#BreakFunctionDefinitionParameters: false
+
+BreakStringLiterals: true
+
+ColumnLimit: 100
+
+ContinuationIndentWidth: 4
+Cpp11BracedListStyle: false
+
+DisableFormat: false
+
+IncludeBlocks: Preserve
+#IncludeBlocks: IBS_Regroup
+# IncludeCategories:
+#   - Regex: ''
+
+IndentAccessModifiers: false
+IndentCaseBlocks: true
+IndentCaseLabels: true
+IndentExternBlock: AfterExternBlock
+
+IndentGotoLabels: false
+
+IndentPPDirectives: BeforeHash
+IndentWidth: 4
+
+IndentWrappedFunctionNames: true
+InsertBraces: true
+
+# IntegerLiteralSeparator:
+#   Binary: 4
+#   Decimal: -1
+#   Hex: -1
+
+LineEnding: LF
+
+MaxEmptyLinesToKeep: 3
+
+PointerAlignment: Left
+
+QualifierAlignment: Leave
+
+ReflowComments: true
+#RemoveParentheses: Leave
+RemoveParentheses: MultipleParentheses
+RemoveSemicolon: false
+
+SortIncludes: CaseSensitive
+SpaceAfterCStyleCast: false
+SpaceAfterLogicalNot: false
+
+SpaceAroundPointerQualifiers: Default
+
+SpaceBeforeAssignmentOperators: true
+SpaceBeforeCaseColon: false
+SpaceBeforeJsonColon: false
+SpaceBeforeRangeBasedForLoopColon: false
+SpaceBeforeSquareBrackets: false
+SpaceInEmptyBlock: false
+SpacesBeforeTrailingComments: 4
+SpacesInContainerLiterals: false
+SpacesInLineCommentPrefix:
+  Minimum: 1
+  Maximum: 2
+
+SpacesInParens: Custom
+
+SpacesInParensOptions:
+  InConditionalStatements: true
+  InCStyleCasts: false
+  InEmptyParentheses: false
+  Other: false
+
+SpacesInSquareBrackets: false
+
+TabWidth: 4
+
+# TypeNames:
+#   - ''
+
+UseTab: AlignWithSpaces
+
+VerilogBreakBetweenInstancePorts: true

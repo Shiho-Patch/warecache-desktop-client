@@ -7,7 +7,9 @@
 
 #include <string>
 #include <ui/ui_prjs.h>
+#include <ui/ui_boms.h>
 #include <vector>
+#include <utils.h>
 
 #define NEWPRJ_SPACING 250
 
@@ -64,7 +66,7 @@ void new_prj_window(bool* show, DataCache** cache){
 		}
 		else {
 			for( unsigned int i = 0; i < nboms; i++ ){
-				ImGui::Text("IPN: %u | Version %s", bom_ipns[i], bom_versions[i].c_str());
+				ImGui::Text("IPN: %u | Version %s", bom_ipns[i], remove_escape_char((char*)bom_versions[i].c_str(), bom_versions[i].length()));
 			}
 		}
 
@@ -75,9 +77,99 @@ void new_prj_window(bool* show, DataCache** cache){
 		}
 		else {
 			for( unsigned int i = 0; i < nsubprj; i++ ){
-				ImGui::Text("IPN: %u | Version %s | Quantity: %u", subprj_ipns[i], subprj_versions[i].c_str(), subprj_q[i]);
+				ImGui::Text("IPN: %u | Version %s | Quantity: %u", subprj_ipns[i], remove_escape_char((char*)subprj_versions[i].c_str(), subprj_versions[i].length()), subprj_q[i]);
 			}
 		}
+
+        /* Add new subproject */
+		static std::string subprj_name = ""; /* Search string for bom name */
+		static std::string old_subprj_name = ""; /* Used for checking if need to update */
+		static std::string subprj_selection; /* Selection string for dropdown */
+		static unsigned int subprj_selection_idx = 0; /* Selection index */
+		static unsigned int nsubprj_strs = 0; /* Number of subprojects used */
+		static char** subprjs = nullptr;	/* strings for subproject names */
+		ImGui::Text("Subproject Name");
+		ImGui::SameLine();
+		ImGui::InputText("##newprj_subprj_name_search", &subprj_name);
+
+		/* If text is available, and different than old, then search for items */
+		if( subprj_name != old_subprj_name ){
+			/* Free strings if already allocated */
+			if( nullptr != subprjs ){
+				for( unsigned int i = 0; i < nsubprj_strs; i++ ){
+					free( subprjs[i] );
+					subprjs[i] = nullptr;
+				}
+				nsubprj_strs = 0;
+				subprjs = nullptr;
+			}
+
+            nsubprj_strs = cache_search_project_name(cache, subprj_name.c_str(), &subprjs);
+
+            /* Overwrite old name; May cause memory leaks? */
+            old_subprj_name = subprj_name;
+        }
+
+        /* Display dropdown selection for subproject to use */
+		if( ImGui::BeginCombo("##newprj_subprj_select", subprj_selection.c_str() ) ){
+			for( unsigned int i = 0; i < nsubprj_strs; i++ ){
+				const bool is_selected = ( subprj_selection_idx == i );
+				if( ImGui::Selectable( subprjs[i], is_selected ) ){
+					subprj_selection_idx = i;	
+				}
+				if( is_selected ){
+					ImGui::SetItemDefaultFocus();
+				}
+			}
+			ImGui::EndCombo();
+		}
+
+		if( nullptr != subprjs && nsubprj_strs > 0  ){
+			subprj_selection = subprjs[subprj_selection_idx];
+		}
+		else {
+			subprj_selection = "No Results";
+		}
+
+        /* Button to add new Subproject */
+		if( nsubprj_strs > 0 && ImGui::Button("Add Subproject", ImVec2(0,0)) ){
+			if( nullptr != subprjs ) {
+				/* Split strings */	
+				char * subprj_ptr = nullptr;
+				subprj_ptr = strtok( (char*)subprj_selection.c_str(), ":" );
+				y_log_message(Y_LOG_LEVEL_DEBUG, "Strtok 1: %s\n", subprj_ptr);
+
+				/* Add Subproject to vectors */
+				subprj_ptr = strtok( nullptr, ":");
+				y_log_message(Y_LOG_LEVEL_DEBUG, "Strtok 2: %s\n", subprj_ptr);
+				subprj_ipns.push_back( atoi(subprj_ptr) );
+
+				subprj_ptr = strtok( nullptr, ":" );
+				y_log_message(Y_LOG_LEVEL_DEBUG, "Strtok 3: %s\n", subprj_ptr);
+				std::string version_tmp;
+				version_tmp.assign(subprj_ptr);
+				y_log_message(Y_LOG_LEVEL_DEBUG, "Copied string: %s\n", version_tmp.c_str());
+				subprj_versions.push_back(version_tmp);
+
+				nsubprj++;
+				y_log_message(Y_LOG_LEVEL_INFO, "nsubprjs in project: %u\n", nsubprj);
+				y_log_message(Y_LOG_LEVEL_INFO, "Subproject ipn appended at %u: prj:%u:%s\n", nsubprj,  subprj_ipns.back(), subprj_versions.back().c_str());
+
+			}
+			/* Free strings if already allocated */
+			if( nsubprj_strs > 0 && nullptr != subprjs ){
+				for( unsigned int i = 0; i < nsubprj_strs; i++ ){
+					free( subprjs[i] );
+					subprjs[i] = nullptr;
+				}
+				free( subprjs );
+				nsubprj_strs = 0;
+				subprjs = nullptr;
+			}
+			old_subprj_name = "";
+		}
+
+    
 
 
         /* Save and cancel buttons */
@@ -85,10 +177,10 @@ void new_prj_window(bool* show, DataCache** cache){
             prj = new_prj(name, pn);
             prj_add_version(prj, version, author);
             for( size_t i = 0; i < nboms; i++){
-                prj_version_add_bom(prj, version, bom_versions[i].c_str(), bom_ipns[i]);
+                prj_version_add_bom(prj, version, sanitize_redis_string((char*)bom_versions[i].c_str()), bom_ipns[i]);
             }
             for( size_t i = 0; i < nsubprj; i++){
-                prj_version_add_subprj(prj, version, subprj_versions[i].c_str(), subprj_ipns[i], subprj_q[i]);
+                prj_version_add_subprj(prj, version, sanitize_redis_string((char *)subprj_versions[i].c_str()), subprj_ipns[i], subprj_q[i]);
             }
 
             /* Add to cache */
@@ -125,4 +217,8 @@ void new_prj_window(bool* show, DataCache** cache){
 
         ImGui::End();
     }
+}
+
+void edit_prj_window(bool *show, DataCache **cache){
+
 }

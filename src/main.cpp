@@ -82,6 +82,9 @@ static int thread_srv_update(std::shared_ptr<DataCache**> cache, std::shared_ptr
 		ConfigFfi *cfg = cache_get_config(*cache);
 		flags->db_connected = api_check_server(cfg);
 
+		/* Update part quantities */
+		cache_update_local(*cache);
+
 		std::this_thread::sleep_for(DB_REFRESH_SEC);
 	}
 	return 0;

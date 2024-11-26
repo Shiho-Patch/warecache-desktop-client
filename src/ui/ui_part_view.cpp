@@ -319,7 +319,7 @@ static void part_analytic_tab(DataCache **cache, char *ptype){
 
 static void part_info_tab(DataCache **cache, char *ptype){
 
-	Part** selected_item = NULL;	
+	Part** selected_item = nullptr;	
 
 
 	ImGui::Text("Project BOM Tab");
