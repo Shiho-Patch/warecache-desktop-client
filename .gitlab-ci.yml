@@ -43,7 +43,7 @@ build-linux:       # This job runs in the build stage, which runs first
     - echo "Compiling the code..."
       #    - make clean
       #    - make clean-lib
-    - make all
+    - make all -j 1
     - echo "Compile complete."
   artifacts:
     name: "linux-amd64-bin"
@@ -74,7 +74,7 @@ build-windows:       # This job runs in the build stage, which runs first.
     - echo "Compiling the code..."
       #    - make clean
       #    - make clean-lib
-    - make OS=Windows all
+    - make OS=Windows all -j 1
     - echo "Compile complete."
   artifacts:
     name: "windows-bin"
