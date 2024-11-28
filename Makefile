@@ -322,6 +322,7 @@ $(WC_API_LIB_DIR)/wc-api.h: $(WC_API_LIB.${BUILD})
 
 $(WC_API_LIB_DIR)/wc-api-cpp.h: $(WC_API_LIB.${BUILD})
 
+wcapi: $(WC_API_LIB)
 
 ifeq ($(OS), Windows)
 #all: libyder libhiredis $(PRGNAME) 
@@ -365,7 +366,7 @@ $(PRGNAME): $(COBJ) $(CXXOBJ) $(LIBS)
 endif
 
 ifeq ($(OS), Linux)
-all: $(PRGNAME)
+all: $(PRGNAME) wcapi
 $(PRGNAME): $(COBJ) $(CXXOBJ) $(WC_API_LIB) #./redis/libredis-wrapper.a
 	-@echo "Linking $@"
 	-@$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $^
