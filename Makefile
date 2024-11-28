@@ -112,7 +112,7 @@ CXXFLAGS.DEBUG=  -ggdb3
 # clang doesn't support these options
 ifneq ($(CC), clang)
 
-ifneq ($(OS), web)
+ifeq ($(OS), Linux)
 CFLAGS.DEBUG += -fvar-tracking -fvar-tracking-assignments -ginline-points -gstatement-frontiers # -fprofile-arcs -ftest-coverage
 CXXFLAGS.DEBUG += -fvar-tracking -fvar-tracking-assignments -ginline-points -gstatement-frontiers
 endif
@@ -144,24 +144,30 @@ CXXOPTIONS += $(OPTIONS)
 
 # Rust library
 WC_API_DIR = ./wc-api
+ifeq ($(OS), Windows)
+WC_API_LIB_DIR.DEBUG = $(WC_API_DIR)/target/x86_64-pc-windows-gnu/debug
+WC_API_LIB_DIR.RELEASE = $(WC_API_DIR)/target/x86_64-pc-windows-gnu/release
+WC_API_LIB_DIR = ${WC_API_LIB_DIR.${BUILD}} 
+WC_API_LIB.DEBUG = $(WC_API_LIB_DIR.DEBUG)/wc_api.dll
+WC_API_LIB.RELEASE = $(WC_API_LIB_DIR.RELEASE)/wc_api.dll
+else ifeq ($(OS), Linux)
 WC_API_LIB_DIR.DEBUG = $(WC_API_DIR)/target/debug
 WC_API_LIB_DIR.RELEASE = $(WC_API_DIR)/target/release
 WC_API_LIB_DIR = ${WC_API_LIB_DIR.${BUILD}} 
 WC_API_LIB.DEBUG = $(WC_API_LIB_DIR.DEBUG)/libwc_api.so
 WC_API_LIB.RELEASE = $(WC_API_LIB_DIR.RELEASE)/libwc_api.so
+endif
+
 WC_API_LIB = ${WC_API_LIB.${BUILD}} 
 
 # External Library Locations
 LIBDIR= ./libs
 LIBYDER_DIR= $(LIBDIR)/yder
 LIBORCANIA_DIR= $(LIBDIR)/orcania
-#LIBJSONC_DIR= $(LIBDIR)/json-c
-#LIBHIREDIS_DIR=$(LIBDIR)/hiredis
 
 LIB_INSTALL_DIR_BASE=$(shell pwd)/libs/install
 
 
-# hiredis libraries; since they can't be static
 ifeq ($(OS), web)
 LIB_INSTALL_DIR=$(LIB_INSTALL_DIR_BASE)/web
 else
@@ -177,24 +183,13 @@ endif
 
 endif
 
-## hiredis libraries; since they can't be static
 ifeq ($(OS), Windows)
 LIB_INSTALL_DIR=$(LIB_INSTALL_DIR_BASE)/windows
-#LIBHIREDIS_SO=$(LIB_INSTALL_DIR)/libhiredis.dll
 endif
-#
-## Static libraries
-#ifneq ($(OS), Windows)
+
 LIBORCANIA_A = $(LIB_INSTALL_DIR)/lib/liborcania.a
 LIBYDER_A = $(LIB_INSTALL_DIR)/lib/libyder.a
-#LIBJSONC_A= $(LIBJSONC_DIR)/build/libjson-c.a
-#LIBHIREDIS_A=$(LIB_INSTALL_DIR)/libhiredis.a
-#else 
-#LIBORCANIA_A = $(LIB_INSTALL_DIR)/lib/liborcania.a
-#LIBYDER_A = $(LIB_INSTALL_DIR)/lib/libyder.a
-#LIBHIREDIS_A=$(LIB_INSTALL_DIR)/lib/libhiredis.a
-#LIBJSONC_A= $(LIB_INSTALL_DIR)/build/libjson-c.a
-#endif
+
 
 
 #Include Directories
@@ -211,18 +206,26 @@ LDFLAGS += -L$(WC_API_LIB_DIR) -lwc_api
 #Library options for each OS
 ifeq ($(OS), Windows)
 INC     += -I/usr/x86_64-w64-mingw/include -I$(LIB_INSTALL_DIR)/include
-INC		+= -I/usr/x86_64-w64-mingw32/include/python310
-LDFLAGS += -lmsvcrt
+# INC		+= -I/usr/x86_64-w64-mingw32/include/python310
+#LDFLAGS += -lmsvcrt
+LDFLAGS += -lmsvcrt -lkernel32 -ladvapi32 -lntdll -ldbghelp -lcrypto -lssl
 LDFLAGS += -L/usr/x86_64-w64-mingw32/lib -L/usr/x86_64-w64-mingw32/bin -L$(LIB_INSTALL_DIR)/lib 
-LIBS     = /usr/x86_64-w64-mingw32/lib/libws2_32.a
+# LIBS     = /usr/x86_64-w64-mingw32/lib/libmsvcrt.a
+# LIBS    += /usr/x86_64-w64-mingw32/lib/libmsvcrt-os.a
+# LIBS    += /usr/x86_64-w64-mingw32/lib/libws2_32.a
+# LIBS    += /usr/x86_64-w64-mingw32/lib/libdbghelp.a
+# LIBS    += /usr/x86_64-w64-mingw32/lib/libuserenv.a
+# LIBS    += /usr/x86_64-w64-mingw32/lib/libadvapi32.a
+# LIBS    += /usr/x86_64-w64-mingw32/lib/libntdll.a
+# LIBS    += /usr/x86_64-w64-mingw32/lib/libkernel32.a
 LIBS 	+= /usr/x86_64-w64-mingw32/lib/libglfw3.a 
 LIBS    += /usr/x86_64-w64-mingw32/lib/libgdi32.a 
 LIBS    += /usr/x86_64-w64-mingw32/lib/libopengl32.a 
 LIBS    += /usr/x86_64-w64-mingw32/lib/libimm32.a
-LIBS	+= $(LIBYDER_A) $(LIBORCANIA_A)
-#LIBS    += /usr/x86_64-w64-mingw32/lib/libjson-c.a
+LIBS    += /usr/x86_64-w64-mingw32/lib/libssl.a
+LIBS    += /usr/x86_64-w64-mingw32/lib/libcrypto.a
+CMAKE_MODULE_DIR = $(LIB_INSTALL_DIR)/lib/cmake
 #LIBS    += /usr/x86_64-w64-mingw32/lib/libpython310.dll.a
-#LDFLAGS +=  -ljson-c -lglfw3 -lgdi32 -lopengl32 -limm32
 else
 
 ifeq ($(OS), web)
@@ -232,9 +235,8 @@ LDFLAGS += -L$(LIB_INSTALL_DIR)/lib
 else
 ifeq ($(OS), Linux)
 INC      += -I$(LIB_INSTALL_DIR)/linux/include
-INC		 += `$(PYTHON_CONFIG) --includes`
+# INC		 += `$(PYTHON_CONFIG) --includes`
 LDFLAGS  += -lc
-#LDFLAGS   = -lhiredis -ljson-c -lyder -lpthread
 LDFLAGS  += -lyder -lpthread
 LDFLAGS  += -lGL
 LDFLAGS  += `pkg-config --static --libs glfw3`
@@ -244,7 +246,7 @@ endif
 
 ifeq ($(OS), macOS)
 INC     += -I$(LIB_INSTALL_DIR)/include
-INC		+= `$(PYTHON_CONFIG) --includes`
+# INC		+= `$(PYTHON_CONFIG) --includes`
 LDFLAGS += -lc
 LDFLAGS += -framework OpenGL -framework Cocoa -framework IOKit -framework CoreVideo
 LDFLAGS += -L/usr/local/lib -L/opt/local/lib -L/opt/homebrew/lib
@@ -256,8 +258,6 @@ endif
 endif
 
 endif
-
-
 
 CFLAGS  += -std=gnu17 -DHAVE_INLINE
 CFLAGS	+= $(INC)
@@ -302,9 +302,7 @@ CXXSRC		+= $(IMPLOT)/implot_items.cpp
 
 SRC_DIR	 	 = ./src
 CSRC		 = $(wildcard $(SRC_DIR)/*.c)
-#ifneq ($(OS), Linux)
-#CSRC        += $(wildcard ./redis/src/*.c)
-#endif
+
 COBJ		 = $(CSRC:.c=.o)
 CDEP	 	 = $(COBJ:.o=.d)
 
@@ -320,13 +318,33 @@ RUSTSRC 	+= $(wildcard $(SRC_DIR)/parts/*.rs)
 RUSTSRC 	+= $(wildcard $(SRC_DIR)/prjs/*.rs)
 RUSTSRC 	+= $(wildcard $(SRC_DIR)/invs/*.rs)
 
+$(WC_API_LIB_DIR)/wc-api.h: $(WC_API_LIB.${BUILD})
+
+$(WC_API_LIB_DIR)/wc-api-cpp.h: $(WC_API_LIB.${BUILD})
+
+
 ifeq ($(OS), Windows)
 #all: libyder libhiredis $(PRGNAME) 
 all: libyder $(PRGNAME) 
 #$(PRGNAME): $(COBJ) $(CXXOBJ) $(LIBYDER_A) $(LIBORCANIA_A) $(LIBHIREDIS_A) $(LIBS)
-$(PRGNAME): $(COBJ) $(CXXOBJ) $(LIBS)
+$(PRGNAME): $(COBJ) $(CXXOBJ) $(LIBYDER_A) $(LIBORCANIA_A) $(WC_API_LIB) $(LIBS) 
 	@echo "Linking $@"
 	$(CXX) -static $(CXXFLAGS) $(LDFLAGS) $^ -o $@
+
+
+$(WC_API_LIB.DEBUG): $(RUSTSRC)
+	cd $(RUSTSRC_DIR) && cargo build --target x86_64-pc-windows-gnu
+
+$(WC_API_LIB.RELEASE): $(RUSTSRC)
+	cd $(RUSTSRC_DIR) && cargo build -r --target x86_64-pc-windows-gnu
+
+run: $(PRGNAME) wc-api.h
+	cp $(WC_API_LIB) $(HOME)/.wine/drive_c/windows/system32
+	wine ./$(PRGNAME)
+#	env LD_LIBRARY_PATH=$(WC_API_LIB_DIR) LD_PRELOAD=$(WC_API_LIB) wine ./$(PRGNAME)
+
+
+
 endif
 
 ifeq ($(OS), web)
@@ -352,6 +370,18 @@ $(PRGNAME): $(COBJ) $(CXXOBJ) $(WC_API_LIB) #./redis/libredis-wrapper.a
 	-@echo "Linking $@"
 	-@$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $^
 
+$(WC_API_LIB.DEBUG): $(RUSTSRC)
+	cd $(RUSTSRC_DIR) && cargo build
+
+$(WC_API_LIB.RELEASE): $(RUSTSRC)
+	cd $(RUSTSRC_DIR) && cargo build -r
+
+run: $(PRGNAME) $(RUSTSRC_DIR)/wc-api-cpp.h
+	env LD_LIBRARY_PATH=$(WC_API_LIB_DIR) LD_PRELOAD=$(WC_API_LIB) ./$(PRGNAME)
+
+gdb: $(PRGNAME) $(RUSTSRC_DIR)/wc-api-cpp.h
+	env LD_LIBRARY_PATH=$(WC_API_LIB_DIR) LD_PRELOAD=$(WC_API_LIB) gdb ./$(PRGNAME)
+
 #tests: #./redis/libredis-wrapper.a
 #	-@echo "Building tests"
 #	-@$(MAKE) -C ./tests tests
@@ -373,14 +403,6 @@ endif
 compile_commands.json:
 	-@ $(MAKE) clean
 	-@bear -- $(MAKE) -j$(nproc) $(PRGNAME)
-
-#ifneq ($(OS), Windows)
-#ifneq ($(OS), web )
-#./redis/libredis-wrapper.a: ./redis
-#	@echo "Building redis-wrapper"
-#	@make -C ./redis libredis-wrapper.a CC=$(CC) CXX=$(CXX) LD=$(LD)
-#endif
-#endif
 
 # Build Libraries
 
@@ -418,36 +440,7 @@ $(LIBYDER_A): $(LIBYDER_DIR)/.git  $(LIBORCANIA_A)
 	@$(CMAKE) -S $(LIBYDER_DIR) -B $(LIBYDER_DIR)/build -DCMAKE_INSTALL_PREFIX=$(LIB_INSTALL_DIR) -DWITH_JOURNALD=OFF -DBUILD_STATIC=ON -DCMAKE_C_FLAGS=""
 	@make -C $(LIBYDER_DIR)/build install
 endif
-#
-#
-#ifneq ($(OS), Windows)
-#libhiredis: $(LIBHIREDIS_SO)
-#
-#$(LIBHIREDIS_SO) $(LIBHIREDIS_A): $(LIBHIREDIS_DIR)/.git
-#	echo "Building library hiredis"
-#	mkdir -p $(LIBHIREDIS_DIR)/build
-#	$(CMAKE) -S $(LIBHIREDIS_DIR) -B $(LIBHIREDIS_DIR)/build -DENABLE_SSL=ON -DCMAKE_INSTALL_PREFIX=$(LIB_INSTALL_DIR)
-#	make -C $(LIBHIREDIS_DIR)/build 
-#	make -C $(LIBHIREDIS_DIR)/build install
-#else
-#libhiredis: $(LIBHIREDIS_A)
-#
-#$(LIBHIREDIS_A): $(LIBHIREDIS_DIR)/.git
-#	echo "Building library hiredis"
-#	mkdir -p $(LIBHIREDIS_DIR)/build
-#	$(CMAKE) -S $(LIBHIREDIS_DIR) -B $(LIBHIREDIS_DIR)/build -DENABLE_SSL=ON -DBUILD_SHARED_LIBS=OFF -DCMAKE_INSTALL_PREFIX=$(LIB_INSTALL_DIR)
-#	make -C $(LIBHIREDIS_DIR)/build 
-#	make -C $(LIBHIREDIS_DIR)/build install
-#endif
-#
-#libjsonc: $(LIBJSONC_SO)
 
-#$(LIBJSONC_SO) $(LIBJSONC_A): $(LIBJSONC_DIR)/.git
-#	echo "Building library json-c"
-#	mkdir -p $(LIBJSONC_DIR)/build
-#	$(CMAKE) -S $(LIBJSONC_DIR) -B $(LIBJSONC_DIR)/build -DCMAKE_INSTALL_PREFIX=$(LIB_INSTALL_DIR)
-#	make -C $(LIBJSONC_DIR)/build 
-#	make -C $(LIBJSONC_DIR)/build install
 
 valgrind: memcheck leakcheck
 
@@ -458,22 +451,6 @@ memcheck: $(PRGNAME)
 leakcheck: $(PRGNAME)
 	env LD_LIBRARY_PATH=$(WC_API_LIB_DIR) LD_PRELOAD=$(WC_API_LIB) valgrind --leak-check=yes --track-origins=yes --show-reachable=yes --read-inline-info=yes --show-leak-kinds=possible --xtree-leak=yes --xtree-memory=full --gen-suppressions=all --xtree-memory-file="xtree_mem.log" --log-file="valgrind.log" ./$(PRGNAME)
 	mv ./valgrind.log ./leakcheck.log
-
-$(RUSTSRC_DIR)/wc-api.h: $(WC_API_LIB.${BUILD})
-
-$(RUSTSRC_DIR)/wc-api-cpp.h: $(WC_API_LIB.${BUILD})
-
-$(WC_API_LIB.DEBUG): $(RUSTSRC)
-	cd $(RUSTSRC_DIR) && cargo build
-
-$(WC_API_LIB.RELEASE): $(RUSTSRC)
-	cd $(RUSTSRC_DIR) && cargo build -r
-
-run: $(PRGNAME) $(RUSTSRC_DIR)/wc-api-cpp.h
-	env LD_LIBRARY_PATH=$(WC_API_LIB_DIR) LD_PRELOAD=$(WC_API_LIB) ./$(PRGNAME)
-
-gdb: $(PRGNAME) $(RUSTSRC_DIR)/wc-api-cpp.h
-	env LD_LIBRARY_PATH=$(WC_API_LIB_DIR) LD_PRELOAD=$(WC_API_LIB) gdb ./$(PRGNAME)
 
 %.d: %.c
 	@$(CC) $(CFLAGS) $< -MM -MT $(@:.d=.o) >$@
@@ -503,6 +480,7 @@ clean: clean-imgui clean-implot
 	-@rm -rf ./release
 	-@rm -rf ./*.log
 	-@rm -rf ./xtleak.*
+	-@cd ./wc-api && cargo clean
 #	-@$(MAKE) -C ./tests clean
 
 clean-imgui:

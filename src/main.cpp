@@ -6,7 +6,7 @@
  */
 
 /* Need this because C++ sucks */
-#include "ui/ui_main.h"
+#include <ui/ui_main.h>
 #define restrict __restrict__
 
 #include <GLFW/glfw3.h>

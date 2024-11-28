@@ -30,3 +30,4 @@ tests/test-report.xml
 .cache
 .gdbinit
 compile_commands.json
+build
