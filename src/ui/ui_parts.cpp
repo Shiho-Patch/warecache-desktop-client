@@ -53,7 +53,7 @@ void new_part_window(bool *show, DataCache **cache){
 		status_sel_idx = 0;
 	}
 
-	/* Get the */
+	/* Get the status string */
 	status_sel_string = status_options[status_sel_idx];
 
     /* Ensure popup is in the center */

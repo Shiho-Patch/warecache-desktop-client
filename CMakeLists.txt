@@ -191,6 +191,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     src/ui/ui_part_view.cpp
     src/ui/ui_prj_view.cpp
     src/ui/ui_prjs.cpp
+    src/ui/ui_inv_view.cpp
 )
 
 
