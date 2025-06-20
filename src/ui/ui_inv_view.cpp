@@ -10,19 +10,26 @@
 #define INVINFO_SPACING 200
 
 static void show_container_select_window(DataCache **cache);
+static void show_sensor_select_window(DataCache **cache);
 static void sensor_info_window(DataCache **cache);
 static void display_container(DataCache **cache, uint64_t ipn, bool *clicked);
 static void display_sensor(DataCache **cache, Sensor **sensor);
 static void sensor_context_window(DataCache **cache, Sensor **sensor);
 static void sensor_register_window(bool* show, DataCache **cache, Sensor **sensor);
 
-void show_inv_view(DataCache **cache, ImGuiTableFlags table_flags)
-{
+
+
+
+
+void show_inv_view(DataCache **cache, ImGuiTableFlags table_flags) {
+	ImGuiTabBarFlags tabbar_flags = ImGuiTabBarFlags_None;
+
     if( ImGui::BeginTable("view_split", 2, table_flags)) {
         ImGui::TableNextRow();
 
         /* View all Containers on the left */
         ImGui::TableSetColumnIndex(0);
+        #if 0
         ImGui::BeginChild("Container Selector", ImVec2(ImGui::GetContentRegionAvail().x * 0.95f, ImGui::GetContentRegionAvail().y * 0.95f));
         if( nullptr != cache ) {
             /* Get all containers available to display */
@@ -34,6 +41,33 @@ void show_inv_view(DataCache **cache, ImGuiTableFlags table_flags)
             }
         }
         ImGui::EndChild();
+        #endif
+        if( ImGui::BeginTabBar("Inventory Selectors", tabbar_flags)) {
+        	if(ImGui::BeginTabItem("Containers")) {
+		        if( nullptr != cache ) {
+		            /* Get all containers available to display */
+		            if (0 != cache_get_num_container(cache)) {
+		                show_container_select_window(cache);
+		            }
+		            else {
+		                ImGui::Text("No containers have been found. Ensure the container is powered on and connected.");
+		            }
+		        }
+         		ImGui::EndTabItem();
+         	}
+          	if( ImGui::BeginTabItem("Sensors")) {
+           		// ImGui::Text("Implementing sensor view...");
+             	if( cache_get_num_sensor(cache) >= 0) {
+             		show_sensor_select_window(cache);
+              	}
+               	else {
+                	ImGui::Text("No sensors have been found in the system.");
+                }
+             	ImGui::EndTabItem();
+           	}
+ 			ImGui::EndTabBar();
+        }
+
         ImGui::TableSetColumnIndex(1);
         ImGui::BeginChild("Container Inventory",ImVec2(ImGui::GetContentRegionAvail().x * 0.95f, ImGui::GetContentRegionAvail().y*0.95f));
         /* Sensor display for the containers */
@@ -63,7 +97,7 @@ static void show_container_select_window(DataCache **cache){
 								   ImGuiTreeNodeFlags_SpanFullWidth;
 
     /* Table for displaying all containers, selecting between them */
-    ImGui::Text("Containers");       
+    ImGui::Text("Containers");
     if( ImGui::BeginTable("containers", 2, flags)) {
         /* First column will be the serial number */
         ImGui::TableSetupColumn("Serial Number", ImGuiTableColumnFlags_NoHide);
@@ -77,7 +111,7 @@ static void show_container_select_window(DataCache **cache){
         /* Get number of containers, serial numbers available */
         uint64_t* containers;
         size_t ncontainers = cache_get_container_ipns(cache, &containers);
-        
+
         if( ncontainers > 0 && containers != nullptr) {
             bool node_clicked = false;
 
@@ -93,6 +127,56 @@ static void show_container_select_window(DataCache **cache){
                 }
             }
             free(containers);
+        }
+        ImGui::EndTable();
+    }
+}
+
+static void show_sensor_select_window(DataCache **cache) {
+	const float TEXT_BASE_WIDTH = ImGui::CalcTextSize("A").x;
+    /* Selected item */
+    // Container **selected = cache_get_selected_sensor(cache);
+
+    /* Flags for Table */
+	static ImGuiTableFlags flags = ImGuiTableFlags_BordersV | \
+								   ImGuiTableFlags_BordersOuterH | \
+								   ImGuiTableFlags_Resizable | \
+								   ImGuiTableFlags_RowBg | \
+								   ImGuiTableFlags_NoBordersInBody | \
+								   ImGuiTreeNodeFlags_OpenOnArrow | \
+								   ImGuiTreeNodeFlags_OpenOnDoubleClick | \
+								   ImGuiTreeNodeFlags_SpanFullWidth;
+
+    /* Table for displaying all containers, selecting between them */
+    ImGui::Text("Sensors");
+    if( ImGui::BeginTable("sensors", 2, flags)) {
+        /* First column will be the serial number */
+        ImGui::TableSetupColumn("Serial Number", ImGuiTableColumnFlags_NoHide);
+        ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, TEXT_BASE_WIDTH * 12.0f);
+        ImGui::TableHeadersRow();
+
+        /* Header break */
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+
+        /* Get number of sensors, serial numbers available */
+        Sensor** sensors;
+        size_t nsensors = cache_get_all_sensors(cache, &sensors);
+
+        if( nsensors > 0 && sensors != nullptr) {
+            bool node_clicked = false;
+
+
+            /* Containers exist in the system, display them */
+            for( size_t i = 0; i < nsensors; i++) {
+
+	            ImGui::TableNextRow();
+	            ImGui::TableNextColumn();
+	            char** serial_number = sensor_get_serial(&sensors[i]);
+
+	            ImGui::Text(*serial_number);
+            }
+            free(sensors);
         }
         ImGui::EndTable();
     }
@@ -220,8 +304,8 @@ static void display_sensor(DataCache** cache, Sensor **sensor){
 }
 
 static void sensor_context_window(DataCache **cache, Sensor **sensor){
-    // ImGuiPopupFlags flags = ImGuiPopupFlags_NoOpenOverExistingPopup 
-    //                       | ImGuiPopupFlags_MouseButtonRight 
+    // ImGuiPopupFlags flags = ImGuiPopupFlags_NoOpenOverExistingPopup
+    //                       | ImGuiPopupFlags_MouseButtonRight
     //                       | ImGuiPopupFlags_NoReopen;
 
     static bool sensor_register_show = false;
@@ -264,7 +348,7 @@ static void sensor_context_window(DataCache **cache, Sensor **sensor){
 static void sensor_register_window(bool* show, DataCache **cache, Sensor **sensor){
 
 
-    ImGuiWindowFlags flags =   ImGuiWindowFlags_AlwaysAutoResize 
+    ImGuiWindowFlags flags =   ImGuiWindowFlags_AlwaysAutoResize
                              | ImGuiWindowFlags_NoCollapse \
                              | ImGuiWindowFlags_NoSavedSettings;
 
@@ -359,7 +443,7 @@ static void sensor_register_window(bool* show, DataCache **cache, Sensor **senso
             Part **part = cache_get_part_from_mpn(cache, ptype_sel_string, mpn_sel_string);
             if (ptype_sel_string != nullptr && mpn_sel_string != nullptr && part != nullptr ){
                 uint64_t ipn = part_get_ipn(part);
-                if( cache_sensor_register_part(cache, sn, ptype_sel_string, ipn, q) ){                 
+                if( cache_sensor_register_part(cache, sn, ptype_sel_string, ipn, q) ){
                     y_log_message(Y_LOG_LEVEL_INFO, "Registered part to sensor");
                 }
                 else {
