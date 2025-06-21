@@ -26,7 +26,7 @@ bool root_view(DataCache** cache, bool db_connected){
             show_prj_view(cache, table_flags);
             break;
         default:
-            break; 
+            break;
     }
 
     /* Check status of database connection */

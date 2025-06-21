@@ -15,7 +15,7 @@ static void show_prj_select_window(DataCache **cache);
 static void prj_data_window(DataCache **cache);
 static void prj_info_tab( DataCache** cache );
 static void prj_bom_tab( DataCache **cache );
-static void display_prj(DataCache **cache);
+static void display_prj(DataCache **cache, bool show_all);
 static void display_prj_node(DataCache **cache, uint64_t ipn);
 
 void show_prj_view( DataCache** cache, ImGuiTableFlags table_flags ){
@@ -46,13 +46,12 @@ void show_prj_view( DataCache** cache, ImGuiTableFlags table_flags ){
 		/* Get selected project */
 		if( nullptr != cache ){
 			if( __builtin_expect( cache_prj_len( cache ) > 0, 1 ) &&  (nullptr != cache_get_selected_prj( cache ) ) ){
-				//prj_data_window( cache );
+				prj_data_window( cache );
 			}
 		}
 
 		ImGui::EndChild();
-		ImGui::EndTable();	
-		//cache->releasemutex();
+		ImGui::EndTable();
 	}
 }
 
@@ -69,9 +68,14 @@ static void show_prj_select_window(DataCache **cache){
 								   ImGuiTreeNodeFlags_OpenOnDoubleClick | \
 								   ImGuiTreeNodeFlags_SpanFullWidth;
 
-	ImGui::Text("Projects");    
+	ImGui::Text("Projects");
 
-		/* Set colums, items in table */
+	static bool show_all = false;
+
+	ImGui::Checkbox("All Projects", &show_all);
+
+
+	/* Set colums, items in table */
 	if( ImGui::BeginTable("projects", 4, flags)){
 		/* First column will use default _WidthStretch when ScrollX is
 		 * off and _WidthFixed when ScrollX is on */
@@ -83,7 +87,7 @@ static void show_prj_select_window(DataCache **cache){
 
 
 		if( nullptr != cache ){
-			display_prj(cache);
+			display_prj(cache, show_all);
 		}
 		ImGui::EndTable();
 	}
@@ -94,22 +98,36 @@ static void prj_data_window(DataCache **cache){
 	/* Show BOM/Information View */
 	Prj **selected = cache_get_selected_prj(cache);
 	ImGuiTabBarFlags tabbar_flags = ImGuiTabBarFlags_None;
-	if( ImGui::BeginTabBar("Project Info", tabbar_flags ) ){
+	if( selected != nullptr && ImGui::BeginTabBar("Project Info", tabbar_flags ) ){
 		if( ImGui::BeginTabItem("Info") ){
-			//prj_info_tab( cache );
+			prj_info_tab( cache );
 			ImGui::EndTabItem();
 		}
+		if( ImGui::BeginTabItem("BOM") ){
+			prj_bom_tab( cache );
+			ImGui::EndTabItem();
+		}
+		ImGui::EndTabBar();
 	}
 
-	free_prj(selected); 
+	free_prj(selected);
 }
 
-static void display_prj(DataCache **cache){
+static void display_prj(DataCache **cache, bool show_all){
 	size_t nprjs = 0;
-	uint64_t* toplevel_ipns;
-	if ( nprjs = cache_get_all_toplevel_prj_ipns(cache, &toplevel_ipns) ){
-		for( size_t i = 0; i < nprjs; i++ ){
-			display_prj_node(cache, toplevel_ipns[i]);
+	uint64_t* ipns;
+	if( !show_all ) {
+		if ( nprjs = cache_get_all_toplevel_prj_ipns(cache, &ipns) ){
+			for( size_t i = 0; i < nprjs; i++ ){
+				display_prj_node(cache, ipns[i]);
+			}
+		}
+	}
+	else {
+		if ( nprjs = cache_get_prj_ipns(cache, &ipns) ){
+			for( size_t i = 0; i < nprjs; i++ ){
+				display_prj_node(cache, ipns[i]);
+			}
 		}
 	}
 }
@@ -126,7 +144,7 @@ static void prj_info_tab(DataCache **cache){
 	/* Show information about project with selections for versions etc */
 	ImGui::Text("Project Information Tab");
 	ImGui::Separator();
-	
+
 	ImGui::Text("Project Part Number: %s", pn);
 
 	/* Project Version */
@@ -137,7 +155,134 @@ static void prj_info_tab(DataCache **cache){
 
 
 static void prj_bom_tab( DataCache **cache ){
-	
+
+	static const ImGuiTableFlags table_flags =  ImGuiTableFlags_SizingStretchProp | \
+												ImGuiTableFlags_Resizable | \
+												ImGuiTableFlags_NoSavedSettings | \
+												ImGuiTableFlags_BordersOuter | \
+												ImGuiTableFlags_Sortable | \
+												ImGuiTableFlags_SortMulti | \
+												ImGuiTableFlags_ScrollY | \
+												ImGuiTableFlags_BordersV | \
+												ImGuiTableFlags_Reorderable | \
+												ImGuiTableFlags_ContextMenuInBody;
+
+	Prj **prj = cache_get_selected_prj(cache);
+
+	/* Version select indexes */
+	static size_t prj_ver_sel_idx = -1;
+	static size_t bom_sel_idx = -1;
+
+	/* Selection strings */
+	static char *prj_ver_sel_string = NULL;
+	static char *bom_sel_string = NULL;
+
+
+
+	/* Get prj version names, and latest */
+	char** prj_versions;
+	char* prj_latest_version;
+	size_t nprj_versions = prj_get_version_names(prj, &prj_versions);
+	size_t prj_latest_version_len = prj_get_latest_version_name(prj, &prj_latest_version);
+
+	uint64_t prj_ipn = prj_get_ipn(prj);
+
+	/* BOM versions; need to be careful, since will only be available once project version has been selected */
+	char** prj_boms = NULL;
+	char* prj_bom_latest_version = NULL;
+	size_t nprj_boms = 0;
+
+	/* Reset to latest if nothing has been selected yet */
+	if( !(prj_ver_sel_idx >= 0 && prj_ver_sel_idx < nprj_versions) ) {
+		prj_ver_sel_idx = nprj_versions - 1;
+		prj_ver_sel_string = prj_latest_version;
+
+
+		/* Get prj_boms for default latest project selection */
+		nprj_boms = cache_get_bom_names_for_prj_version(cache, prj_ipn, prj_ver_sel_string, &prj_boms);
+		bom_sel_idx = 0;
+		if( nprj_boms > 0 && prj_boms != nullptr ) {
+			bom_sel_string = prj_boms[bom_sel_idx];
+		}
+		else {
+			bom_sel_string = "No BOMs Found";
+		}
+
+
+	}
+	else {
+		prj_ver_sel_string = prj_versions[prj_ver_sel_idx];
+
+		/* Get prj_boms for selection */
+		nprj_boms = cache_get_bom_names_for_prj_version(cache, prj_ipn, prj_ver_sel_string, &prj_boms);
+		bom_sel_idx = 0;
+		if( nprj_boms > 0 && prj_boms != nullptr ) {
+			bom_sel_string = prj_boms[bom_sel_idx];
+		}
+		else {
+			bom_sel_string = "No BOMs Found";
+		}
+	}
+
+	if( !(bom_sel_idx >= 0 && bom_sel_idx < nprj_boms) ) {
+		bom_sel_idx = 0;
+	}
+
+	/* Dropdown for selecting BOM, and version */
+	if( prj_versions != nullptr ){
+		ImGui::Text("Project Version");
+	 	ImGui::SameLine(PRJINFO_SPACING);
+		if( ImGui::BeginCombo("##select-prj-ver", prj_ver_sel_string, 0) ) {
+			for( size_t i = 0; i < nprj_versions; i++ ) {
+				const bool is_selected = (prj_ver_sel_idx == i );
+				if( ImGui::Selectable(prj_versions[i], is_selected ) ) {
+					prj_ver_sel_idx = i;
+				}
+				if( is_selected ){
+					ImGui::SetItemDefaultFocus();
+				}
+			}
+			ImGui::EndCombo();
+		}
+
+		ImGui::Text("BOM");
+		ImGui::SameLine(PRJINFO_SPACING);
+		if( prj_boms != nullptr && bom_sel_string != nullptr ) {
+			if( ImGui::BeginCombo("##select-prj-bom", bom_sel_string, 0) ) {
+				for( size_t i = 0; i < nprj_boms; i++ ) {
+					const bool is_selected = (bom_sel_idx == i );
+					if( ImGui::Selectable(prj_boms[i], is_selected ) ) {
+						bom_sel_idx = i;
+					}
+					if( is_selected ){
+						ImGui::SetItemDefaultFocus();
+					}
+				}
+				ImGui::EndCombo();
+			}
+		}
+
+	}
+
+	if( prj != nullptr) {
+		if( ImGui::BeginTable("BOM", 5, table_flags)) {
+			ImGui::TableSetupColumn("#", ImGuiTableColumnFlags_DefaultSort);
+			ImGui::TableSetupColumn("MPN", ImGuiTableColumnFlags_PreferSortAscending);
+			ImGui::TableSetupColumn("Manufacturer", ImGuiTableColumnFlags_PreferSortAscending);
+			ImGui::TableSetupColumn("Quantitiy", ImGuiTableColumnFlags_PreferSortAscending);
+			ImGui::TableSetupColumn("Type", ImGuiTableColumnFlags_PreferSortAscending);
+			ImGui::TableHeadersRow();
+			/* TODO: Implement sorting here, need to work on that */
+
+			/* TODO: Add in elements from bom */
+
+			ImGui::EndTable();
+		}
+
+	}
+	else {
+		ImGui::Text("No BOM Selected");
+	}
 }
 
 static void display_prj_node(DataCache **cache, uint64_t ipn){
@@ -174,7 +319,7 @@ static void display_prj_node(DataCache **cache, uint64_t ipn){
 		size_t nsubprj = prj_get_version_subprjs_len(prj, latest_version);
 		if( nsubprj > 0) {
 			/* Contains subprojects, need to get them as a list to run
-			 * through recursively 
+			 * through recursively
 			 */
 
 			/* Get subproject IPNs */
@@ -243,9 +388,9 @@ static void display_prj_node(DataCache **cache, uint64_t ipn){
 		}
 
 		/* cleanup */
-		free_string(&author);
-		free_string(&prjname);
-		free_string(&latest_version);
+		// free_string(&author);
+		// free_string(&prjname);
+		// free_string(&latest_version);
 		free_prj(prj);
 	}
 }

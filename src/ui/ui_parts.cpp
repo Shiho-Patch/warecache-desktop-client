@@ -30,8 +30,8 @@ void new_part_window(bool *show, DataCache **cache){
     static std::vector<std::string> dist_pn;
 
     /* Inventory info */
-    static std::vector<std::string> inv_loc;
-    static std::vector<unsigned int> inv_amount;
+    // static std::vector<std::string> inv_loc;
+    // static std::vector<unsigned int> inv_amount;
 
 	/* Buffers for text input. Can also be used for santizing inputs */
 	static char quantity[128] = {};
@@ -61,7 +61,7 @@ void new_part_window(bool *show, DataCache **cache){
 	ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2( 0.5f, 0.5f));
 
 
-    ImGuiWindowFlags flags =   ImGuiWindowFlags_AlwaysAutoResize 
+    ImGuiWindowFlags flags =   ImGuiWindowFlags_AlwaysAutoResize
                              | ImGuiWindowFlags_NoCollapse \
                              | ImGuiWindowFlags_NoSavedSettings;
 	if( ImGui::Begin("New Part Popup", show, flags ) ){
@@ -74,13 +74,13 @@ void new_part_window(bool *show, DataCache **cache){
 		ImGui::InputText("##new_part_type", ptype, 255, ImGuiInputTextFlags_CharsNoBlank);
 		/* Make sure that entry is lowercase */
 		for( unsigned int i = 0; i < strnlen( ptype, sizeof( ptype )); i++){
-			char tmp = tolower(ptype[i]);	
+			char tmp = tolower(ptype[i]);
 			ptype[i] = tmp;
 		}
 
         ImGui::Text("Part Number");
 		ImGui::SameLine(NEWPART_SPACING);
-		ImGui::InputText("##new_part_pn", mpn, 511, ImGuiInputTextFlags_CharsNoBlank);	
+		ImGui::InputText("##new_part_pn", mpn, 511, ImGuiInputTextFlags_CharsNoBlank);
 
 		ImGui::Text("Manufacturer");
 		ImGui::SameLine(NEWPART_SPACING);
@@ -116,9 +116,9 @@ void new_part_window(bool *show, DataCache **cache){
         ImGui::SameLine(NEWPART_SPACING);
         ImGui::InputInt("##newpart_ndist", (int *)&ndist);
 
-        ImGui::Text("Number of inventory locations");
-        ImGui::SameLine(NEWPART_SPACING);
-        ImGui::InputInt("##newpart_ninv", (int *)&ninv);
+        // ImGui::Text("Number of inventory locations");
+        // ImGui::SameLine(NEWPART_SPACING);
+        // ImGui::InputInt("##newpart_ninv", (int *)&ninv);
 
         if( ninfo > 0 ){
 			if( info_key.size() != ninfo ){
@@ -186,16 +186,16 @@ void new_part_window(bool *show, DataCache **cache){
 
 		ImGui::Spacing();
         /* Inventory locations */
-		if( ninv > 0 ){
-			if( inv_loc.size() != ninv){
-				inv_loc.resize( ninv );
-			}
-			if( inv_amount.size() != ninv ){
-				inv_amount.resize( ninv );
-			}
-			ImGui::Text("Inventory Locations");
-			ImGui::Text("Location"); ImGui::SameLine(NEWPART_SPACING); ImGui::Text("Quantitiy");
-		}
+		// if( ninv > 0 ){
+		// 	if( inv_loc.size() != ninv){
+		// 		inv_loc.resize( ninv );
+		// 	}
+		// 	if( inv_amount.size() != ninv ){
+		// 		inv_amount.resize( ninv );
+		// 	}
+		// 	ImGui::Text("Inventory Locations");
+		// 	ImGui::Text("Location"); ImGui::SameLine(NEWPART_SPACING); ImGui::Text("Quantitiy");
+		// }
 		/* Inventory entries */
 		// std::vector<std::string>::iterator inv_loc_itr;
 		// inv_loc_itr = inv_loc.begin();
