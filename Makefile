@@ -60,7 +60,7 @@ endif
 endif
 
 #Build options 
-BUILD := DEBUG
+BUILD ?= DEBUG
 
 
 #Version Number 
@@ -481,7 +481,7 @@ clean: clean-imgui clean-implot
 	-@rm -rf ./release
 	-@rm -rf ./*.log
 	-@rm -rf ./xtleak.*
-	-@cd ./wc-api && cargo clean
+
 #	-@$(MAKE) -C ./tests clean
 
 clean-imgui:
@@ -498,6 +498,7 @@ clean-lib:
 #	-@rm -rf $(LIBHIREDIS_DIR)/build
 #	-@rm -rf $(LIBJSONC_DIR)/build
 	-@rm -rf $(LIB_INSTALL_DIR_BASE)
+	-@cd ./wc-api && cargo clean
 
 
 

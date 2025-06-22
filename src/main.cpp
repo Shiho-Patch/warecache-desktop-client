@@ -10,12 +10,12 @@
 #define restrict __restrict__
 
 #include <GLFW/glfw3.h>
-#include <L2DFileDialog.h>
 #include <atomic>
 #include <chrono>
 #include <cstddef>
 #include <ctime>
 #include <ctype.h>
+#include <memory>
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
@@ -61,7 +61,7 @@ static void glfw_error_callback(int error, const char *description)
 /* All project view: will show projects that do or do not have a subproject */
 static bool show_all_projects = false;
 
-
+using namespace std::literals::chrono_literals;
 #define DB_REFRESH_SEC (5s)
 
 #define DEFAULT_ROOT_W 1280
@@ -179,7 +179,6 @@ int main(int, char **)
 	/* Create data cache; these settings provide preallocation for arrays */
 	const uint64_t maxprjs = 256;	// 32768;
 	const uint64_t maxboms = 256;	// 32768;
-	const uint64_t maxinv = 256;	// 32768;
 	const uint64_t maxptypes = 256; // 32768;
 
 	static ConfigFfi server_cfg = {
@@ -190,7 +189,7 @@ int main(int, char **)
 	};
 
 	/* DataCache setup */
-	static DataCache **data_cache = new_cache( &server_cfg, maxprjs, maxboms, maxinv, maxptypes);
+	static DataCache **data_cache = new_cache( &server_cfg, maxprjs, maxboms, maxptypes);
 	static std::shared_ptr<DataCache **> data_cache_ptr = std::make_shared<DataCache**>();
 	*data_cache_ptr = data_cache;
 

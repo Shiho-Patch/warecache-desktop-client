@@ -1,11 +1,13 @@
 #include <ui/ui_menu_bar.h>
 #include <ui/ui_parts.h>
 #include <ui/ui_prjs.h>
+#include <ui/ui_import.h>
 
 bool show_menu_bar(enum view_type *view, DataCache **cache) {
     static bool show_new_part_window = false;
     static bool show_new_bom_window = false;
     static bool show_new_prj_window = false;
+    static bool show_import_part_window = false;
 
     bool retval = true;
 
@@ -14,7 +16,10 @@ bool show_menu_bar(enum view_type *view, DataCache **cache) {
         new_part_window(&show_new_part_window, cache);
     }
     if (show_new_prj_window) {
-      new_prj_window(&show_new_prj_window, cache);
+    	new_prj_window(&show_new_prj_window, cache);
+    }
+    if (show_import_part_window) {
+   		import_part_window(&show_import_part_window, cache);
     }
 
     if (ImGui::BeginMenuBar())
@@ -35,7 +40,9 @@ bool show_menu_bar(enum view_type *view, DataCache **cache) {
             }
             else if (ImGui::MenuItem("Import Parts")) {
                 y_log_message(Y_LOG_LEVEL_DEBUG, "Import Parts menu clicked");
-            } 
+                /* Open file dialog */
+                show_import_part_window = true;
+            }
             else if (ImGui::MenuItem("Quit")) {
                 /* Exit application, run flag should be terminated */
                 retval = false;
@@ -47,12 +54,12 @@ bool show_menu_bar(enum view_type *view, DataCache **cache) {
         if (ImGui::BeginMenu("Edit")) {
             if (ImGui::MenuItem("Edit Project")) {
 
-            } 
+            }
             else if (ImGui::MenuItem("Edit Part")) {
                 y_log_message(Y_LOG_LEVEL_DEBUG, "Edit Part menu clicked");
-            } 
+            }
             else if (ImGui::MenuItem("Application Settings")) {
-                
+
             }
             ImGui::EndMenu();
         }
@@ -61,10 +68,10 @@ bool show_menu_bar(enum view_type *view, DataCache **cache) {
         if (ImGui::BeginMenu("View")) {
             if (ImGui::MenuItem("Project View")) {
                 *view = project_view;
-            } 
+            }
             else if (ImGui::MenuItem("Part View")) {
                 *view = part_view;
-            } 
+            }
             else if (ImGui::MenuItem("Inventory View")) {
                 *view = inventory_view;
             }
@@ -75,12 +82,12 @@ bool show_menu_bar(enum view_type *view, DataCache **cache) {
         if (ImGui::BeginMenu("Network")) {
             if (ImGui::MenuItem("Connect")) {
                 y_log_message(Y_LOG_LEVEL_DEBUG, "Clicked Network->connect");
-            } 
+            }
             else if (ImGui::MenuItem("Server Settings")) {
-            
-            } 
+
+            }
             else if (ImGui::MenuItem("Server Status")) {
-            
+
             }
             ImGui::EndMenu();
         }
@@ -89,12 +96,12 @@ bool show_menu_bar(enum view_type *view, DataCache **cache) {
         if (ImGui::BeginMenu("Help")) {
             if (ImGui::MenuItem("About")) {
 
-            } 
+            }
             else if (ImGui::MenuItem("Documentation")) {
 
-            } 
+            }
             else if (ImGui::MenuItem("Contact Support")) {
-            
+
             }
             ImGui::EndMenu();
         }
