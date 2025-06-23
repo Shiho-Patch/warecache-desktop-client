@@ -43,7 +43,7 @@ void show_inv_view(DataCache **cache, ImGuiTableFlags table_flags) {
         ImGui::EndChild();
         #endif
         if( ImGui::BeginTabBar("Inventory Selectors", tabbar_flags)) {
-        	if(ImGui::BeginTabItem("Containers")) {
+        	if(ImGui::BeginTabItem("\ue9b0 Containers")) {
 		        if( nullptr != cache ) {
 		            /* Get all containers available to display */
 		            if (0 != cache_get_num_container(cache)) {
@@ -97,7 +97,7 @@ static void show_container_select_window(DataCache **cache){
 								   ImGuiTreeNodeFlags_SpanFullWidth;
 
     /* Table for displaying all containers, selecting between them */
-    ImGui::Text("Containers");
+    ImGui::Text("\ue9b0 Containers");
     if( ImGui::BeginTable("containers", 2, flags)) {
         /* First column will be the serial number */
         ImGui::TableSetupColumn("Serial Number", ImGuiTableColumnFlags_NoHide);

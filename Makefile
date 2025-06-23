@@ -1,5 +1,5 @@
 # 	SPDX-FileCopyrightText: 2022 Slant Tech, Dylan Wadler <dwadler@slant.tech>
-#  
+#
 # 	SPDX-License-Identifier: GPL-3.0-or-later
 
 UNAME_S := $(shell uname -s)
@@ -13,7 +13,7 @@ CXX=em++
 LD=ld
 
 else
-# Linux specific options 
+# Linux specific options
 ifeq ($(UNAME_S), Linux)
 # For checking if using systemd
 INITSYSTEM := $(shell ps --no-headers -o comm 1)
@@ -26,7 +26,7 @@ PYTHON_CONFIG=$(shell which python3-config)
 endif
 
 
-# Mac OSX specific options 
+# Mac OSX specific options
 ifeq ($(UNAME_S), Darwin)
 OS=macOS
 CMAKE=cmake
@@ -59,11 +59,11 @@ else
 endif
 endif
 
-#Build options 
+#Build options
 BUILD ?= DEBUG
 
 
-#Version Number 
+#Version Number
 MAJOR	:= 0
 MINOR	:= 1
 PATCH	:= 0
@@ -77,14 +77,14 @@ CWARNINGS  = -Wall -Wextra -Wdouble-promotion -Wformat -Wnull-dereference
 CWARNINGS += -Wmissing-include-dirs -Wswitch-enum -Wsync-nand
 CWARNINGS += -Wunused -Wuninitialized -Winit-self -Winvalid-memory-model
 CWARNINGS += -Wmaybe-uninitialized  -Wstrict-aliasing -Wstrict-overflow=4
-CWARNINGS += -Wstringop-overflow=2 -Wstringop-truncation 
-CWARNINGS += -Wsuggest-attribute=noreturn -Wsuggest-attribute=const 
-CWARNINGS += -Wsuggest-attribute=malloc -Wsuggest-attribute=format 
+CWARNINGS += -Wstringop-overflow=2 -Wstringop-truncation
+CWARNINGS += -Wsuggest-attribute=noreturn -Wsuggest-attribute=const
+CWARNINGS += -Wsuggest-attribute=malloc -Wsuggest-attribute=format
 CWARNINGS += -Wmissing-format-attribute -Wduplicated-branches
 CWARNINGS += -Wduplicated-cond -Wtautological-compare -Wtrampolines -Wfloat-equal
 CWARNINGS += -Wundef -Wunused-macros -Wcast-align -Wconversion
 CWARNINGS += -Wsizeof-pointer-div -Wsizeof-pointer-memaccess -Wstrict-prototypes
-CWARNINGS += -Wmissing-prototypes -Wmissing-declarations 
+CWARNINGS += -Wmissing-prototypes -Wmissing-declarations
 CWARNINGS += -Wmissing-field-initializers -Wpacked -Wredundant-decls
 CWARNINGS += -Winline -Wdisabled-optimization -Wunsuffixed-float-constants
 
@@ -93,21 +93,21 @@ CXXWARNINGS  = -Wall -Wextra -Wdouble-promotion -Wformat -Wnull-dereference
 CXXWARNINGS += -Wmissing-include-dirs -Wswitch-enum -Wsync-nand
 CXXWARNINGS += -Wunused -Wuninitialized -Winit-self -Winvalid-memory-model
 CXXWARNINGS += -Wmaybe-uninitialized  -Wstrict-aliasing -Wstrict-overflow=4
-CXXWARNINGS += -Wstringop-overflow=2 -Wstringop-truncation 
-CXXWARNINGS += -Wsuggest-attribute=noreturn -Wsuggest-attribute=const 
-CXXWARNINGS += -Wsuggest-attribute=malloc -Wsuggest-attribute=format 
+CXXWARNINGS += -Wstringop-overflow=2 -Wstringop-truncation
+CXXWARNINGS += -Wsuggest-attribute=noreturn -Wsuggest-attribute=const
+CXXWARNINGS += -Wsuggest-attribute=malloc -Wsuggest-attribute=format
 CXXWARNINGS += -Wmissing-format-attribute -Wduplicated-branches
 CXXWARNINGS += -Wduplicated-cond -Wtautological-compare -Wtrampolines -Wfloat-equal
 CXXWARNINGS += -Wundef -Wunused-macros -Wcast-align -Wconversion
 CXXWARNINGS += -Wsizeof-pointer-div -Wsizeof-pointer-memaccess
-CXXWARNINGS += -Wmissing-declarations 
+CXXWARNINGS += -Wmissing-declarations
 CXXWARNINGS += -Wmissing-field-initializers -Wpacked -Wredundant-decls
-CXXWARNINGS += -Winline -Wdisabled-optimization 
+CXXWARNINGS += -Winline -Wdisabled-optimization
 
 #Debugging options
 
 CFLAGS.DEBUG=  -ggdb3
-CXXFLAGS.DEBUG=  -ggdb3 
+CXXFLAGS.DEBUG=  -ggdb3
 
 # clang doesn't support these options
 ifneq ($(CC), clang)
@@ -123,18 +123,18 @@ endif
 CFLAGS.RELEASE= -O2
 CXXFLAGS.RELEASE= -O2
 
-#Compiler options 
+#Compiler options
 #OPTIONS  = -fipa-pure-const -ftrapv -freg-struct-return -fno-plt
 #OPTIONS += -ftabstop=4
 #OPTIONS += -finline-functions -findirect-inlining -finline-functions-called-once
 #OPTIONS += -fipa-sra -fmerge-all-constants -fthread-jumps -fauto-inc-dec
 #OPTIONS += -fif-conversion -fif-conversion2 -free -fexpensive-optimizations
 #OPTIONS += -fshrink-wrap -fhoist-adjacent-loads
-OPTIONS  += -fstack-protector -fstack-clash-protection -D_FORTIFY_SOURCES=2 -D_GNU_SOURCE 
+OPTIONS  += -fstack-protector -fstack-clash-protection -D_FORTIFY_SOURCES=2 -D_GNU_SOURCE
 ifneq ($(OS), Windows)
 OPTIONS  += -fsanitize=undefined
-#OPTIONS  += -fsanitize=address 
-#OPTIONS  += -fsanitize=thread 
+#OPTIONS  += -fsanitize=address
+#OPTIONS  += -fsanitize=thread
 endif
 
 COPTIONS += $(OPTIONS)
@@ -147,18 +147,18 @@ WC_API_DIR = ./wc-api
 ifeq ($(OS), Windows)
 WC_API_LIB_DIR.DEBUG = $(WC_API_DIR)/target/x86_64-pc-windows-gnu/debug
 WC_API_LIB_DIR.RELEASE = $(WC_API_DIR)/target/x86_64-pc-windows-gnu/release
-WC_API_LIB_DIR = ${WC_API_LIB_DIR.${BUILD}} 
+WC_API_LIB_DIR = ${WC_API_LIB_DIR.${BUILD}}
 WC_API_LIB.DEBUG = $(WC_API_LIB_DIR.DEBUG)/wc_api.dll
 WC_API_LIB.RELEASE = $(WC_API_LIB_DIR.RELEASE)/wc_api.dll
 else ifeq ($(OS), Linux)
 WC_API_LIB_DIR.DEBUG = $(WC_API_DIR)/target/debug
 WC_API_LIB_DIR.RELEASE = $(WC_API_DIR)/target/release
-WC_API_LIB_DIR = ${WC_API_LIB_DIR.${BUILD}} 
+WC_API_LIB_DIR = ${WC_API_LIB_DIR.${BUILD}}
 WC_API_LIB.DEBUG = $(WC_API_LIB_DIR.DEBUG)/libwc_api.so
 WC_API_LIB.RELEASE = $(WC_API_LIB_DIR.RELEASE)/libwc_api.so
 endif
 
-WC_API_LIB = ${WC_API_LIB.${BUILD}} 
+WC_API_LIB = ${WC_API_LIB.${BUILD}}
 
 # External Library Locations
 LIBDIR= ./libs
@@ -209,7 +209,7 @@ INC     += -I/usr/x86_64-w64-mingw/include -I$(LIB_INSTALL_DIR)/include
 # INC		+= -I/usr/x86_64-w64-mingw32/include/python310
 #LDFLAGS += -lmsvcrt
 LDFLAGS += -lmsvcrt -lkernel32 -ladvapi32 -lntdll -ldbghelp -lcrypto -lssl
-LDFLAGS += -L/usr/x86_64-w64-mingw32/lib -L/usr/x86_64-w64-mingw32/bin -L$(LIB_INSTALL_DIR)/lib 
+LDFLAGS += -L/usr/x86_64-w64-mingw32/lib -L/usr/x86_64-w64-mingw32/bin -L$(LIB_INSTALL_DIR)/lib
 # LIBS     = /usr/x86_64-w64-mingw32/lib/libmsvcrt.a
 # LIBS    += /usr/x86_64-w64-mingw32/lib/libmsvcrt-os.a
 # LIBS    += /usr/x86_64-w64-mingw32/lib/libws2_32.a
@@ -218,9 +218,9 @@ LDFLAGS += -L/usr/x86_64-w64-mingw32/lib -L/usr/x86_64-w64-mingw32/bin -L$(LIB_I
 # LIBS    += /usr/x86_64-w64-mingw32/lib/libadvapi32.a
 # LIBS    += /usr/x86_64-w64-mingw32/lib/libntdll.a
 # LIBS    += /usr/x86_64-w64-mingw32/lib/libkernel32.a
-LIBS 	+= /usr/x86_64-w64-mingw32/lib/libglfw3.a 
-LIBS    += /usr/x86_64-w64-mingw32/lib/libgdi32.a 
-LIBS    += /usr/x86_64-w64-mingw32/lib/libopengl32.a 
+LIBS 	+= /usr/x86_64-w64-mingw32/lib/libglfw3.a
+LIBS    += /usr/x86_64-w64-mingw32/lib/libgdi32.a
+LIBS    += /usr/x86_64-w64-mingw32/lib/libopengl32.a
 LIBS    += /usr/x86_64-w64-mingw32/lib/libimm32.a
 LIBS    += /usr/x86_64-w64-mingw32/lib/libssl.a
 LIBS    += /usr/x86_64-w64-mingw32/lib/libcrypto.a
@@ -231,7 +231,7 @@ else
 ifeq ($(OS), web)
 INC     += -I$(LIB_INSTALL_DIR)/include
 LDFLAGS += -lc
-LDFLAGS += -L$(LIB_INSTALL_DIR)/lib 
+LDFLAGS += -L$(LIB_INSTALL_DIR)/lib
 else
 ifeq ($(OS), Linux)
 INC      += -I$(LIB_INSTALL_DIR)/linux/include
@@ -263,17 +263,17 @@ CFLAGS  += -std=gnu17 -DHAVE_INLINE
 CFLAGS	+= $(INC)
 
 #Add build type flags
-CFLAGS += ${CFLAGS.${BUILD}} 
+CFLAGS += ${CFLAGS.${BUILD}}
 
 CFLAGS += $(COPTIONS)
 CFLAGS += $(WARNINGS)
 
-CXXFLAGS	+= $(INC)	
+CXXFLAGS	+= $(INC)
 
 #Add build type flags
 
-CXXFLAGS += $(CXXOPTIONS) -D_GLIBCXX_USE_CXX11_ABI=0
-CXXFLAGS += ${CFLAGS.${BUILD}} 
+CXXFLAGS += $(CXXOPTIONS) -D_GLIBCXX_USE_CXX11_ABI=0 -DIMGUI_USE_WCHAR32
+CXXFLAGS += ${CFLAGS.${BUILD}}
 
 CXXFLAGS += $(WARNINGS)
 
@@ -325,10 +325,10 @@ $(WC_API_LIB_DIR)/wc-api-cpp.h: $(WC_API_LIB.${BUILD})
 wcapi: $(WC_API_LIB)
 
 ifeq ($(OS), Windows)
-#all: libyder libhiredis $(PRGNAME) 
-all: libyder $(PRGNAME) 
+#all: libyder libhiredis $(PRGNAME)
+all: libyder $(PRGNAME)
 #$(PRGNAME): $(COBJ) $(CXXOBJ) $(LIBYDER_A) $(LIBORCANIA_A) $(LIBHIREDIS_A) $(LIBS)
-$(PRGNAME): $(COBJ) $(CXXOBJ) $(LIBYDER_A) $(LIBORCANIA_A) $(WC_API_LIB) $(LIBS) 
+$(PRGNAME): $(COBJ) $(CXXOBJ) $(LIBYDER_A) $(LIBORCANIA_A) $(WC_API_LIB) $(LIBS)
 	@echo "Linking $@"
 	$(CXX) -static $(CXXFLAGS) $(LDFLAGS) $^ -o $@
 
@@ -349,8 +349,8 @@ run: $(PRGNAME) wc-api.h
 endif
 
 ifeq ($(OS), web)
-#all: $(LIBYDER_A) $(LIBHIREDIS_A) $(LIBJSONC_A) $(PRGNAME) 
-all: $(PRGNAME) 
+#all: $(LIBYDER_A) $(LIBHIREDIS_A) $(LIBJSONC_A) $(PRGNAME)
+all: $(PRGNAME)
 #$(PRGNAME): $(COBJ) $(CXXOBJ) $(LIBYDER_A) $(LIBORCANIA_A) $(LIBHIREDIS_A) $(LIBS)
 $(PRGNAME): $(COBJ) $(CXXOBJ) $(LIBS)
 	@echo "Linking $@"
@@ -426,7 +426,7 @@ $(LIBYDER_A): $(LIBYDER_DIR)/.git  $(LIBORCANIA_A)
 	@$(CMAKE) -S $(LIBYDER_DIR) -B $(LIBYDER_DIR)/build -DCMAKE_INSTALL_PREFIX=$(LIB_INSTALL_DIR) -DCMAKE_C_FLAGS=""
 	@make -C $(LIBYDER_DIR)/build install
 
-else 
+else
 $(LIBYDER_A): $(LIBYDER_DIR)/.git  $(LIBORCANIA_A)
 	@echo "Building library yder"
 	@mkdir -p $(LIBYDER_DIR)/build

@@ -28,6 +28,7 @@
 #include <string>
 #include <thread>
 #include <time.h>
+#include <utils.h>
 #include <vector>
 #include <yder.h>
 
@@ -50,6 +51,8 @@
 
 /* Font */
 #include <hack.h>
+#include <boxicons.h>
+
 
 static void glfw_error_callback(int error, const char *description)
 {
@@ -90,8 +93,8 @@ static int thread_srv_update(std::shared_ptr<DataCache**> cache, std::shared_ptr
 	return 0;
 }
 
-static int thread_ui(std::shared_ptr<DataCache**> cache, GLFWwindow **win, std::shared_ptr<struct wc_flags_t> flags)
-{
+static int thread_ui(std::shared_ptr<DataCache**> cache, std::shared_ptr<struct fonts_t> fonts, GLFWwindow **win, std::shared_ptr<struct wc_flags_t> flags) {
+
 	y_log_message(Y_LOG_LEVEL_INFO, "Start thread_ui");
 
 	GLFWwindow *window = *win;
@@ -133,10 +136,12 @@ static int thread_ui(std::shared_ptr<DataCache**> cache, GLFWwindow **win, std::
 			ImVec2(main_viewport->WorkPos.x, main_viewport->WorkPos.y));
 		ImGui::SetNextWindowSize(ImVec2(display_w, display_h));
 		ImGui::Begin("Root", &bool_root_window, root_window_flags);
+		ImGui::PushFont(fonts->icons);
 
 		/* Window Routing Logic */
 
-		run_flag = root_view(*cache, flags->db_connected);
+		run_flag = root_view(*cache, *fonts, flags->db_connected);
+		ImGui::PopFont();
 
 		ImGui::End();
 
@@ -154,6 +159,7 @@ static int thread_ui(std::shared_ptr<DataCache**> cache, GLFWwindow **win, std::
 		glfwSwapBuffers(window);
 	}
 
+
 	/* Application cleanup */
 	ImGui_ImplOpenGL3_Shutdown();
 	ImGui_ImplGlfw_Shutdown();
@@ -170,8 +176,8 @@ static int thread_ui(std::shared_ptr<DataCache**> cache, GLFWwindow **win, std::
 	return 0;
 }
 
-int main(int, char **)
-{
+int main(int, char **) {
+
 	/* Initialize logging */
 	y_init_logs("warecache", Y_LOG_MODE_FILE, Y_LOG_LEVEL_DEBUG, "./warecache.log",
 				"warecache Inventory Management");
@@ -280,8 +286,29 @@ int main(int, char **)
 	y_log_message(Y_LOG_LEVEL_DEBUG, "Found font file" );
 #endif
 
-	ImFont *font = io.Fonts->AddFontFromMemoryCompressedBase85TTF(
-		HackRegular_compressed_data_base85, 14.0f);
+	static struct fonts_t app_fonts = {nullptr, nullptr};
+
+
+	// io.Fonts->AddFontDefault();
+   	static ImWchar ranges[] = { 0xe900, 0xef5a, 0 };
+	static ImFontConfig font_cfg;
+	font_cfg.PixelSnapH = true;
+	font_cfg.OversampleH = 2;
+	font_cfg.OversampleV = 1;
+	// font_cfg.FontBuilderFlags |= ImGuiFreeTypeBuilderFlags_LoadColor;
+ 	app_fonts.main = io.Fonts->AddFontFromMemoryCompressedBase85TTF(
+		HackRegular_compressed_data_base85, 16.0f, &font_cfg);
+ 	font_cfg.MergeMode = true;
+  	font_cfg.GlyphExtraSpacing = ImVec2(1.0f, 0);
+	app_fonts.icons = io.Fonts->AddFontFromMemoryCompressedBase85TTF(
+		boxicons_compressed_data_base85, 20.0f, &font_cfg, ranges
+	);
+
+	/* Make shared pointer for app_fonts */
+	static std::shared_ptr<struct fonts_t> app_font_ptr = std::make_shared<struct fonts_t>();
+	*app_font_ptr = app_fonts;
+
+
 	/* Start database connection thread */
 	std::thread db(thread_srv_update, data_cache_ptr, wc_flags_ptr);
 
@@ -291,7 +318,7 @@ int main(int, char **)
 	 * like it either. Leaving commented out part incase opengl/glfw isn't used
 	 * in the future */
 
-	thread_ui(data_cache_ptr, &window, wc_flags_ptr);
+	thread_ui(data_cache_ptr, app_font_ptr, &window, wc_flags_ptr);
 
 	/* Make sure that if the UI is closed, subsequent threads also close too */
 	run_flag = false;

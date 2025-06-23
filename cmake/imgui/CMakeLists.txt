@@ -12,6 +12,10 @@ target_include_directories(imgui INTERFACE
     ${IMGUI_DIR}/backends
 )
 
+add_compile_definitions(
+    IMGUI_USE_WCHAR32
+)
+
 target_sources(imgui INTERFACE
     ${IMGUI_DIR}/imgui.cpp
     ${IMGUI_DIR}/imgui.cpp

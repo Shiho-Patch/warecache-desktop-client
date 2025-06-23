@@ -1,10 +1,12 @@
+#include "imgui.h"
 #include <ui/ui_main.h>
 #include <ui/ui_menu_bar.h>
 #include <ui/ui_part_view.h>
 #include <ui/ui_prj_view.h>
 #include <ui/ui_inv_view.h>
+#include <utils.h>
 
-bool root_view(DataCache** cache, bool db_connected){
+bool root_view(DataCache** cache, struct fonts_t fonts, bool db_connected){
     static enum view_type current_view = project_view;
     /* Create menu items */
     bool quit = show_menu_bar(& current_view, cache);
@@ -29,12 +31,14 @@ bool root_view(DataCache** cache, bool db_connected){
             break;
     }
 
+    ImGui::Dummy(ImVec2(0.0f, 8.0f));
+
     /* Check status of database connection */
     if( db_connected ){
-        ImGui::Text("Server Connected");
+        ImGui::Text("\uec7c | Server Connected");
     }
     else {
-        ImGui::Text("Server Disconnected");
+        ImGui::Text("\uec80 | Server Disconnected");
     }
 
     return quit;
