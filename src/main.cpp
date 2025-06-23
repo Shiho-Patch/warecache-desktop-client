@@ -299,7 +299,7 @@ int main(int, char **) {
  	app_fonts.main = io.Fonts->AddFontFromMemoryCompressedBase85TTF(
 		HackRegular_compressed_data_base85, 16.0f, &font_cfg);
  	font_cfg.MergeMode = true;
-  	font_cfg.GlyphExtraSpacing = ImVec2(1.0f, 0);
+  	font_cfg.GlyphExtraAdvanceX = 1.0f;
 	app_fonts.icons = io.Fonts->AddFontFromMemoryCompressedBase85TTF(
 		boxicons_compressed_data_base85, 20.0f, &font_cfg, ranges
 	);
