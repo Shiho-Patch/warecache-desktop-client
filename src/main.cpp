@@ -256,7 +256,9 @@ int main(int, char **) {
 	//	io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 
 	/* Set ImGui color style */
-	ImGui::StyleColorsLight();
+	ImGuiStyle* style = nullptr;
+	ImGui::StyleColorsLight(style);
+	StyleColorsSlantTech(style);
 	/* Dark colors */
 	// ImGui::StyleColorsDark();
 	/* Classic colors */
@@ -297,11 +299,12 @@ int main(int, char **) {
 	font_cfg.OversampleV = 1;
 	// font_cfg.FontBuilderFlags |= ImGuiFreeTypeBuilderFlags_LoadColor;
  	app_fonts.main = io.Fonts->AddFontFromMemoryCompressedBase85TTF(
-		HackRegular_compressed_data_base85, 16.0f, &font_cfg);
+		HackRegular_compressed_data_base85, 17.0f, &font_cfg);
  	font_cfg.MergeMode = true;
-  	font_cfg.GlyphExtraAdvanceX = 1.0f;
+  	// font_cfg.GlyphExtraAdvanceX = 1.0f;
+   	font_cfg.GlyphOffset = ImVec2(0.0f, 2.0f);
 	app_fonts.icons = io.Fonts->AddFontFromMemoryCompressedBase85TTF(
-		boxicons_compressed_data_base85, 20.0f, &font_cfg, ranges
+		boxicons_compressed_data_base85, 17.0f, &font_cfg, ranges
 	);
 
 	/* Make shared pointer for app_fonts */
