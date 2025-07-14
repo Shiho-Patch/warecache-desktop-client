@@ -114,6 +114,7 @@ static int thread_ui(std::shared_ptr<DataCache**> cache, std::shared_ptr<struct 
 		ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
 		ImGuiWindowFlags_MenuBar;
 
+	float font_size = 17.0f;
 	/* Main application loop */
 	while (!glfwWindowShouldClose(window))
 	{
@@ -136,7 +137,20 @@ static int thread_ui(std::shared_ptr<DataCache**> cache, std::shared_ptr<struct 
 			ImVec2(main_viewport->WorkPos.x, main_viewport->WorkPos.y));
 		ImGui::SetNextWindowSize(ImVec2(display_w, display_h));
 		ImGui::Begin("Root", &bool_root_window, root_window_flags);
-		ImGui::PushFont(fonts->icons);
+
+		/* Calculate font size */
+		if( (display_w > 1920) && (display_h > 1080) ) {
+			font_size = 16.0f;
+		}
+		else if( (display_w > 800) && (display_h > 600) ) {
+			font_size = 17.0f;
+		}
+		else {
+			font_size = 15.0f;
+		}
+		ImGui::PushFont(NULL, font_size);
+
+		// ImGui::PushFont(fonts->icons);
 
 		/* Window Routing Logic */
 
@@ -189,7 +203,7 @@ int main(int, char **) {
 
 	static ConfigFfi server_cfg = {
 		.https = false,
-		.base_url = "localhost",
+		.base_url = "192.168.1.160",
 		.port = 8118,
 		.version = "v1"
 	};
@@ -244,6 +258,9 @@ int main(int, char **) {
 
 	glfwMakeContextCurrent(window);
 
+	/* Set minimum size */
+	glfwSetWindowSizeLimits(window, 640, 480, GLFW_DONT_CARE, GLFW_DONT_CARE);
+
 	/* Enable vsync */
 	glfwSwapInterval(1);
 
@@ -254,7 +271,7 @@ int main(int, char **) {
 	ImGuiIO &io = ImGui::GetIO();
 	(void)io;
 	//	io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-
+	io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
 	/* Set ImGui color style */
 	ImGuiStyle* style = nullptr;
 	ImGui::StyleColorsLight(style);
@@ -297,15 +314,23 @@ int main(int, char **) {
 	font_cfg.PixelSnapH = true;
 	font_cfg.OversampleH = 2;
 	font_cfg.OversampleV = 1;
-	// font_cfg.FontBuilderFlags |= ImGuiFreeTypeBuilderFlags_LoadColor;
+	font_cfg.MergeMode = true;
+
+	#if 0
  	app_fonts.main = io.Fonts->AddFontFromMemoryCompressedBase85TTF(
-		HackRegular_compressed_data_base85, 17.0f, &font_cfg);
- 	font_cfg.MergeMode = true;
+		HackRegular_compressed_data_base85, 0, &font_cfg);
   	// font_cfg.GlyphExtraAdvanceX = 1.0f;
    	font_cfg.GlyphOffset = ImVec2(0.0f, 2.0f);
 	app_fonts.icons = io.Fonts->AddFontFromMemoryCompressedBase85TTF(
-		boxicons_compressed_data_base85, 17.0f, &font_cfg, ranges
+		boxicons_compressed_data_base85, 0, &font_cfg, ranges
 	);
+	#endif
+	font_cfg.MergeMode = false;
+	io.Fonts->AddFontFromMemoryCompressedBase85TTF(HackRegular_compressed_data_base85, 17.0f, &font_cfg);
+	font_cfg.MergeMode = true;
+	io.Fonts->AddFontFromMemoryCompressedBase85TTF(boxicons_compressed_data_base85, 17.0f, &font_cfg, ranges);
+	io.Fonts->Build();
+
 
 	/* Make shared pointer for app_fonts */
 	static std::shared_ptr<struct fonts_t> app_font_ptr = std::make_shared<struct fonts_t>();

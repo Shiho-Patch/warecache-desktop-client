@@ -4,6 +4,8 @@
 #include <string>
 #include <vector>
 #include <ui/ui_inv_view.h>
+#include <ui/ui_inv_sensor.h>
+#include <ui/ui_utils.h>
 #include <wc-api/wc-api-cpp.h>
 #include <yder.h>
 
@@ -25,7 +27,18 @@ void show_inv_view(DataCache **cache, ImGuiTableFlags table_flags) {
 	ImGuiTabBarFlags tabbar_flags = ImGuiTabBarFlags_None;
 
     if( ImGui::BeginTable("view_split", 2, table_flags)) {
+
+  		ImGui::TableSetupColumn("##Search", ImGuiTableColumnFlags_WidthFixed, 100);
+		ImGui::TableSetupColumn("##Info", ImGuiTableColumnFlags_WidthStretch);
+
+
+		imgui_LockTableLayoutWithMinColumnWidth(300);
+
+
         ImGui::TableNextRow();
+
+       	ImGui::TableSetColumnIndex(0);
+
 
         /* View all Containers on the left */
         ImGui::TableSetColumnIndex(0);
@@ -233,27 +246,30 @@ static void sensor_info_window(DataCache **cache){
         if (ImGui::BeginTable("container_sensors", ydim,
                               (ImGuiTableFlags_ScrollX |
                                ImGuiTableFlags_ScrollY |
-                               ImGuiTableFlags_SortTristate))) {
-          /* Rows */
-          for (uint16_t x = 0; x < xdim; x++) {
+                               ImGuiTableFlags_SortTristate |
+                               ImGuiTableFlags_NoClip |
+                               ImGuiTableFlags_PadOuterX))) {
+            /* Rows */
+        	for (uint16_t x = 0; x < xdim; x++) {
 
-            ImGui::TableNextRow();
-            /* Columns */
-            for (uint16_t y = 0; y < ydim; y++) {
-              ImGui::TableSetColumnIndex(y);
-              snprintf(sensor_location_name, 64, "%s#%d#%d", "spos", x, y);
-              ImGui::BeginChild(sensor_location_name, ImVec2(250, 150), true);
-              ImGui::Text("Position: %d,%d", x, y);
-              Sensor **sensor = cache_container_get_sensor(cache, ipn, x, y);
-              display_sensor(cache, sensor);
-              ImGui::EndChild();
+            	ImGui::TableNextRow();
+             /* Columns */
+				for (uint16_t y = 0; y < ydim; y++) {
+				    ImGui::TableSetColumnIndex(y);
+				    snprintf(sensor_location_name, 64, "%s#%d#%d", "spos", x, y);
+				    // ImGui::BeginChild(sensor_location_name, ImVec2(250, 150), true);
+				    // ImGui::Text("Position: %d,%d", x, y);
+				    Sensor **sensor = cache_container_get_sensor(cache, ipn, x, y);
+				    // display_sensor(cache, sensor);
+				    drawSensorWidget(sensor_location_name, cache, sensor, ImVec2(250, 150));
+				    // ImGui::EndChild();
 
-              sensor_context_window(cache, sensor);
+				    sensor_context_window(cache, sensor);
 
-              free_sensor(sensor);
-            }
-          }
-          ImGui::EndTable();
+				    free_sensor(sensor);
+				}
+          	}
+           	ImGui::EndTable();
         }
         // ImGui::EndChild();
     }

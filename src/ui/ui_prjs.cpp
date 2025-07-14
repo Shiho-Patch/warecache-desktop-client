@@ -40,7 +40,7 @@ void new_prj_window(bool* show, DataCache** cache){
 	if( ImGui::Begin("New Project Window", show, flags ) ){
 		ImGui::Text("Enter project details below");
 		ImGui::Separator();
-        
+
         /* Text entry fields */
 		ImGui::Text("Project Name");
 		ImGui::SameLine();
@@ -115,7 +115,7 @@ void new_prj_window(bool* show, DataCache** cache){
 			for( unsigned int i = 0; i < nsubprj_strs; i++ ){
 				const bool is_selected = ( subprj_selection_idx == i );
 				if( ImGui::Selectable( subprjs[i], is_selected ) ){
-					subprj_selection_idx = i;	
+					subprj_selection_idx = i;
 				}
 				if( is_selected ){
 					ImGui::SetItemDefaultFocus();
@@ -134,7 +134,7 @@ void new_prj_window(bool* show, DataCache** cache){
         /* Button to add new Subproject */
 		if( nsubprj_strs > 0 && ImGui::Button("Add Subproject", ImVec2(0,0)) ){
 			if( nullptr != subprjs ) {
-				/* Split strings */	
+				/* Split strings */
 				char * subprj_ptr = nullptr;
 				subprj_ptr = strtok( (char*)subprj_selection.c_str(), ":" );
 				y_log_message(Y_LOG_LEVEL_DEBUG, "Strtok 1: %s\n", subprj_ptr);
@@ -169,7 +169,7 @@ void new_prj_window(bool* show, DataCache** cache){
 			old_subprj_name = "";
 		}
 
-    
+
 
 
         /* Save and cancel buttons */

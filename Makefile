@@ -102,7 +102,7 @@ CXXWARNINGS += -Wundef -Wunused-macros -Wcast-align -Wconversion
 CXXWARNINGS += -Wsizeof-pointer-div -Wsizeof-pointer-memaccess
 CXXWARNINGS += -Wmissing-declarations
 CXXWARNINGS += -Wmissing-field-initializers -Wpacked -Wredundant-decls
-CXXWARNINGS += -Winline -Wdisabled-optimization
+CXXWARNINGS += -Wdisabled-optimization
 
 #Debugging options
 

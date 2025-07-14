@@ -5,6 +5,7 @@
  * 	SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+#include "imgui.h"
 #include <string>
 #include <ui/ui_parts.h>
 #include <utils.h>
@@ -63,8 +64,12 @@ void new_part_window(bool *show, DataCache **cache){
 
     ImGuiWindowFlags flags =   ImGuiWindowFlags_AlwaysAutoResize
                              | ImGuiWindowFlags_NoCollapse \
-                             | ImGuiWindowFlags_NoSavedSettings;
+                             | ImGuiWindowFlags_NoSavedSettings
+                             | ImGuiWindowFlags_NoCollapse;
 	if( ImGui::Begin("New Part Popup", show, flags ) ){
+
+		ImGui::SetWindowFocus("New Part Popup");
+
 		ImGui::Text("Enter part details below");
 		ImGui::Separator();
 

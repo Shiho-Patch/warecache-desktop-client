@@ -6,6 +6,7 @@
 #include <string>
 #include <time.h>
 #include <ui/ui_prj_view.h>
+#include <ui/ui_utils.h>
 #include <wc-api/wc-api-cpp.h>
 #include <yder.h>
 
@@ -20,8 +21,13 @@ static void display_prj_node(DataCache **cache, uint64_t ipn);
 
 void show_prj_view( DataCache** cache, ImGuiTableFlags table_flags ){
 	if( ImGui::BeginTable("view_split", 2, table_flags) ){
-		/* get lock for project cache */
-		//cache->getmutex(true);
+
+		ImGui::TableSetupColumn("##Search", ImGuiTableColumnFlags_WidthFixed, 100);
+		ImGui::TableSetupColumn("##Info", ImGuiTableColumnFlags_WidthStretch);
+
+
+		imgui_LockTableLayoutWithMinColumnWidth(300);
+
 		ImGui::TableNextRow();
 
 		/* Project view on the left */
@@ -34,7 +40,8 @@ void show_prj_view( DataCache** cache, ImGuiTableFlags table_flags ){
 			}
 			else {
 				/* No projects exist, display that to make it obvious */
-				ImGui::Text("No projects exist in the database. Please create a new project.");
+				ImGui::Text("No projects exist in the database.");
+				ImGui::Text("Please create a new project.");
 			}
 		}
 		ImGui::EndChild();

@@ -1,13 +1,14 @@
+#include "imgui_internal.h"
 #include <cstdio>
 #include <cstdlib>
 #include <imgui.h>
 #include <string>
 #include <ui/ui_part_view.h>
+#include <ui/ui_utils.h>
 #include <wc-api/wc-api-cpp.h>
 #include <yder.h>
 
 #define PARTINFO_SPACING	200
-
 
 static void part_data_window(DataCache **cache, char* ptype);
 static void show_part_select_window(DataCache **cache );
@@ -19,10 +20,15 @@ static void part_data_window(DataCache **cache );
 static void part_info_tab(DataCache **cache, char *ptype);
 void partinfo_window(DataCache **cache);
 
+
 void show_part_view( DataCache** cache, ImGuiTableFlags table_flags ){
 
 	if( ImGui::BeginTable("view_split", 2, table_flags) ){
 
+		ImGui::TableSetupColumn("##Search", ImGuiTableColumnFlags_WidthFixed, 100);
+		ImGui::TableSetupColumn("##Info", ImGuiTableColumnFlags_WidthStretch);
+
+  		imgui_LockTableLayoutWithMinColumnWidth(300);
 		ImGui::TableNextRow();
 
 		ImGui::TableSetColumnIndex(0);
@@ -33,8 +39,10 @@ void show_part_view( DataCache** cache, ImGuiTableFlags table_flags ){
 		}
 		ImGui::EndChild();
 
+
 		/* Info view on the right */
 		ImGui::TableSetColumnIndex(1);
+
 		ImGui::BeginChild("Part Type Information", ImVec2(ImGui::GetContentRegionAvail().x * 0.95f, ImGui::GetContentRegionAvail().y*0.95f));
 
 		/* Get selected part type cache info */
@@ -84,9 +92,9 @@ static void show_part_select_window(DataCache** cache ){
 	if( ImGui::BeginTable("parts", 2, flags)){
 		/* First column will use default _WidthStretch when ScrollX is
 		 * off and _WidthFixed when ScrollX is on */
-		ImGui::TableSetupColumn("Type/Part Number",   	ImGuiTableColumnFlags_NoHide);
-//		ImGui::TableSetupColumn("Status",				ImGuiTableColumnFlags_WidthFixed, TEXT_BASE_WIDTH * 12.0f);
-		ImGui::TableSetupColumn("Quantity",				ImGuiTableColumnFlags_WidthFixed, TEXT_BASE_WIDTH * 18.0f);
+		ImGui::TableSetupColumn("Type",   		ImGuiTableColumnFlags_NoHide);
+//		ImGui::TableSetupColumn("Status",		ImGuiTableColumnFlags_WidthFixed, TEXT_BASE_WIDTH * 12.0f);
+		ImGui::TableSetupColumn("Quantity",		ImGuiTableColumnFlags_WidthFixed, TEXT_BASE_WIDTH * 18.0f);
 		ImGui::TableHeadersRow();
 
 		ImGuiTreeNodeFlags node_flags = ImGuiTreeNodeFlags_OpenOnArrow | \
