@@ -315,7 +315,7 @@ static void sensor_context_window(DataCache **cache, Sensor **sensor){
         static char sn[33];
         snprintf(sn, 33, "%s\0", *sn_ptr);
 
-        char context_id[64] = {0};
+        char context_id[48] = {0};
 
         snprintf(context_id, 63, "context_window_%s", sn);
 
@@ -333,6 +333,16 @@ static void sensor_context_window(DataCache **cache, Sensor **sensor){
                 }
                 else {
                     y_log_message(Y_LOG_LEVEL_ERROR, "Could not unregister part from sensor");
+                }
+            }
+            if( ImGui::Button("Reset Sensor") ) {
+                ImGui::CloseCurrentPopup();
+
+                if (cache_sensor_reset(cache, sn) ) {
+                    y_log_message(Y_LOG_LEVEL_INFO, "Reset sensor");
+                }
+                else {
+                    y_log_message(Y_LOG_LEVEL_ERROR, "Could not reset sensor");
                 }
             }
 
