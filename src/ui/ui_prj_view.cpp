@@ -26,7 +26,7 @@ void show_prj_view( DataCache** cache, ImGuiTableFlags table_flags ){
 		ImGui::TableSetupColumn("##Info", ImGuiTableColumnFlags_WidthStretch);
 
 
-		imgui_LockTableLayoutWithMinColumnWidth(300);
+		imgui_LockTableLayoutWithMinColumnWidth(500);
 
 		ImGui::TableNextRow();
 
@@ -349,7 +349,12 @@ static void display_prj_node(DataCache **cache, uint64_t ipn){
 			ImGui::TableNextColumn();
 			ImGui::Text(latest_version);
 			ImGui::TableNextColumn();
-			ImGui::TextUnformatted(author);
+			if ( author_len != 0) {
+				ImGui::TextUnformatted(author);
+			}
+			else {
+				ImGui::TextUnformatted("No author found");
+			}
 
 			/* Subproject pointer to use in loop */
 			Prj **subprj = nullptr;
@@ -388,10 +393,19 @@ static void display_prj_node(DataCache **cache, uint64_t ipn){
 			ImGui::TableNextColumn();
 			ImGui::Text( asctime( localtime(&time)) );
 			ImGui::TableNextColumn();
-			ImGui::Text(latest_version);
+			if( latest_version != nullptr) {
+				ImGui::Text(latest_version);
+			}
+			else {
+				ImGui::Text("N/A");
+			}
 			ImGui::TableNextColumn();
-			ImGui::TextUnformatted(author);
-
+			if ( author_len != 0) {
+				ImGui::TextUnformatted(author);
+			}
+			else {
+				ImGui::TextUnformatted("N/A");
+			}
 		}
 
 		/* cleanup */

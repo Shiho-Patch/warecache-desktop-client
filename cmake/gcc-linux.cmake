@@ -34,7 +34,7 @@ set(CXX_ENABLED_WARNINGS "-Wall -Wextra -Wdouble-promotion -Wformat -Wnull-deref
 
 
 set(CFLAG_OPTIONS "-fstack-protector -fstack-clash-protection -D_FORTIFY_SOURCES=2 -D_GNU_SOURCE -fsanitize=undefined")
-set(CXXFLAG_OPTIONS "-std=gnu++17 -D_GLIBCXX_USE_CXX11_ABI=0 -DIMGUI_USE_WCHAR32 -fstack-protector -fstack-clash-protection -D_FORTIFY_SOURCES=2 -D_GNU_SOURCE -fsanitize=undefined")
+set(CXXFLAG_OPTIONS "-std=gnu++17 -DIMPLOT_NO_FORCE_INLINE -D_GLIBCXX_USE_CXX11_ABI=0 -DIMGUI_USE_WCHAR32 -fstack-protector -fstack-clash-protection -D_FORTIFY_SOURCES=2 -D_GNU_SOURCE -fsanitize=undefined")
 
 set(CMAKE_C_FLAGS "${C_ENABLED_WARNINGS} ${CFLAG_OPTIONS}")
 set(CMAKE_CXX_FLAGS "${CXX_ENABLED_WARNINGS} ${CXXFLAG_OPTIONS}")

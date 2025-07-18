@@ -38,6 +38,9 @@ void new_prj_window(bool* show, DataCache** cache){
 							 | ImGuiWindowFlags_NoSavedSettings;
 
 	if( ImGui::Begin("New Project Window", show, flags ) ){
+
+		ImGui::SetWindowFocus("New Project Window");
+
 		ImGui::Text("Enter project details below");
 		ImGui::Separator();
 
@@ -175,6 +178,213 @@ void new_prj_window(bool* show, DataCache** cache){
         /* Save and cancel buttons */
 		if( ImGui::Button("Save", ImVec2(0,0)) ){
             prj = new_prj(name, pn);
+            // prj_add_version(prj, version, author);
+            // for( size_t i = 0; i < nboms; i++){
+            //     prj_version_add_bom(prj, version, sanitize_redis_string((char*)bom_versions[i].c_str()), bom_ipns[i]);
+            // }
+            // for( size_t i = 0; i < nsubprj; i++){
+            //     prj_version_add_subprj(prj, version, sanitize_redis_string((char *)subprj_versions[i].c_str()), subprj_ipns[i], subprj_q[i]);
+            // }
+
+            /* Add to cache */
+            if( !cache_add_prj(cache, prj) ){
+                y_log_message(Y_LOG_LEVEL_ERROR, "Could not add project to data storage");
+            }
+
+            /* Cleanup */
+            // bom_versions.clear();
+            // bom_ipns.clear();
+            // subprj_versions.clear();
+            // subprj_ipns.clear();
+            // nsubprj = 0;
+
+            y_log_message(Y_LOG_LEVEL_DEBUG, "Cleared out project, finished writing");
+            *show = false;
+        }
+
+        ImGui::SetItemDefaultFocus();
+        ImGui::SameLine();
+
+		if ( ImGui::Button("Cancel", ImVec2(0, 0) )){
+            /* Cleanup */
+            // bom_versions.clear();
+            // bom_ipns.clear();
+            // subprj_versions.clear();
+            // subprj_ipns.clear();
+            // nsubprj = 0;
+
+            y_log_message(Y_LOG_LEVEL_DEBUG, "Cancled: Cleared out project, finished writing");
+            *show = false;
+        }
+
+
+        ImGui::End();
+    }
+}
+
+#if 0
+void new_prjversion_window(bool* show, DataCache** cache, Prj** prj){
+
+    /* Buffers for text input. Can also be used for santizing inputs */
+    static char version[256] = {};
+    static char author[512] = {};
+    static char pn[512] = {};
+    static char name[1024] = {};
+    static unsigned int nsubprj = 0;
+    static unsigned int nboms = 0;
+
+    static std::vector<unsigned int> bom_ipns;
+    static std::vector<std::string> bom_versions;
+    static std::vector<unsigned int> subprj_ipns;
+    static std::vector<std::string> subprj_versions;
+    static std::vector<unsigned int> subprj_q;
+
+    /* Ensure popup is in the center */
+	ImVec2 center = ImGui::GetMainViewport()->GetCenter();
+	ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2( 0.5f, 0.5f));
+
+    ImGuiWindowFlags flags =   ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse \
+							 | ImGuiWindowFlags_NoSavedSettings;
+
+	if( ImGui::Begin("New SubProject Window", show, flags ) ){
+
+		ImGui::SetWindowFocus("New Project Window");
+
+		ImGui::Text("Enter project details below");
+		ImGui::Separator();
+
+        /* Text entry fields */
+		ImGui::Text("Author");
+		ImGui::SameLine();
+		ImGui::InputText("##newprj_author", author, sizeof( author ) - 1);
+
+		ImGui::Text("Version");
+		ImGui::SameLine();
+		ImGui::InputText("##newprj_version", version, sizeof( version) - 1, ImGuiInputTextFlags_CharsNoBlank);
+
+
+		/* Display added BOMs */
+		ImGui::Text("Project BOMs");
+		if( nboms == 0 ){
+			ImGui::Text("No BOMs assigned to project");
+		}
+		else {
+			for( unsigned int i = 0; i < nboms; i++ ){
+				ImGui::Text("IPN: %u | Version %s", bom_ipns[i], remove_escape_char((char*)bom_versions[i].c_str(), bom_versions[i].length()));
+			}
+		}
+		static bool show_new_bom = false;
+		if (ImGui::Button("Add BOM", ImVec2(0, 0))) {
+			show_new_bom = true;
+		}
+
+		new_bom_window(&show_new_bom, cache);
+
+		/* Display added Subprojects */
+		// ImGui::Text("Subprojects");
+		// if( nsubprj == 0 ){
+		// 	ImGui::Text("No Subprojects assigned to project");
+		// }
+		// else {
+		// 	for( unsigned int i = 0; i < nsubprj; i++ ){
+		// 		ImGui::Text("IPN: %u | Version %s | Quantity: %u", subprj_ipns[i], remove_escape_char((char*)subprj_versions[i].c_str(), subprj_versions[i].length()), subprj_q[i]);
+		// 	}
+		// }
+
+        /* Add new subproject */
+		// static std::string subprj_name = ""; /* Search string for bom name */
+		// static std::string old_subprj_name = ""; /* Used for checking if need to update */
+		// static std::string subprj_selection; /* Selection string for dropdown */
+		// static unsigned int subprj_selection_idx = 0; /* Selection index */
+		// static unsigned int nsubprj_strs = 0; /* Number of subprojects used */
+		// static char** subprjs = nullptr;	/* strings for subproject names */
+		// ImGui::Text("Subproject Name");
+		// ImGui::SameLine();
+		// ImGui::InputText("##newprj_subprj_name_search", &subprj_name);
+
+		// /* If text is available, and different than old, then search for items */
+		// if( subprj_name != old_subprj_name ){
+		// 	/* Free strings if already allocated */
+		// 	if( nullptr != subprjs ){
+		// 		for( unsigned int i = 0; i < nsubprj_strs; i++ ){
+		// 			free( subprjs[i] );
+		// 			subprjs[i] = nullptr;
+		// 		}
+		// 		nsubprj_strs = 0;
+		// 		subprjs = nullptr;
+		// 	}
+
+        //     nsubprj_strs = cache_search_project_name(cache, subprj_name.c_str(), &subprjs);
+
+        //     /* Overwrite old name; May cause memory leaks? */
+        //     old_subprj_name = subprj_name;
+        // }
+
+        /* Display dropdown selection for subproject to use */
+		if( ImGui::BeginCombo("##newprjver_subprj_select", subprj_selection.c_str() ) ){
+			for( unsigned int i = 0; i < nsubprj_strs; i++ ){
+				const bool is_selected = ( subprj_selection_idx == i );
+				if( ImGui::Selectable( subprjs[i], is_selected ) ){
+					subprj_selection_idx = i;
+				}
+				if( is_selected ){
+					ImGui::SetItemDefaultFocus();
+				}
+			}
+			ImGui::EndCombo();
+		}
+
+		// if( nullptr != subprjs && nsubprj_strs > 0  ){
+		// 	subprj_selection = subprjs[subprj_selection_idx];
+		// }
+		// else {
+		// 	subprj_selection = "No Results";
+		// }
+
+        /* Button to add new Subproject */
+		// if( nsubprj_strs > 0 && ImGui::Button("Add Subproject", ImVec2(0,0)) ){
+		// 	if( nullptr != subprjs ) {
+		// 		/* Split strings */
+		// 		char * subprj_ptr = nullptr;
+		// 		subprj_ptr = strtok( (char*)subprj_selection.c_str(), ":" );
+		// 		y_log_message(Y_LOG_LEVEL_DEBUG, "Strtok 1: %s\n", subprj_ptr);
+
+		// 		/* Add Subproject to vectors */
+		// 		subprj_ptr = strtok( nullptr, ":");
+		// 		y_log_message(Y_LOG_LEVEL_DEBUG, "Strtok 2: %s\n", subprj_ptr);
+		// 		subprj_ipns.push_back( atoi(subprj_ptr) );
+
+		// 		subprj_ptr = strtok( nullptr, ":" );
+		// 		y_log_message(Y_LOG_LEVEL_DEBUG, "Strtok 3: %s\n", subprj_ptr);
+		// 		std::string version_tmp;
+		// 		version_tmp.assign(subprj_ptr);
+		// 		y_log_message(Y_LOG_LEVEL_DEBUG, "Copied string: %s\n", version_tmp.c_str());
+		// 		subprj_versions.push_back(version_tmp);
+
+		// 		nsubprj++;
+		// 		y_log_message(Y_LOG_LEVEL_INFO, "nsubprjs in project: %u\n", nsubprj);
+		// 		y_log_message(Y_LOG_LEVEL_INFO, "Subproject ipn appended at %u: prj:%u:%s\n", nsubprj,  subprj_ipns.back(), subprj_versions.back().c_str());
+
+		// 	}
+		// 	/* Free strings if already allocated */
+		// 	if( nsubprj_strs > 0 && nullptr != subprjs ){
+		// 		for( unsigned int i = 0; i < nsubprj_strs; i++ ){
+		// 			free( subprjs[i] );
+		// 			subprjs[i] = nullptr;
+		// 		}
+		// 		free( subprjs );
+		// 		nsubprj_strs = 0;
+		// 		subprjs = nullptr;
+		// 	}
+		// 	old_subprj_name = "";
+		// }
+
+
+
+
+        /* Save and cancel buttons */
+		if( ImGui::Button("Save", ImVec2(0,0)) ){
+            prj = new_prj(name, pn);
             prj_add_version(prj, version, author);
             for( size_t i = 0; i < nboms; i++){
                 prj_version_add_bom(prj, version, sanitize_redis_string((char*)bom_versions[i].c_str()), bom_ipns[i]);
@@ -220,5 +430,6 @@ void new_prj_window(bool* show, DataCache** cache){
 }
 
 void edit_prj_window(bool *show, DataCache **cache){
-
+	
 }
+#endif

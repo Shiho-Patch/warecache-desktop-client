@@ -1,6 +1,7 @@
 #include <ui/ui_menu_bar.h>
 #include <ui/ui_parts.h>
 #include <ui/ui_prjs.h>
+#include <ui/ui_boms.h>
 #include <ui/ui_import.h>
 
 bool show_menu_bar(enum view_type *view, DataCache **cache) {
@@ -20,6 +21,9 @@ bool show_menu_bar(enum view_type *view, DataCache **cache) {
     }
     if (show_import_part_window) {
    		import_part_window(&show_import_part_window, cache);
+    }
+    if (show_new_bom_window) {
+        new_bom_window(&show_new_bom_window, cache);
     }
 
     if (ImGui::BeginMenuBar())

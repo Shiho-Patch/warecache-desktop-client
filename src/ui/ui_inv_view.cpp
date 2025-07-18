@@ -110,8 +110,9 @@ static void show_container_select_window(DataCache **cache){
 								   ImGuiTreeNodeFlags_SpanFullWidth;
 
     /* Table for displaying all containers, selecting between them */
-    ImGui::Text("\ue9b0 Containers");
+    ImGui::Text("Containers");
     if( ImGui::BeginTable("containers", 2, flags)) {
+
         /* First column will be the serial number */
         ImGui::TableSetupColumn("Serial Number", ImGuiTableColumnFlags_NoHide);
         ImGui::TableSetupColumn("Dimensions", ImGuiTableColumnFlags_WidthFixed, TEXT_BASE_WIDTH * 12.0f);
@@ -238,8 +239,11 @@ static void sensor_info_window(DataCache **cache){
         uint16_t xdim = container_get_dimension_x(container);
         uint16_t ydim = container_get_dimension_y(container);
         uint64_t ipn = container_get_ipn(container);
+        char *sn = nullptr;
+        size_t sn_len = container_get_serial(container, &sn);
+        ImGui::Text(sn);
+        ImGui::Separator();
 
-        ImGui::Text("Bins");
         char sensor_location_name[64];
         /* Table representation of bins*/
         // ImGui::BeginChild("SensorBoxes");

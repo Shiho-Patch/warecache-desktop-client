@@ -21,5 +21,6 @@
 
 void new_prj_window(bool *show, DataCache **cache);
 void edit_prj_window(bool *show, DataCache **cache);
+void new_subprj_window(bool *show, DataCache **cache, Prj **prj);
 
 #endif /* UI_PRJS_H */

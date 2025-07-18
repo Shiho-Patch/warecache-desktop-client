@@ -114,7 +114,7 @@ static int thread_ui(std::shared_ptr<DataCache**> cache, std::shared_ptr<struct 
 		ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
 		ImGuiWindowFlags_MenuBar;
 
-	float font_size = 17.0f;
+	float font_size = 16.0f;
 	/* Main application loop */
 	while (!glfwWindowShouldClose(window))
 	{
@@ -139,15 +139,15 @@ static int thread_ui(std::shared_ptr<DataCache**> cache, std::shared_ptr<struct 
 		ImGui::Begin("Root", &bool_root_window, root_window_flags);
 
 		/* Calculate font size */
-		if( (display_w > 1920) && (display_h > 1080) ) {
-			font_size = 16.0f;
-		}
-		else if( (display_w > 800) && (display_h > 600) ) {
-			font_size = 17.0f;
-		}
-		else {
-			font_size = 15.0f;
-		}
+		// if( (display_w > 1920) && (display_h > 1080) ) {
+		// 	font_size = 16.0f;
+		// }
+		// else if( (display_w > 800) && (display_h > 600) ) {
+		// 	font_size = 1.0f;
+		// }
+		// else {
+		// 	font_size = 14.0f;
+		// }
 		ImGui::PushFont(NULL, font_size);
 
 		// ImGui::PushFont(fonts->icons);

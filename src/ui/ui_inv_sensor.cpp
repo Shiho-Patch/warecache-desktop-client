@@ -101,6 +101,11 @@ void drawSensorWidget(const char* name, DataCache** cache, Sensor** sensor, ImVe
     /* Determine sensor status */
     SensorStatus status = NotAvailable;
 
+    /* Change font size to something smaller */
+    ImGui::PushFont(NULL, 13.0f);
+
+
+
     if ( nullptr == sensor ) {
     	status = NotAvailable;
     }
@@ -155,13 +160,13 @@ void drawSensorWidget(const char* name, DataCache** cache, Sensor** sensor, ImVe
     switch( status ) {
       	case NotRegistered:
 			// Time since last message
-			timeText = "Last message: " + formatTimeDuration(timeSinceLastMessage) + " ago";
+			timeText = "Last message: " + formatTimeDuration(timeSinceLastMessage);
 			drawList->AddText(textPos, textColor, timeText.c_str());
 			textPos.y += 20;
        		break;
         case Registered: {
 	 			// Time since last message
-				timeText = "Last message: " + formatTimeDuration(timeSinceLastMessage) + " ago";
+				timeText = "Last message: " + formatTimeDuration(timeSinceLastMessage);
 				drawList->AddText(textPos, textColor, timeText.c_str());
 				textPos.y += 20;
 				// Part type
@@ -193,4 +198,6 @@ void drawSensorWidget(const char* name, DataCache** cache, Sensor** sensor, ImVe
     if( nullptr!= sn_ptr) {
     	memset( sn, '\0', 33);
     }
+
+    ImGui::PopFont();
 }
