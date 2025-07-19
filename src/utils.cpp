@@ -47,7 +47,6 @@ char* remove_escape_char( char* s, size_t len ){
 		out = (char*)realloc( out, newlen + 1 );
 	}
 
-	y_log_message( Y_LOG_LEVEL_DEBUG, "String with removed escape characters: %s", out);
 	return out;
 
 }

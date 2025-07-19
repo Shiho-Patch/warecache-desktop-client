@@ -203,7 +203,7 @@ int main(int, char **) {
 
 	static ConfigFfi server_cfg = {
 		.https = false,
-		.base_url = "192.168.1.160",
+		.base_url = "localhost",
 		.port = 8118,
 		.version = "v1"
 	};

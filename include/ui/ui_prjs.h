@@ -20,7 +20,11 @@
 #include <yder.h>
 
 void new_prj_window(bool *show, DataCache **cache);
-void edit_prj_window(bool *show, DataCache **cache);
-void new_subprj_window(bool *show, DataCache **cache, Prj **prj);
+void new_prjversion_window(bool* show, DataCache** cache, Prj** prj);
+
+// void new_subprj_window(bool *show, DataCache **cache, Prj **prj);
+
+// void edit_prj_window(bool *show, DataCache **cache);
+
 
 #endif /* UI_PRJS_H */

@@ -6,6 +6,7 @@
 #include <string>
 #include <time.h>
 #include <ui/ui_prj_view.h>
+#include <ui/ui_prjs.h>
 #include <ui/ui_utils.h>
 #include <wc-api/wc-api-cpp.h>
 #include <yder.h>
@@ -156,6 +157,15 @@ static void prj_info_tab(DataCache **cache){
 
 	/* Project Version */
 	ImGui::Text("Project Version: %s", version);
+
+	ImGui::Separator();
+	static bool show_newprj_window = false;
+	if (ImGui::Button("New Version") ) {
+		show_newprj_window = true;
+	}
+	if( show_newprj_window ) {
+		new_prjversion_window(&show_newprj_window, cache, prj);
+	}
 
 
 }
