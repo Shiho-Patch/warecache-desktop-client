@@ -411,7 +411,7 @@ void new_prjversion_window(bool* show, DataCache** cache, Prj** prj){
             }
 
             /* Add to cache */
-            if( !cache_edit_prj(cache, prj) ){
+            if( !cache_prj_add_version(cache, prj, version) ){
                 y_log_message(Y_LOG_LEVEL_ERROR, "Could not edit project to data storage");
             }
 			else {

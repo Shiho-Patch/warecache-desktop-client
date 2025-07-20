@@ -170,6 +170,51 @@ static void prj_info_tab(DataCache **cache){
 
 }
 
+static void display_bom_line(DataCache** cache, Item** item){
+// 			ImGui::TableSetupColumn("#", ImGuiTableColumnFlags_DefaultSort);
+// 			ImGui::TableSetupColumn("MPN", ImGuiTableColumnFlags_PreferSortAscending);
+// 			ImGui::TableSetupColumn("Manufacturer", ImGuiTableColumnFlags_PreferSortAscending);
+// 			ImGui::TableSetupColumn("Quantitiy", ImGuiTableColumnFlags_PreferSortAscending);
+// 			ImGui::TableSetupColumn("Type", ImGuiTableColumnFlags_PreferSortAscending);
+
+
+	uint64_t item_q = bom_item_get_ipn(item);
+
+	Part** part = nullptr;
+	
+	if( item != nullptr){
+		part = cache_bom_line_to_part(cache, item);
+	}
+
+
+	if( part != nullptr ){
+
+		char** mfg_ptr = part_get_mfg( part );
+		char** mpn_ptr = part_get_mpn( part );
+		char** ptype_ptr = part_get_ptype( part );
+
+
+		char* mfg = *mfg_ptr;
+		char* mpn = *mpn_ptr;
+		char* ptype = *ptype_ptr;
+
+
+		ImGui::TableSetColumnIndex(1);
+		ImGui::Text(mpn);
+		
+		ImGui::TableSetColumnIndex(2);
+		ImGui::Text(mfg);
+
+		ImGui::TableSetColumnIndex(3);
+		ImGui::Text("%d",item_q);
+
+		ImGui::TableSetColumnIndex(4);
+		ImGui::Text(ptype);
+
+	}
+
+
+}
 
 static void prj_bom_tab( DataCache **cache ){
 
@@ -214,31 +259,19 @@ static void prj_bom_tab( DataCache **cache ){
 		prj_ver_sel_idx = nprj_versions - 1;
 		prj_ver_sel_string = prj_latest_version;
 
+	}
 
-		/* Get prj_boms for default latest project selection */
-		nprj_boms = cache_get_bom_names_for_prj_version(cache, prj_ipn, prj_ver_sel_string, &prj_boms);
-		bom_sel_idx = 0;
-		if( nprj_boms > 0 && prj_boms != nullptr ) {
-			bom_sel_string = prj_boms[bom_sel_idx];
-		}
-		else {
-			bom_sel_string = "No BOMs Found";
-		}
+	prj_ver_sel_string = prj_versions[prj_ver_sel_idx];
 
-
+	/* Get prj_boms for selection */
+	nprj_boms = cache_get_bom_names_for_prj_version(cache, prj_ipn, prj_ver_sel_string, &prj_boms);
+	// printf("Project version: %s, nboms: %d\n", prj_ver_sel_string, nprj_boms);
+	bom_sel_idx = 0;
+	if( nprj_boms > 0 ){//&& prj_boms != nullptr ) {
+		bom_sel_string = prj_boms[bom_sel_idx];
 	}
 	else {
-		prj_ver_sel_string = prj_versions[prj_ver_sel_idx];
-
-		/* Get prj_boms for selection */
-		nprj_boms = cache_get_bom_names_for_prj_version(cache, prj_ipn, prj_ver_sel_string, &prj_boms);
-		bom_sel_idx = 0;
-		if( nprj_boms > 0 && prj_boms != nullptr ) {
-			bom_sel_string = prj_boms[bom_sel_idx];
-		}
-		else {
-			bom_sel_string = "No BOMs Found";
-		}
+		bom_sel_string = "No BOMs Found";
 	}
 
 	if( !(bom_sel_idx >= 0 && bom_sel_idx < nprj_boms) ) {
@@ -289,9 +322,32 @@ static void prj_bom_tab( DataCache **cache ){
 			ImGui::TableSetupColumn("Quantitiy", ImGuiTableColumnFlags_PreferSortAscending);
 			ImGui::TableSetupColumn("Type", ImGuiTableColumnFlags_PreferSortAscending);
 			ImGui::TableHeadersRow();
-			/* TODO: Implement sorting here, need to work on that */
 
-			/* TODO: Add in elements from bom */
+			/* Get bom that was selected */
+			// if( bom_sel_string != nullptr ){
+				Bom** selected_bom = cache_get_bom_from_prj_version(cache, prj_ipn, prj_ver_sel_string, bom_sel_string);
+				// uint64_t bom_ipn = bom_get_ipn(selected_bom);
+				char* bom_version = nullptr;
+				bom_get_latest_version_name(selected_bom, &bom_version);
+				Part** parts = nullptr;
+				if( selected_bom != nullptr ) {
+					/* TODO: Implement sorting here, need to work on that */
+
+					/* Display bom lines */
+
+					/* Get all bom lines*/
+					size_t nparts = bom_version_item_len(selected_bom, bom_version);
+					for( size_t i = 0; i < nparts; i++) {
+						ImGui::TableNextRow();
+						ImGui::TableSetColumnIndex(0);
+						ImGui::Text("%d", i);
+						Item** line_item = bom_version_get_item(selected_bom, bom_version, i);
+						display_bom_line(cache, line_item);
+					}
+
+				}
+
+			// }
 
 			ImGui::EndTable();
 		}
