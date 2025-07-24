@@ -224,7 +224,8 @@ LIBS    += /usr/x86_64-w64-mingw32/lib/libopengl32.a
 LIBS    += /usr/x86_64-w64-mingw32/lib/libimm32.a
 LIBS    += /usr/x86_64-w64-mingw32/lib/libssl.a
 LIBS    += /usr/x86_64-w64-mingw32/lib/libcrypto.a
-CMAKE_MODULE_DIR = $(LIB_INSTALL_DIR)/lib/cmake
+CMAKE_MODULE_PATH = $(LIB_INSTALL_DIR)/lib/cmake/Orcania
+CMAKE_PREFIX_PATH = $(LIB_INSTALL_DIR)/lib/cmake/Orcania
 #LIBS    += /usr/x86_64-w64-mingw32/lib/libpython310.dll.a
 else
 
@@ -438,7 +439,7 @@ else
 $(LIBYDER_A): $(LIBYDER_DIR)/.git  $(LIBORCANIA_A)
 	@echo "Building library yder"
 	@mkdir -p $(LIBYDER_DIR)/build
-	@$(CMAKE) -S $(LIBYDER_DIR) -B $(LIBYDER_DIR)/build -DCMAKE_INSTALL_PREFIX=$(LIB_INSTALL_DIR) -DWITH_JOURNALD=OFF -DBUILD_STATIC=ON -DCMAKE_C_FLAGS=""
+	@$(CMAKE) -S $(LIBYDER_DIR) -B $(LIBYDER_DIR)/build -DOrcania_DIR=$(CMAKE_PREFIX_PATH) -DCMAKE_INSTALL_PREFIX=$(LIB_INSTALL_DIR) -DWITH_JOURNALD=OFF -DBUILD_STATIC=ON -DCMAKE_C_FLAGS=""
 	@make -C $(LIBYDER_DIR)/build install
 endif
 
