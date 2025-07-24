@@ -12,6 +12,9 @@ set(BUILD_SHARED_LIBS OFF)
 
 # set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
+set(CROSS_COMPILE OFF CACHE BOOL "Enable Cross Compilation")
+set(CROSS_COMPILE_TGT "Windows" CACHE STRING "Operating System to cross compile to")
+
 # Define the build type
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE "Debug")
@@ -42,24 +45,24 @@ set(BUILD_SHARED_LIBS OFF)
 set(BUILD_BASE64URL OFF)
 
 
-if (WIN32)
-
+if (WIN32 OR (CROSS_COMPILE AND (${CROSS_COMPILE_TGT} STREQUAL "Windows")))
+	message("Cross compiling for Windows")
     list(APPEND CMAKE_MODULE_PATH "${CMAKE_BINARY_DIR}/libs/install/windows")
 
     include(ExternalProject)
 
     ExternalProject_Add(orcania
-        GIT_REPOSITORY https://github.com/babelouest/orcania.git
+        GIT_REPOSITORY https://gitlab.slant.tech/open-source/orcania.git
         SOURCE_DIR ${CMAKE_BINARY_DIR}/libs/orcania
-        GIT_TAG v2.3.2
+        GIT_TAG v2.3.3_cmake
         INSTALL_DIR ${CMAKE_BINARY_DIR}/libs/install/windows
         CMAKE_ARGS -DCMAKE_TOOLCHAIN_FILE=${CMAKE_SOURCE_DIR}/cmake/windows_toolchain.cmake -DIMPORTED_IMPLIB=${CMAKE_BINARY_DIR}/libs/install/windows -DORCANIA_INSTALL_CMAKEDIR=${CMAKE_BINARY_DIR}/libs/install/windows -DCMAKE_INSTALL_PREFIX=${CMAKE_BINARY_DIR}/libs/install/windows -DCMAKE_C_FLAGS="-Wno-error" -DBUILD_STATIC=ON -DBUILD_SHARED=OFF -DBUILD_BASE64URL=off
     )
 
     ExternalProject_Add(yder
         SOURCE_DIR ${CMAKE_BINARY_DIR}/libs/yder
-        GIT_REPOSITORY https://github.com/babelouest/yder.git
-        GIT_TAG v1.4.19
+        GIT_REPOSITORY https://gitlab.slant.tech/open-source/yder.git
+        GIT_TAG v1.4.20_cmake
         INSTALL_DIR ${CMAKE_BINARY_DIR}/libs/install/windows
         CMAKE_ARGS -DCMAKE_TOOLCHAIN_FILE=${CMAKE_SOURCE_DIR}/cmake/windows_toolchain.cmake -DTARGET_NAME=orcania -DORCANIA_INSTALL_CMAKEDIR=${CMAKE_BINARY_DIR}/libs/install/windows -DIMPORTED_IMPLIB=${CMAKE_BINARY_DIR}/libs/install/windows -DCMAKE_INSTALL_PREFIX=${CMAKE_BINARY_DIR}/libs/install/windows -DCMAKE_C_FLAGS="-Wno-error" -DBUILD_STATIC=ON -DBUILD_SHARED=OFF-DBUILD_BASE64URL=off
         DEPENDS orcania
@@ -70,16 +73,23 @@ if (WIN32)
 
     # find_package(orcania REQUIRED)
     # find_package(yder REQUIRED)
-endif(WIN32)
+endif(WIN32 OR (CROSS_COMPILE AND (${CROSS_COMPILE_TGT} STREQUAL "Windows")))
 
 
-if (WIN32)
-    include(cmake/gcc-windows.cmake)
-endif(WIN32)
-if(UNIX)
-    include(cmake/gcc-linux.cmake)
-endif(UNIX)
-
+if( CROSS_COMPILE )
+	message("Cross compiling enabled")
+	if( ${CROSS_COMPILE_TGT} STREQUAL "Windows" )
+		message("Cross compiling for Windows")
+		include(cmake/gcc-windows.cmake)
+	endif( ${CROSS_COMPILE_TGT} STREQUAL "Windows" )
+else()
+	if (WIN32)
+	    include(cmake/gcc-windows.cmake)
+	endif(WIN32)
+	if(UNIX)
+	    include(cmake/gcc-linux.cmake)
+	endif(UNIX)
+endif( CROSS_COMPILE )
 
 # Add rust library
 add_subdirectory(wc-api)
