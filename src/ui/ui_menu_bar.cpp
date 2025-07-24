@@ -9,6 +9,8 @@ bool show_menu_bar(enum view_type *view, DataCache **cache) {
     static bool show_new_bom_window = false;
     static bool show_new_prj_window = false;
     static bool show_import_part_window = false;
+    static bool show_import_bom_window = false;
+
 
     bool retval = true;
 
@@ -21,6 +23,9 @@ bool show_menu_bar(enum view_type *view, DataCache **cache) {
     }
     if (show_import_part_window) {
    		import_part_window(&show_import_part_window, cache);
+    }
+    if (show_import_bom_window) {
+   		import_bom_window(&show_import_bom_window, cache);
     }
     if (show_new_bom_window) {
         new_bom_window(&show_new_bom_window, cache);
@@ -46,6 +51,11 @@ bool show_menu_bar(enum view_type *view, DataCache **cache) {
                 y_log_message(Y_LOG_LEVEL_DEBUG, "Import Parts menu clicked");
                 /* Open file dialog */
                 show_import_part_window = true;
+            }
+            else if (ImGui::MenuItem("Import BOM")) {
+                y_log_message(Y_LOG_LEVEL_DEBUG, "Import Bom menu clicked");
+                /* Open file dialog */
+                show_import_bom_window = true;
             }
             else if (ImGui::MenuItem("Quit")) {
                 /* Exit application, run flag should be terminated */

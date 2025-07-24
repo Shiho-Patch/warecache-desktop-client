@@ -9,6 +9,7 @@
 #include <string>
 #include <ui/ui_prjs.h>
 #include <ui/ui_boms.h>
+#include <ui/ui_import.h>
 #include <vector>
 #include <utils.h>
 #include <yder.h>
@@ -250,7 +251,9 @@ void new_prjversion_window(bool* show, DataCache** cache, Prj** prj){
 	if( ImGui::Begin("New Project Version", show, flags ) ){
 
 		static bool show_new_bom = false;
-		if( !show_new_bom ){
+		static bool show_import_bom = false;
+
+		if( !show_new_bom  && !show_import_bom){
 			ImGui::SetWindowFocus("New Project Version");
 		}
 
@@ -278,11 +281,23 @@ void new_prjversion_window(bool* show, DataCache** cache, Prj** prj){
 			}
 		}
 
+		uint64_t new_bom_ipn = 0;
 		if (ImGui::Button("Add BOM", ImVec2(0, 0))) {
 			show_new_bom = true;
 		}
+		if (ImGui::Button("Add BOM from File", ImVec2(0, 0))) {
+			show_import_bom = true;
+		}
 
-		uint64_t new_bom_ipn = new_bom_window_with_prj(&show_new_bom, cache, prj);
+		if( show_new_bom ){
+			new_bom_ipn = new_bom_window_with_prj(&show_new_bom, cache, prj);
+		}
+		else if( show_import_bom ) {
+			new_bom_ipn = import_bom_window(&show_import_bom, cache);
+		}
+		else {
+			new_bom_ipn = 0;
+		}
 
 		if( new_bom_ipn != 0 ) {
 			Bom** bom = cache_get_bom(cache, new_bom_ipn);
