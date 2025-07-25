@@ -15,4 +15,4 @@
 	url = https://gitlab.slant.tech/open-source/L2DFileDialog.git
 [submodule "wc-api"]
 	path = wc-api
-	url = git@gitlab.slant.tech:engineering/products/warecache/software/wc-api-lib.git
+	url = git@gitlab.slant.tech:products/warecache/software/wc-api-lib.git
