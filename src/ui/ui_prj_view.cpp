@@ -13,12 +13,58 @@
 
 #define PRJINFO_SPACING 200
 
+static const char *part_status_str[(uint64_t)PartStatus::MaxStatus] = {
+	"Unknown",
+	"Production",
+	"NRND",
+	"Last Time Buy",
+	"Obsolete"
+};
+
 static void show_prj_select_window(DataCache **cache);
 static void prj_data_window(DataCache **cache);
 static void prj_info_tab( DataCache** cache );
 static void prj_bom_tab( DataCache **cache );
 static void display_prj(DataCache **cache, bool show_all);
 static void display_prj_node(DataCache **cache, uint64_t ipn);
+
+static bool prj_version_selection(Prj** prj, size_t* idx, char** selected_version) {
+	char** prj_versions;
+	char* prj_latest_version;
+	size_t nprj_versions = prj_get_version_names(prj, &prj_versions);
+	size_t prj_latest_version_len = prj_get_latest_version_name(prj, &prj_latest_version);
+
+	if( nprj_versions != 0 && prj_versions != nullptr) {
+		/* Reset to latest if nothing has been selected yet */
+		if( !((*idx >= 0) && (*idx < nprj_versions)) ) {
+			*idx = nprj_versions - 1;
+			*selected_version = prj_latest_version;
+		}
+		else {
+			*selected_version = prj_versions[*idx];
+		}
+
+		ImGui::Text("Project Version");
+		ImGui::SameLine(PRJINFO_SPACING);
+		if( ImGui::BeginCombo("##select-prj-ver", *selected_version, 0) ) {
+		for( size_t i = 0; i < nprj_versions; i++ ) {
+			const bool is_selected = (*idx == i );
+			if( ImGui::Selectable(prj_versions[i], is_selected ) ) {
+				*idx = i;
+			}
+			if( is_selected ){
+				ImGui::SetItemDefaultFocus();
+			}
+		}
+			ImGui::EndCombo();
+		}
+		return true;
+	}
+	else {
+		return false;
+	}
+}
+
 
 void show_prj_view( DataCache** cache, ImGuiTableFlags table_flags ){
 	if( ImGui::BeginTable("view_split", 2, table_flags) ){
@@ -145,9 +191,27 @@ static void prj_info_tab(DataCache **cache){
 	/* Get selected project */
 	Prj **prj = cache_get_selected_prj(cache);
 	char *pn;
-	char *version;
 	prj_get_pn(prj, &pn);
-	prj_get_latest_version_name(prj, &version);
+	// char** prj_versions;
+	// char* prj_latest_version;
+	static size_t idx = -1;
+	static char *version = nullptr;
+	// size_t nprj_versions = prj_get_version_names(prj, &prj_versions);
+	// size_t prj_latest_version_len = prj_get_latest_version_name(prj, &prj_latest_version);
+
+	/* Project version selection dropdown */
+	if (!prj_version_selection(prj, &idx, &version)) {
+		ImGui::Text("No versions available for this project");
+	}
+
+	static unsigned int last_nunits = 0;
+	static unsigned int nunits = 1;
+	static double optimal_cost = 0.0f;
+
+	static PartQuantity* missing_parts = nullptr;
+	static size_t nmissing_parts = 0;
+
+	static int parts_count_lifecycle[(uint64_t)PartStatus::MaxStatus] = {0};
 
 	/* Show information about project with selections for versions etc */
 	ImGui::Text("Project Information Tab");
@@ -156,7 +220,12 @@ static void prj_info_tab(DataCache **cache){
 	ImGui::Text("Project Part Number: %s", pn);
 
 	/* Project Version */
-	ImGui::Text("Project Version: %s", version);
+	if( version != nullptr){
+		ImGui::Text("Project Version: %s", version);
+	}
+	else {
+		ImGui::Text("No version found for this project.");
+	}
 
 	ImGui::Separator();
 	static bool show_newprj_window = false;
@@ -167,6 +236,106 @@ static void prj_info_tab(DataCache **cache){
 		new_prjversion_window(&show_newprj_window, cache, prj);
 	}
 
+	/* Information display */
+
+	if( version != nullptr){
+
+		/* Number of units for calculation */
+		ImGui::Text("Number of units");
+		ImGui::SameLine();
+		ImGui::InputInt("##project_units", (int *)&nunits);
+
+		/* Analytics calculation */
+		if( nunits != last_nunits ){
+			y_log_message( Y_LOG_LEVEL_DEBUG, "Updating cost" );
+			optimal_cost = cache_prj_get_optimal_cost(cache, prj, version, nunits);
+
+			nmissing_parts = get_prj_insufficient_stock(cache, prj, version, nunits, &missing_parts);
+			last_nunits = nunits;
+
+		}
+
+		/* Calculate number of parts for each lifecycle status */
+		for( uint64_t i = 0; i < (uint64_t)PartStatus::MaxStatus; i++) {
+			parts_count_lifecycle[i] = cache_get_prj_part_for_lifecycle(cache, prj, version, nullptr, (PartStatus)i);
+		}
+
+		/* Cost display */
+		if( optimal_cost > 0 ){
+			ImGui::Text("Cost per unit: $%.4lf", optimal_cost);
+		}
+		else {
+			ImGui::Text("Could not calculate cost");
+		}
+
+		/* Part lifecycle Display */
+		ImGui::Text("Part Status Distribution");
+		if( ImPlot::BeginPlot("##part_status_pichart", ImVec2(250,250), 0)) {
+			static ImPlotPieChartFlags pie_flags = 0;
+
+			ImPlot::SetupAxes( nullptr, nullptr, ImPlotAxisFlags_NoDecorations, ImPlotAxisFlags_NoDecorations);
+			ImPlot::SetupLegend(ImPlotLocation_West, ImPlotLegendFlags_Outside);
+			ImPlot::SetupAxesLimits(0, 1, 0, 1);
+			ImPlot::PlotPieChart(part_status_str, parts_count_lifecycle, (uint64_t)PartStatus::MaxStatus, 0.5, 0.5, 0.4, "%.2f", 90, pie_flags);
+			ImPlot::EndPlot();
+		}
+
+
+		if( nmissing_parts > 0 ) {
+			static const ImGuiTableFlags table_flags =  ImGuiTableFlags_SizingStretchProp | \
+														ImGuiTableFlags_Resizable | \
+														ImGuiTableFlags_NoSavedSettings | \
+														ImGuiTableFlags_BordersOuter | \
+														ImGuiTableFlags_Sortable | \
+														ImGuiTableFlags_SortMulti | \
+														ImGuiTableFlags_ScrollY | \
+														ImGuiTableFlags_BordersV | \
+														ImGuiTableFlags_Reorderable | \
+														ImGuiTableFlags_ContextMenuInBody;
+			ImGui::Text("Requires order of the following parts for the quantities requested");
+			if( ImGui::BeginTable("MissingParts", 5, table_flags) ){
+				ImGui::TableSetupColumn("#", ImGuiTableColumnFlags_DefaultSort);
+				ImGui::TableSetupColumn("Type", ImGuiTableColumnFlags_PreferSortAscending);
+				ImGui::TableSetupColumn("Manufacturer", ImGuiTableColumnFlags_PreferSortAscending);
+				ImGui::TableSetupColumn("MPN", ImGuiTableColumnFlags_PreferSortAscending);
+				ImGui::TableSetupColumn("Quantitiy", ImGuiTableColumnFlags_PreferSortAscending);
+				for (size_t i = 0; i < nmissing_parts; i++) {
+					Part** part = missing_parts[i].part;
+					uint64_t q  = missing_parts[i].quantity;
+
+					char** ptype_ptr = part_get_ptype(part);
+					char** mfg_ptr   = part_get_mfg(part);
+					char** mpn_ptr   = part_get_mpn(part);
+
+					char* ptype = *ptype_ptr;
+					char* mfg   = *mfg_ptr;
+					char* mpn   = *mpn_ptr;
+
+					ImGui::TableNextRow();
+					ImGui::TableSetColumnIndex(0);
+					ImGui::Text("%d", i);
+					
+					ImGui::TableSetColumnIndex(1);
+					ImGui::Text("%s", ptype);
+
+					ImGui::TableSetColumnIndex(2);
+					ImGui::Text("%s", mfg);
+
+					ImGui::TableSetColumnIndex(3);
+					ImGui::Text("%s", mpn);
+
+					ImGui::TableSetColumnIndex(4);
+					ImGui::Text("%u", q);
+				}
+				ImGui::EndTable();
+			}
+		}
+		else {
+			ImGui::Text("All parts are available!");
+		}
+
+
+	}
 
 }
 
@@ -254,55 +423,41 @@ static void prj_bom_tab( DataCache **cache ){
 	char* prj_bom_latest_version = NULL;
 	size_t nprj_boms = 0;
 
-	/* Reset to latest if nothing has been selected yet */
-	if( !(prj_ver_sel_idx >= 0 && prj_ver_sel_idx < nprj_versions) ) {
-		prj_ver_sel_idx = nprj_versions - 1;
-		prj_ver_sel_string = prj_latest_version;
+	if( (prj_latest_version_len >0) && (prj_versions != nullptr) ){
 
-	}
+		/* Reset to latest if nothing has been selected yet */
+		if( !(prj_ver_sel_idx >= 0 && prj_ver_sel_idx < nprj_versions) ) {
+			prj_ver_sel_idx = nprj_versions - 1;
+			prj_ver_sel_string = prj_latest_version;
 
-	prj_ver_sel_string = prj_versions[prj_ver_sel_idx];
-
-	/* Get prj_boms for selection */
-	nprj_boms = cache_get_bom_names_for_prj_version(cache, prj_ipn, prj_ver_sel_string, &prj_boms);
-	// printf("Project version: %s, nboms: %d\n", prj_ver_sel_string, nprj_boms);
-	bom_sel_idx = 0;
-	if( nprj_boms > 0 ){//&& prj_boms != nullptr ) {
-		bom_sel_string = prj_boms[bom_sel_idx];
-	}
-	else {
-		bom_sel_string = "No BOMs Found";
-	}
-
-	if( !(bom_sel_idx >= 0 && bom_sel_idx < nprj_boms) ) {
-		bom_sel_idx = 0;
-	}
-
-	/* Dropdown for selecting BOM, and version */
-	if( prj_versions != nullptr ){
-		ImGui::Text("Project Version");
-	 	ImGui::SameLine(PRJINFO_SPACING);
-		if( ImGui::BeginCombo("##select-prj-ver", prj_ver_sel_string, 0) ) {
-			for( size_t i = 0; i < nprj_versions; i++ ) {
-				const bool is_selected = (prj_ver_sel_idx == i );
-				if( ImGui::Selectable(prj_versions[i], is_selected ) ) {
-					prj_ver_sel_idx = i;
-				}
-				if( is_selected ){
-					ImGui::SetItemDefaultFocus();
-				}
-			}
-			ImGui::EndCombo();
 		}
 
-		ImGui::Text("BOM");
-		ImGui::SameLine(PRJINFO_SPACING);
-		if( prj_boms != nullptr && bom_sel_string != nullptr ) {
-			if( ImGui::BeginCombo("##select-prj-bom", bom_sel_string, 0) ) {
-				for( size_t i = 0; i < nprj_boms; i++ ) {
-					const bool is_selected = (bom_sel_idx == i );
-					if( ImGui::Selectable(prj_boms[i], is_selected ) ) {
-						bom_sel_idx = i;
+		prj_ver_sel_string = prj_versions[prj_ver_sel_idx];
+
+		/* Get prj_boms for selection */
+		nprj_boms = cache_get_bom_names_for_prj_version(cache, prj_ipn, prj_ver_sel_string, &prj_boms);
+		// printf("Project version: %s, nboms: %d\n", prj_ver_sel_string, nprj_boms);
+		bom_sel_idx = 0;
+		if( nprj_boms > 0 ){//&& prj_boms != nullptr ) {
+			bom_sel_string = prj_boms[bom_sel_idx];
+		}
+		else {
+			bom_sel_string = "No BOMs Found";
+		}
+
+		if( !(bom_sel_idx >= 0 && bom_sel_idx < nprj_boms) ) {
+			bom_sel_idx = 0;
+		}
+
+		/* Dropdown for selecting BOM, and version */
+		if( prj_versions != nullptr ){
+			ImGui::Text("Project Version");
+			ImGui::SameLine(PRJINFO_SPACING);
+			if( ImGui::BeginCombo("##select-prj-ver", prj_ver_sel_string, 0) ) {
+				for( size_t i = 0; i < nprj_versions; i++ ) {
+					const bool is_selected = (prj_ver_sel_idx == i );
+					if( ImGui::Selectable(prj_versions[i], is_selected ) ) {
+						prj_ver_sel_idx = i;
 					}
 					if( is_selected ){
 						ImGui::SetItemDefaultFocus();
@@ -310,8 +465,30 @@ static void prj_bom_tab( DataCache **cache ){
 				}
 				ImGui::EndCombo();
 			}
+
+			ImGui::Text("BOM");
+			ImGui::SameLine(PRJINFO_SPACING);
+			if( prj_boms != nullptr && bom_sel_string != nullptr ) {
+				if( ImGui::BeginCombo("##select-prj-bom", bom_sel_string, 0) ) {
+					for( size_t i = 0; i < nprj_boms; i++ ) {
+						const bool is_selected = (bom_sel_idx == i );
+						if( ImGui::Selectable(prj_boms[i], is_selected ) ) {
+							bom_sel_idx = i;
+						}
+						if( is_selected ){
+							ImGui::SetItemDefaultFocus();
+						}
+					}
+					ImGui::EndCombo();
+				}
+			}
+
 		}
 
+	}
+
+	else {
+		ImGui::Text("No versions available for this project");
 	}
 
 	if( prj != nullptr) {
