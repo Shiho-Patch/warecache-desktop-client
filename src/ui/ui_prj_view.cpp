@@ -257,7 +257,9 @@ static void prj_info_tab(DataCache **cache){
 
 		/* Calculate number of parts for each lifecycle status */
 		for( uint64_t i = 0; i < (uint64_t)PartStatus::MaxStatus; i++) {
-			parts_count_lifecycle[i] = cache_get_prj_part_for_lifecycle(cache, prj, version, nullptr, (PartStatus)i);
+			int64_t tmp = cache_get_prj_part_for_lifecycle(cache, prj, version, nullptr, (PartStatus)i);
+			// printf("Part lifecycle[%u] = %ld\n", i, tmp);
+			parts_count_lifecycle[i] = (int)tmp;
 		}
 
 		/* Cost display */
@@ -270,13 +272,17 @@ static void prj_info_tab(DataCache **cache){
 
 		/* Part lifecycle Display */
 		ImGui::Text("Part Status Distribution");
-		if( ImPlot::BeginPlot("##part_status_pichart", ImVec2(250,250), 0)) {
-			static ImPlotPieChartFlags pie_flags = 0;
+		static ImPlotFlags plot_flags = ImPlotFlags_NoMouseText |
+										ImPlotFlags_NoInputs |
+										ImPlotFlags_NoBoxSelect;
+		if( ImPlot::BeginPlot("##part_status_pichart", ImVec2(400,250),  plot_flags)) {
+			static ImPlotPieChartFlags pie_flags = ImPlotPieChartFlags_IgnoreHidden |
+												   ImPlotPieChartFlags_Normalize;
 
-			ImPlot::SetupAxes( nullptr, nullptr, ImPlotAxisFlags_NoDecorations, ImPlotAxisFlags_NoDecorations);
+			ImPlot::SetupAxes( nullptr, nullptr, ImPlotAxisFlags_AutoFit|ImPlotAxisFlags_NoDecorations, ImPlotAxisFlags_AutoFit|ImPlotAxisFlags_NoDecorations);
 			ImPlot::SetupLegend(ImPlotLocation_West, ImPlotLegendFlags_Outside);
-			ImPlot::SetupAxesLimits(0, 1, 0, 1);
-			ImPlot::PlotPieChart(part_status_str, parts_count_lifecycle, (uint64_t)PartStatus::MaxStatus, 0.5, 0.5, 0.4, "%.2f", 90, pie_flags);
+			ImPlot::SetupAxesLimits(1, 1, 1, 1);
+			ImPlot::PlotPieChart(part_status_str, parts_count_lifecycle, (int)PartStatus::MaxStatus, 0.5, 0.5, 0.4, "%.0f", 90, pie_flags);
 			ImPlot::EndPlot();
 		}
 
@@ -314,7 +320,7 @@ static void prj_info_tab(DataCache **cache){
 					ImGui::TableNextRow();
 					ImGui::TableSetColumnIndex(0);
 					ImGui::Text("%d", i);
-					
+
 					ImGui::TableSetColumnIndex(1);
 					ImGui::Text("%s", ptype);
 
@@ -350,7 +356,7 @@ static void display_bom_line(DataCache** cache, Item** item){
 	uint64_t item_q = bom_item_get_ipn(item);
 
 	Part** part = nullptr;
-	
+
 	if( item != nullptr){
 		part = cache_bom_line_to_part(cache, item);
 	}
@@ -370,7 +376,7 @@ static void display_bom_line(DataCache** cache, Item** item){
 
 		ImGui::TableSetColumnIndex(1);
 		ImGui::Text(mpn);
-		
+
 		ImGui::TableSetColumnIndex(2);
 		ImGui::Text(mfg);
 
