@@ -445,7 +445,10 @@ static void part_info_tab(DataCache **cache, char *ptype){
 							/* Open popup for part info */
 							ImGui::OpenPopup("PartInfo");
 							y_log_message(Y_LOG_LEVEL_DEBUG, "%s was selected", mpn);
+							cache_unselect_part(cache);
+							printf("Selected: %s:%lu\n", ptype, ipn);
 							cache_select_part(cache, ptype, ipn );
+							selected = false;
 						}
 
 		//				if( nullptr != part ){
