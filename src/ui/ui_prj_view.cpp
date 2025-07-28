@@ -206,6 +206,7 @@ static void prj_info_tab(DataCache **cache){
 
 	static unsigned int last_nunits = 0;
 	static unsigned int nunits = 1;
+	static double normal_cost = 0.0f;
 	static double optimal_cost = 0.0f;
 
 	static PartQuantity* missing_parts = nullptr;
@@ -248,7 +249,9 @@ static void prj_info_tab(DataCache **cache){
 		/* Analytics calculation */
 		if( nunits != last_nunits ){
 			y_log_message( Y_LOG_LEVEL_DEBUG, "Updating cost" );
-			optimal_cost = cache_prj_get_optimal_cost(cache, prj, version, nunits);
+			// optimal_cost = cache_prj_get_optimal_cost(cache, prj, version, nunits);
+			normal_cost = cache_prj_get_cost(cache, prj, version, nunits);
+
 
 			nmissing_parts = get_prj_insufficient_stock(cache, prj, version, nunits, &missing_parts);
 			last_nunits = nunits;
@@ -263,8 +266,9 @@ static void prj_info_tab(DataCache **cache){
 		}
 
 		/* Cost display */
-		if( optimal_cost > 0 ){
-			ImGui::Text("Cost per unit: $%.4lf", optimal_cost);
+		if( normal_cost > 0 ){
+			ImGui::Text("Cost per unit: $%.4lf", normal_cost);
+			// ImGui::Text("Optimal Cost per unit: $%.4lf", optimal_cost);
 		}
 		else {
 			ImGui::Text("Could not calculate cost");
