@@ -279,13 +279,13 @@ static void prj_info_tab(DataCache **cache){
 		static ImPlotFlags plot_flags = ImPlotFlags_NoMouseText |
 										ImPlotFlags_NoInputs |
 										ImPlotFlags_NoBoxSelect;
-		if( ImPlot::BeginPlot("##part_status_pichart", ImVec2(400,250),  plot_flags)) {
+		if( ImPlot::BeginPlot("##part_status_pichart", ImVec2(250,120),  plot_flags)) {
 			static ImPlotPieChartFlags pie_flags = ImPlotPieChartFlags_IgnoreHidden |
 												   ImPlotPieChartFlags_Normalize;
 
 			ImPlot::SetupAxes( nullptr, nullptr, ImPlotAxisFlags_AutoFit|ImPlotAxisFlags_NoDecorations, ImPlotAxisFlags_AutoFit|ImPlotAxisFlags_NoDecorations);
 			ImPlot::SetupLegend(ImPlotLocation_West, ImPlotLegendFlags_Outside);
-			ImPlot::SetupAxesLimits(1, 1, 1, 1);
+			ImPlot::SetupAxesLimits(0, 1, 0, 1);
 			ImPlot::PlotPieChart(part_status_str, parts_count_lifecycle, (int)PartStatus::MaxStatus, 0.5, 0.5, 0.4, "%.0f", 90, pie_flags);
 			ImPlot::EndPlot();
 		}
@@ -309,6 +309,8 @@ static void prj_info_tab(DataCache **cache){
 				ImGui::TableSetupColumn("Manufacturer", ImGuiTableColumnFlags_PreferSortAscending);
 				ImGui::TableSetupColumn("MPN", ImGuiTableColumnFlags_PreferSortAscending);
 				ImGui::TableSetupColumn("Quantitiy", ImGuiTableColumnFlags_PreferSortAscending);
+				ImGui::TableHeadersRow();
+
 				for (size_t i = 0; i < nmissing_parts; i++) {
 					Part** part = missing_parts[i].part;
 					uint64_t q  = missing_parts[i].quantity;
