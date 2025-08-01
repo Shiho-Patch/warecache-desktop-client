@@ -8,7 +8,7 @@
 #include <wc-api/wc-api-cpp.h>
 #include <yder.h>
 
-#define PARTINFO_SPACING	200
+#define PARTINFO_SPACING	300
 
 static void part_data_window(DataCache **cache, char* ptype);
 static void show_part_select_window(DataCache **cache );
@@ -123,7 +123,7 @@ static void show_part_select_window(DataCache** cache ){
 					}
 				}
 			}
-			free_string_vec(ptypes, npart_types);
+			free_string_vec(&ptypes, npart_types);
 		}
 		ImGui::EndTable();
 	}
@@ -377,7 +377,6 @@ static void part_info_tab(DataCache **cache, char *ptype){
 
 						/* Part fields, information gathering */
 						uint64_t ipn = part_get_ipn( part );
-						// uint64_t q = part_get_q( part );
 						uint64_t q = 0;
 						PartStatus status = part_get_status( part );
 						char** mfg_ptr = part_get_mfg( part );
@@ -455,6 +454,9 @@ static void part_info_tab(DataCache **cache, char *ptype){
 		//					free_part_t( part );
 		//					part = nullptr;
 		//				}
+						free_string(mfg_ptr);
+						free_string(mpn_ptr);
+						free_part(part);
 					}
 					else {
 						y_log_message(Y_LOG_LEVEL_ERROR, "Part was not able to be found in cache for ptype: %s, ipn: %u", ptype, part_ipns[i]);
@@ -499,6 +501,7 @@ void partinfo_window( DataCache** cache ){
 			ImGui::Text("Part Number:");
 			ImGui::SameLine(PARTINFO_SPACING);
 			ImGui::Text("%s", mpn);
+			free_string(mpn_ptr);
 
 			ImGui::Text("Part Status:");
 			ImGui::SameLine(PARTINFO_SPACING);
@@ -530,7 +533,7 @@ void partinfo_window( DataCache** cache ){
 			ImGui::Text("Part Fields:");
 			ImGui::Indent();
 			size_t ninfo = part_info_get_len(selected_item);
-			char** info_fields; // = (char**)calloc( ninfo, sizeof(char*) );
+			char** info_fields;
 			part_get_info_keys(selected_item, &info_fields);
 			for( unsigned int i = 0 ; i < ninfo; i++ ){
 				char** val = part_get_info_val( selected_item, info_fields[i] );
@@ -541,9 +544,8 @@ void partinfo_window( DataCache** cache ){
 				free_string(val);
 			}
 
-
-            if( ninfo ){
-            	free_string_vec(info_fields, ninfo);
+			if( ninfo ){
+            	free_string_vec(&info_fields, ninfo);
             }
 
 			ImGui::Unindent();
@@ -571,7 +573,7 @@ void partinfo_window( DataCache** cache ){
 			ImGui::Indent();
 
 			size_t ndist = part_dist_get_len(selected_item);
-			char** dist_names;// = (char**)calloc( ninfo, sizeof(char*) );
+			char** dist_names;
 			dist_names = part_dist_get_names(selected_item);
 			for( unsigned int i = 0; i <  ndist; i++ ){
 				char** dist_pn = part_get_dist_pn(selected_item, dist_names[i]);
@@ -586,11 +588,10 @@ void partinfo_window( DataCache** cache ){
 				//size_t nbreaks = part_get_dist_pb_len(selected_item, dist_names[i]);
 				uint64_t *pbreaks;
 				size_t nbreaks = part_dist_get_pb_quantities(selected_item, dist_names[i], &pbreaks);
-
 				for( unsigned int j = 0; j < nbreaks; j++ ){
 					ImGui::Text("Quantity: %ld:", pbreaks[j]);
 					ImGui::SameLine(PARTINFO_SPACING);
-					ImGui::Text("Price: $%0.6lf", part_dist_get_pb(selected_item, dist_names[i], pbreaks[i]) );
+					ImGui::Text("Price: $%0.6lf", part_dist_get_pb(selected_item, dist_names[i], pbreaks[j]) );
 				}
 				ImGui::Unindent();
 				ImGui::Spacing();
@@ -598,6 +599,10 @@ void partinfo_window( DataCache** cache ){
 				free_u64_vec(pbreaks, nbreaks);
 				free_string(dist_pn);
 			}
+			if( ndist ) {
+				free_string_vec(&dist_names, ndist);
+			}
+
 			ImGui::Unindent();
 			ImGui::Spacing();
 

@@ -2,6 +2,7 @@
 #include <cstdlib>
 #include <imgui.h>
 #include <implot.h>
+#include <math.h>
 #include <misc/cpp/imgui_stdlib.h>
 #include <string>
 #include <time.h>
@@ -27,6 +28,7 @@ static void prj_info_tab( DataCache** cache );
 static void prj_bom_tab( DataCache **cache );
 static void display_prj(DataCache **cache, bool show_all);
 static void display_prj_node(DataCache **cache, uint64_t ipn);
+static void display_unit_cost_plot(DataCache **cache, Prj **prj, char *version);
 
 static bool prj_version_selection(Prj** prj, size_t* idx, char** selected_version) {
 	char** prj_versions;
@@ -38,10 +40,12 @@ static bool prj_version_selection(Prj** prj, size_t* idx, char** selected_versio
 		/* Reset to latest if nothing has been selected yet */
 		if( !((*idx >= 0) && (*idx < nprj_versions)) ) {
 			*idx = nprj_versions - 1;
-			*selected_version = prj_latest_version;
+			*selected_version = (char*)calloc(prj_latest_version_len + 1, sizeof(char));
+			strncpy(*selected_version, prj_latest_version, prj_latest_version_len);
 		}
 		else {
-			*selected_version = prj_versions[*idx];
+			*selected_version = (char*)calloc(513, sizeof(char));
+			strncpy(*selected_version, prj_versions[*idx], 512);
 		}
 
 		ImGui::Text("Project Version");
@@ -58,6 +62,9 @@ static bool prj_version_selection(Prj** prj, size_t* idx, char** selected_versio
 		}
 			ImGui::EndCombo();
 		}
+
+		free_string_vec(&prj_versions, nprj_versions);
+		free_string(&prj_latest_version);
 		return true;
 	}
 	else {
@@ -99,8 +106,12 @@ void show_prj_view( DataCache** cache, ImGuiTableFlags table_flags ){
 
 		/* Get selected project */
 		if( nullptr != cache ){
-			if( __builtin_expect( cache_prj_len( cache ) > 0, 1 ) &&  (nullptr != cache_get_selected_prj( cache ) ) ){
+			Prj **prj = cache_get_selected_prj(cache);
+			if (__builtin_expect(cache_prj_len(cache) > 0, 1) && (nullptr != prj)) {
 				prj_data_window( cache );
+			}
+			if( prj != nullptr) {
+				free_prj(prj);
 			}
 		}
 
@@ -171,17 +182,19 @@ static void display_prj(DataCache **cache, bool show_all){
 	size_t nprjs = 0;
 	uint64_t* ipns;
 	if( !show_all ) {
-		if ( nprjs = cache_get_all_toplevel_prj_ipns(cache, &ipns) ){
+		if ( (nprjs = cache_get_all_toplevel_prj_ipns(cache, &ipns)) ){
 			for( size_t i = 0; i < nprjs; i++ ){
 				display_prj_node(cache, ipns[i]);
 			}
+			free_u64_vec(ipns, nprjs);
 		}
 	}
 	else {
-		if ( nprjs = cache_get_prj_ipns(cache, &ipns) ){
+		if ( (nprjs = cache_get_prj_ipns(cache, &ipns)) ){
 			for( size_t i = 0; i < nprjs; i++ ){
 				display_prj_node(cache, ipns[i]);
 			}
+			free_u64_vec(ipns, nprjs);
 		}
 	}
 }
@@ -191,6 +204,8 @@ static void prj_info_tab(DataCache **cache){
 	/* Get selected project */
 	Prj **prj = cache_get_selected_prj(cache);
 	char *pn;
+	char *prj_name;
+	prj_get_name(prj, &prj_name);
 	prj_get_pn(prj, &pn);
 	// char** prj_versions;
 	// char* prj_latest_version;
@@ -204,13 +219,13 @@ static void prj_info_tab(DataCache **cache){
 		ImGui::Text("No versions available for this project");
 	}
 
-	static unsigned int last_nunits = 0;
-	static unsigned int nunits = 1;
+	static int last_nunits = 0;
+	static int nunits = 1;
 	static double normal_cost = 0.0f;
 	static double optimal_cost = 0.0f;
 
 	static PartQuantity* missing_parts = nullptr;
-	static size_t nmissing_parts = 0;
+	static int64_t nmissing_parts = 0;
 
 	static int parts_count_lifecycle[(uint64_t)PartStatus::MaxStatus] = {0};
 
@@ -245,13 +260,17 @@ static void prj_info_tab(DataCache **cache){
 		ImGui::Text("Number of units");
 		ImGui::SameLine();
 		ImGui::InputInt("##project_units", (int *)&nunits);
+		if( nunits < 1 ){
+			nunits = 1;
+		}
 
 		/* Analytics calculation */
 		if( nunits != last_nunits ){
-			y_log_message( Y_LOG_LEVEL_DEBUG, "Updating cost" );
-			// optimal_cost = cache_prj_get_optimal_cost(cache, prj, version, nunits);
-			normal_cost = cache_prj_get_cost(cache, prj, version, nunits);
-
+			/* Free old vector */
+			free_vec_partquantity(&missing_parts, nmissing_parts);
+			y_log_message(Y_LOG_LEVEL_DEBUG, "Updating cost");
+			optimal_cost = cache_prj_get_optimal_unit_cost(cache, prj, version, nunits);
+			normal_cost = cache_prj_get_unit_cost(cache, prj, version, nunits);
 
 			nmissing_parts = get_prj_insufficient_stock(cache, prj, version, nunits, &missing_parts);
 			last_nunits = nunits;
@@ -265,33 +284,59 @@ static void prj_info_tab(DataCache **cache){
 			parts_count_lifecycle[i] = (int)tmp;
 		}
 
+		/* Plots */
+		if( ImGui::BeginTable("#PrjAnalyticsPlots", 2)) {
+
+			ImGuiTableColumnFlags column_flags = ImGuiTableColumnFlags_NoHide 
+											   | ImGuiTableColumnFlags_NoClip 
+											   | ImGuiTableColumnFlags_NoSort
+											   | ImGuiTableColumnFlags_NoResize
+											   | ImGuiTableColumnFlags_NoReorder;
+
+
+			ImGui::TableSetupColumn("Part Status", column_flags);
+			ImGui::TableSetupColumn("Unit Cost", column_flags);
+			ImGui::TableHeadersRow();
+			ImGui::TableNextRow();
+			ImGui::TableNextColumn();
+
+			/* Part lifecycle Display */
+			static ImPlotFlags plot_flags = ImPlotFlags_NoMouseText |
+								ImPlotFlags_NoInputs |
+								ImPlotFlags_NoBoxSelect;
+											
+			if( ImPlot::BeginPlot("##part_status_pichart", ImVec2(300,150),  plot_flags)) {
+				static ImPlotPieChartFlags pie_flags = ImPlotPieChartFlags_IgnoreHidden |
+													ImPlotPieChartFlags_Normalize;
+
+				ImPlot::SetupAxes( nullptr, nullptr, ImPlotAxisFlags_AutoFit|ImPlotAxisFlags_NoDecorations, ImPlotAxisFlags_AutoFit|ImPlotAxisFlags_NoDecorations);
+				ImPlot::SetupLegend(ImPlotLocation_West, ImPlotLegendFlags_Outside);
+				ImPlot::SetupAxesLimits(0, 1, 0, 1);
+				ImPlot::PlotPieChart(part_status_str, parts_count_lifecycle, (int)PartStatus::MaxStatus, 0.5, 0.5, 0.4, "%.0f", 90, pie_flags);
+				ImPlot::EndPlot();
+			}
+
+			ImGui::TableNextColumn();
+
+			display_unit_cost_plot(cache, prj, version);
+
+			ImGui::EndTable();
+
+		}
+
 		/* Cost display */
 		if( normal_cost > 0 ){
 			ImGui::Text("Cost per unit: $%.4lf", normal_cost);
-			// ImGui::Text("Optimal Cost per unit: $%.4lf", optimal_cost);
+			ImGui::Text("Optimal Cost per unit: $%.4lf", optimal_cost);
+			// display_unit_cost_plot(cache, prj, version);
 		}
 		else {
 			ImGui::Text("Could not calculate cost");
 		}
 
-		/* Part lifecycle Display */
-		ImGui::Text("Part Status Distribution");
-		static ImPlotFlags plot_flags = ImPlotFlags_NoMouseText |
-										ImPlotFlags_NoInputs |
-										ImPlotFlags_NoBoxSelect;
-		if( ImPlot::BeginPlot("##part_status_pichart", ImVec2(250,120),  plot_flags)) {
-			static ImPlotPieChartFlags pie_flags = ImPlotPieChartFlags_IgnoreHidden |
-												   ImPlotPieChartFlags_Normalize;
-
-			ImPlot::SetupAxes( nullptr, nullptr, ImPlotAxisFlags_AutoFit|ImPlotAxisFlags_NoDecorations, ImPlotAxisFlags_AutoFit|ImPlotAxisFlags_NoDecorations);
-			ImPlot::SetupLegend(ImPlotLocation_West, ImPlotLegendFlags_Outside);
-			ImPlot::SetupAxesLimits(0, 1, 0, 1);
-			ImPlot::PlotPieChart(part_status_str, parts_count_lifecycle, (int)PartStatus::MaxStatus, 0.5, 0.5, 0.4, "%.0f", 90, pie_flags);
-			ImPlot::EndPlot();
-		}
 
 
-		if( nmissing_parts > 0 ) {
+		if( nmissing_parts > 0 && missing_parts != nullptr ) {
 			static const ImGuiTableFlags table_flags =  ImGuiTableFlags_SizingStretchProp | \
 														ImGuiTableFlags_Resizable | \
 														ImGuiTableFlags_NoSavedSettings | \
@@ -338,17 +383,29 @@ static void prj_info_tab(DataCache **cache){
 
 					ImGui::TableSetColumnIndex(4);
 					ImGui::Text("%u", q);
+
+					free_string(ptype_ptr);
+					free_string(mfg_ptr);
+					free_string(mpn_ptr);
+					// free_string(mpn);
 				}
 				ImGui::EndTable();
 			}
+		}
+		else if (nmissing_parts < 0) {
+			y_log_message(Y_LOG_LEVEL_ERROR, "Issue %d with getting missing parts for project: %s:%s", nmissing_parts, prj_name, version );
+			ImGui::Text("Missing parts error: %d", nmissing_parts);
 		}
 		else {
 			ImGui::Text("All parts are available!");
 		}
 
-
+		free_string(&pn);
+		free_string(&prj_name);
+		free(version);
+		free_prj(prj);
 	}
-
+	
 }
 
 static void display_bom_line(DataCache** cache, Item** item){
@@ -392,6 +449,11 @@ static void display_bom_line(DataCache** cache, Item** item){
 		ImGui::TableSetColumnIndex(4);
 		ImGui::Text(ptype);
 
+		free_string(mfg_ptr);
+		free_string(mpn_ptr);
+		// free(mpn);
+		free_string(ptype_ptr);
+		free_part(part);
 	}
 
 
@@ -513,12 +575,12 @@ static void prj_bom_tab( DataCache **cache ){
 			ImGui::TableHeadersRow();
 
 			/* Get bom that was selected */
-			// if( bom_sel_string != nullptr ){
+			if( bom_sel_string != nullptr && prj_ver_sel_string != nullptr ){
 				Bom** selected_bom = cache_get_bom_from_prj_version(cache, prj_ipn, prj_ver_sel_string, bom_sel_string);
 				// uint64_t bom_ipn = bom_get_ipn(selected_bom);
 				char* bom_version = nullptr;
 				bom_get_latest_version_name(selected_bom, &bom_version);
-				Part** parts = nullptr;
+				// Part** parts = nullptr;
 				if( selected_bom != nullptr ) {
 					/* TODO: Implement sorting here, need to work on that */
 
@@ -532,15 +594,18 @@ static void prj_bom_tab( DataCache **cache ){
 						ImGui::Text("%d", i);
 						Item** line_item = bom_version_get_item(selected_bom, bom_version, i);
 						display_bom_line(cache, line_item);
+						free_item(line_item);
 					}
-
+					free_bom(selected_bom);
 				}
-
-			// }
+				free_string(&bom_version);
+			}
 
 			ImGui::EndTable();
 		}
-
+		free_string_vec(&prj_versions, nprj_versions);
+		free_string(&prj_latest_version);
+		free_prj(prj);
 	}
 	else {
 		ImGui::Text("No BOM Selected");
@@ -556,17 +621,21 @@ static void display_prj_node(DataCache **cache, uint64_t ipn){
 	Prj **prj = cache_get_prj(cache, ipn);
 
 	if( nullptr != prj) {
-		char *latest_version;
+		char *latest_version = nullptr;
 		size_t vname_len = prj_get_latest_version_name(prj, &latest_version);
 		bool is_selected = cache_is_selected_prj(cache, ipn);
-		char *prjname;
+		char *prjname = nullptr;
 		size_t prjname_len = prj_get_name(prj, &prjname);
-		char *prj_pn;
-		size_t prj_pn_len = prj_get_pn(prj, &prjname);
+		char *prj_pn = nullptr;
+		size_t prj_pn_len = prj_get_pn(prj, &prj_pn);
 		// time_t time = prj_get_time_created(prj);
 		time_t time = prj_get_time_mod(prj);
-		char *author;
-		size_t author_len = prj_get_version_author(prj, latest_version, &author);
+		char *author = nullptr;
+		size_t author_len = 0;
+
+		if( latest_version != nullptr ){
+        	prj_get_version_author(prj, latest_version, &author);
+        }
 
 		/* Change selection flags if project is selected */
 		if (is_selected) {
@@ -664,9 +733,43 @@ static void display_prj_node(DataCache **cache, uint64_t ipn){
 		}
 
 		/* cleanup */
-		// free_string(&author);
-		// free_string(&prjname);
-		// free_string(&latest_version);
+		free(author);
+		free(prj_pn);
+		free(prjname);
+		free(latest_version);
 		free_prj(prj);
+	}
+}
+
+static void display_unit_cost_plot(DataCache **cache, Prj **prj, char *version) {
+	static Prj **old_prj = nullptr;
+	static char *old_version = nullptr;
+	const double quantities[] = {1, 2, 5, 10, 25, 50, 100, 250, 1000, 2000, 5000, 10000, 20000};
+	const size_t array_len = sizeof(quantities) / sizeof(double);
+	static double costs[array_len];
+	// printf("Array length = %ld\n", array_len);
+
+	/* Calculate costs if not calculated before */
+	if( (old_prj != prj) && (old_version != version) ){
+		old_prj = prj;
+		old_version = version;
+		for (size_t i = 0; i < array_len; i++){
+			costs[i] = cache_prj_get_unit_cost(cache, prj, version, quantities[i]);
+		}
+	}
+
+	static ImPlotFlags plot_flags = ImPlotFlags_NoMouseText |
+									ImPlotFlags_NoInputs |
+									ImPlotFlags_NoBoxSelect;
+
+	if( ImPlot::BeginPlot("##unitprice_quantity", ImVec2(300,200), plot_flags)) {
+		ImPlot::SetupAxes("Quantity", "Unit Cost");
+		ImPlot::SetupAxisScale(ImAxis_X1, ImPlotScale_Log10);
+		ImPlot::SetupAxisLimits(ImAxis_X1, quantities[0], quantities[array_len-1], ImPlotCond_None);
+		ImPlot::PushStyleVar(ImPlotStyleVar_FillAlpha, 0.25f);
+		ImPlot::PlotShaded("##quantity", quantities, costs, array_len, -INFINITY, ImPlotShadedFlags_None);
+		ImPlot::PopStyleVar();
+
+		ImPlot::EndPlot();
 	}
 }

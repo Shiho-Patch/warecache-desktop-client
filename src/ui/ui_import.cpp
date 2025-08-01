@@ -106,10 +106,10 @@ uint64_t import_bom_window(bool *show, DataCache **cache){
 			y_log_message(Y_LOG_LEVEL_DEBUG, "Path received: %s", filepath);
 			bom_ipn = import_bom_csv(cache, bom_name, bom_version, filepath);
 			if ( bom_ipn != 0 ){
-				y_log_message(Y_LOG_LEVEL_INFO, "Imported parts file succesfully: %s", filepath);
+				y_log_message(Y_LOG_LEVEL_INFO, "Imported bom file succesfully: %s", filepath);
 			}
 			else {
-				y_log_message(Y_LOG_LEVEL_ERROR, "Imported parts file failed: %s", filepath);
+				y_log_message(Y_LOG_LEVEL_ERROR, "Imported bom file failed: %s", filepath);
 			}
 			*show = false;
 		}

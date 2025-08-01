@@ -78,7 +78,7 @@ struct wc_flags_t {
 };
 
 
-static int thread_srv_update(std::shared_ptr<DataCache**> cache, std::shared_ptr<struct wc_flags_t> flags) {
+static int thread_srv_update(DataCache*** cache, std::shared_ptr<struct wc_flags_t> flags) {
 
 	/* Check if database is connected */
 	while( run_flag ){
@@ -93,7 +93,7 @@ static int thread_srv_update(std::shared_ptr<DataCache**> cache, std::shared_ptr
 	return 0;
 }
 
-static int thread_ui(std::shared_ptr<DataCache**> cache, std::shared_ptr<struct fonts_t> fonts, GLFWwindow **win, std::shared_ptr<struct wc_flags_t> flags) {
+static int thread_ui(DataCache*** cache, std::shared_ptr<struct fonts_t> fonts, GLFWwindow **win, std::shared_ptr<struct wc_flags_t> flags) {
 
 	y_log_message(Y_LOG_LEVEL_INFO, "Start thread_ui");
 
@@ -210,8 +210,8 @@ int main(int, char **) {
 
 	/* DataCache setup */
 	static DataCache **data_cache = new_cache( &server_cfg, maxprjs, maxboms, maxptypes);
-	static std::shared_ptr<DataCache **> data_cache_ptr = std::make_shared<DataCache**>();
-	*data_cache_ptr = data_cache;
+	// static std::shared_ptr<DataCache **> data_cache_ptr = std::make_shared<DataCache**>();
+	static DataCache ***data_cache_ptr = &data_cache;
 
 	/* Flags setup */
 	ConfigFfi *cfg = cache_get_config(*data_cache_ptr);
@@ -355,7 +355,7 @@ int main(int, char **) {
 	db.join();
 
 	/* Free the data cache */
-	free_cache(*data_cache_ptr);
+	free_cache(data_cache);
 
 	y_close_logs();
 
