@@ -26,8 +26,9 @@ build-linux:       # This job runs in the build stage, which runs first
       changes:
         - src/*.c
         - src/*.cpp
+        - src/ui/*.cpp
         - include/*.h
-        - redis
+        - include/ui/*.h
         - imgui
         - imgui-filedialog
         - implot
@@ -36,14 +37,13 @@ build-linux:       # This job runs in the build stage, which runs first
         - .gitmodules
         - .gitlab-ci.yml
         - Makefile
+        - Dockerfile
   tags:
     - docker
   image: gitlab.slant.tech:5050/products/warecache/software/client-build-environment
   stage: build
   script:
     - echo "Compiling the code..."
-      #    - make clean
-      #    - make clean-lib
     - make wcapi
     - make all
     - echo "Compile complete."
@@ -59,8 +59,9 @@ build-windows:       # This job runs in the build stage, which runs first.
       changes:
         - src/*.c
         - src/*.cpp
+        - src/ui/*.cpp
         - include/*.h
-        - redis
+        - include/ui/*.h
         - imgui
         - imgui-filedialog
         - implot
@@ -69,14 +70,14 @@ build-windows:       # This job runs in the build stage, which runs first.
         - .gitmodules
         - .gitlab-ci.yml
         - Makefile
+        - Dockerfile
+
   tags:
     - docker
   image: gitlab.slant.tech:5050/products/warecache/software/client-build-environment
   stage: build
   script:
     - echo "Compiling the code..."
-      #    - make clean
-      #    - make clean-lib
     - make OS=Windows wcapi
     - make OS=Windows all
     - echo "Compile complete."
@@ -85,30 +86,31 @@ build-windows:       # This job runs in the build stage, which runs first.
     paths:
       - warecache.exe
 
-code_quality:
-  image: docker:26.0
-  rules:
-    - if: $CODE_QUALITY_DISABLED
-      when: never
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    - if: ($CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH) || ($CI_COMMIT_BRANCH == "dev")
-    - if: $CI_COMMIT_TAG
-  variables:
-    DOCKER_HOST: tcp://docker:2375
-    DOCKER_TLS_CERTDIR: ""
-  services:
-  - docker:26.0-dind
-  tags:
-    - docker-priv
-  artifacts:
-    paths: [gl-code-quality-report.json]
+# Save for later, just causes runtime to increase
+# code_quality:
+#   image: docker:26.0
+#   rules:
+#     - if: $CODE_QUALITY_DISABLED
+#       when: never
+#     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+#     - if: ($CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH) || ($CI_COMMIT_BRANCH == "dev")
+#     - if: $CI_COMMIT_TAG
+#   variables:
+#     DOCKER_HOST: tcp://docker:2375
+#     DOCKER_TLS_CERTDIR: ""
+#   services:
+#   - docker:26.0-dind
+#   tags:
+#     - docker-priv
+#   artifacts:
+#     paths: [gl-code-quality-report.json]
 
-code_quality_html:
-  extends: code_quality
-  variables:
-    REPORT_FORMAT: html
-  artifacts:
-    paths: [gl-code-quality-report.html]
+# code_quality_html:
+#   extends: code_quality
+#   variables:
+#     REPORT_FORMAT: html
+#   artifacts:
+#     paths: [gl-code-quality-report.html]
 
 #lint-test-job:   # This job also runs in the test stage.
 #  stage: test    # It can run at the same time as unit-test-job (in parallel).
@@ -175,7 +177,7 @@ code_quality_html:
 #   script:
 #     - reuse lint
 
-#deploy-dev:      # This job runs in the deploy stage.
+# deploy-dev:      # This job runs in the deploy stage.
 #  image: python:latest
 #  stage: deploy  # It only runs when *both* jobs in the test stage complete successfully.
 #  rules:
@@ -189,51 +191,68 @@ code_quality_html:
 #    - aws configure set default.endpoint https://${BUCKET_ENDPOINT}
 #    - aws configure set default.region fr-par
 #  script:
-#    - aws s3api put-object --bucket ${BUCKET_ID} --key dev/${CI_COMMIT_REF_SLUG}/windows-bin --body pop.exe  --endpoint-url https://${BUCKET_ENDPOINT}
-#    - aws s3api put-object --bucket ${BUCKET_ID} --key dev/${CI_COMMIT_REF_SLUG}/linux-bin --body pop --endpoint-url https://${BUCKET_ENDPOINT}
-# 
+#    - aws s3api put-object --bucket ${BUCKET_ID} --key dev/${CI_COMMIT_REF_SLUG}/windows-bin --body warecache.exe --endpoint-url https://${BUCKET_ENDPOINT}
+#    - aws s3api put-object --bucket ${BUCKET_ID} --key dev/${CI_COMMIT_REF_SLUG}/linux-bin --body warecache --endpoint-url https://${BUCKET_ENDPOINT}
+
 #  environment:
 #    name: development
 #    url: https://${BUCKET_ID}.${BUCKET_ENDPOINT}/dev/${CI_COMMIT_REF_SLUG}
 
-#deploy-staging:      # This job runs in the deploy stage.
-#
-#  image: python:latest
-#  stage: deploy  # It only runs when *both* jobs in the test stage complete successfully.
-#  rules:
-#    - if: $CI_COMMIT_BRANCH == "dev"
-#  needs: ["build-linux", "build-windows"]
-#  before_script:
-#    - pip install awscli # Install the SDK
-#    - aws configure set default.endpoint https://${BUCKET_ENDPOINT}
-#    - aws configure set default.region fr-par
-#  script:
-#    - aws s3api put-object --bucket ${BUCKET_ID} --key staging/windows-bin --body pop.exe  --endpoint-url https://${BUCKET_ENDPOINT}
-#    - aws s3api put-object --bucket ${BUCKET_ID} --key staging/linux-bin --body pop --endpoint-url https://${BUCKET_ENDPOINT}
-# 
-#  environment:
-#    name: staging
-#    url: https://${BUCKET_ID}.${BUCKET_ENDPOINT}/staging
-#
-#
-#deploy-release:      # This job runs in the deploy stage.
-#  image: python:latest
-#  stage: deploy  # It only runs when *both* jobs in the test stage complete successfully.
-#  rules:
-#    - if: $CI_COMMIT_TAG
-#  needs: ["build-linux", "build-windows"]
-#  before_script:
-#    - pip install awscli # Install the SDK
-#    - aws configure set default.endpoint https://${BUCKET_ENDPOINT}
-#    - aws configure set default.region fr-par
-#  script:
-#    - aws s3api put-object --bucket ${BUCKET_ID} --key release/${CI_COMMIT_REF_SLUG}/windows-bin --body pop.exe --endpoint-url https://${BUCKET_ENDPOINT}
-#    - aws s3api put-object --bucket ${BUCKET_ID} --key release/${CI_COMMIT_REF_SLUG}/linux-bin --body pop --endpoint-url https://${BUCKET_ENDPOINT}
-#  environment:
-#    name: production
-#    url: https://${BUCKET_ID}.${BUCKET_ENDPOINT}/releases/${CI_COMMIT_TAG}
-#  release:                               # See https://docs.gitlab.com/ee/ci/yaml/#release for available properties
-#    tag_name: '$CI_COMMIT_TAG'
-#    description: '$CI_COMMIT_TAG'
-#
-#
+deploy:staging:      # This job runs in the deploy stage.
+  image: python:latest
+  stage: deploy  # It only runs when *both* jobs in the test stage complete successfully.
+  rules:
+    - if: $CI_COMMIT_BRANCH == "staging"
+  needs: ["build-linux", "build-windows"]
+  before_script:
+    - pip install awscli # Install the SDK
+    - aws configure set default.endpoint https://${BUCKET_ENDPOINT}
+    - aws configure set default.region fr-par
+  script:
+    - aws s3api put-object --bucket ${BUCKET_ID} --key staging/windows-bin --body warecache.exe  --endpoint-url https://${BUCKET_ENDPOINT}
+    - aws s3api put-object --bucket ${BUCKET_ID} --key staging/linux-bin --body warecache --endpoint-url https://${BUCKET_ENDPOINT}
+  environment:
+    name: staging
+    url: https://${BUCKET_ID}.${BUCKET_ENDPOINT}/staging
+
+
+deploy:nightly:      # This job runs in the deploy stage.
+  image: python:latest
+  stage: deploy  # It only runs when *both* jobs in the test stage complete successfully.
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  needs: ["build-linux", "build-windows"]
+  before_script:
+    - pip install awscli # Install the SDK
+    - aws configure set default.endpoint https://${BUCKET_ENDPOINT}
+    - aws configure set default.region fr-par
+  script:
+    - aws s3api put-object --bucket ${BUCKET_ID} --key nightly/windows-bin --body warecache.exe --endpoint-url https://${BUCKET_ENDPOINT}
+    - aws s3api put-object --bucket ${BUCKET_ID} --key nightly/linux-bin --body warecache --endpoint-url https://${BUCKET_ENDPOINT}
+
+  environment:
+    name: nightly
+    url: https://${BUCKET_ID}.${BUCKET_ENDPOINT}/nightly
+
+
+deploy:release:      # This job runs in the deploy stage.
+  image: python:latest
+  stage: deploy  # It only runs when *both* jobs in the test stage complete successfully.
+  rules:
+    - if: $CI_COMMIT_TAG
+  needs: ["build-linux", "build-windows"]
+  before_script:
+    - pip install awscli # Install the SDK
+    - aws configure set default.endpoint https://${BUCKET_ENDPOINT}
+    - aws configure set default.region fr-par
+  script:
+    - aws s3api put-object --bucket ${BUCKET_ID} --key release/${CI_COMMIT_REF_SLUG}/windows-bin --body warecache.exe--endpoint-url https://${BUCKET_ENDPOINT}
+    - aws s3api put-object --bucket ${BUCKET_ID} --key release/${CI_COMMIT_REF_SLUG}/linux-bin --body warecache --endpoint-url https://${BUCKET_ENDPOINT}
+  environment:
+    name: production
+    url: https://${BUCKET_ID}.${BUCKET_ENDPOINT}/releases/${CI_COMMIT_TAG}
+  release:                               # See https://docs.gitlab.com/ee/ci/yaml/#release for available properties
+    tag_name: '$CI_COMMIT_TAG'
+    description: '$CI_COMMIT_TAG'
+
+
