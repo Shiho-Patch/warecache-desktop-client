@@ -3,32 +3,45 @@
 #include <ui/ui_prjs.h>
 #include <ui/ui_boms.h>
 #include <ui/ui_import.h>
+#include <ui/ui_settings.h>
 
-bool show_menu_bar(enum view_type *view, DataCache **cache) {
+bool show_menu_bar(enum view_type *view, DataCache ***cache) {
     static bool show_new_part_window = false;
     static bool show_new_bom_window = false;
     static bool show_new_prj_window = false;
     static bool show_import_part_window = false;
     static bool show_import_bom_window = false;
+    static bool show_server_settings = false;
+
 
 
     bool retval = true;
 
     /* Windows spawned from menu bar */
     if( show_new_part_window ){
-        new_part_window(&show_new_part_window, cache);
+        new_part_window(&show_new_part_window, *cache);
     }
     if (show_new_prj_window) {
-    	new_prj_window(&show_new_prj_window, cache);
+    	new_prj_window(&show_new_prj_window, *cache);
     }
     if (show_import_part_window) {
-   		import_part_window(&show_import_part_window, cache);
+   		import_part_window(&show_import_part_window, *cache);
     }
     if (show_import_bom_window) {
-   		import_bom_window(&show_import_bom_window, cache);
+   		import_bom_window(&show_import_bom_window, *cache);
     }
     if (show_new_bom_window) {
-        new_bom_window(&show_new_bom_window, cache);
+        new_bom_window(&show_new_bom_window, *cache);
+    }
+    if (show_server_settings) {
+        int retval = server_settings_window(&show_server_settings, cache);
+        if( retval < 0) {
+            y_log_message(Y_LOG_LEVEL_ERROR, "Could not connect to server with changed settings");
+        }
+        else if (retval > 0 ) {
+            y_log_message(Y_LOG_LEVEL_INFO, "Updated server connection string");
+
+        }
     }
 
     if (ImGui::BeginMenuBar())
@@ -98,11 +111,11 @@ bool show_menu_bar(enum view_type *view, DataCache **cache) {
                 y_log_message(Y_LOG_LEVEL_DEBUG, "Clicked Network->connect");
             }
             else if (ImGui::MenuItem("Server Settings")) {
-
+                show_server_settings = true;
             }
-            else if (ImGui::MenuItem("Server Status")) {
+            // else if (ImGui::MenuItem("Server Status")) {
 
-            }
+            // }
             ImGui::EndMenu();
         }
 

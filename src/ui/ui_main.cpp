@@ -6,7 +6,7 @@
 #include <ui/ui_inv_view.h>
 #include <utils.h>
 
-bool root_view(DataCache** cache, struct fonts_t fonts, bool db_connected){
+bool root_view(DataCache*** cache, struct fonts_t fonts, bool db_connected){
     static enum view_type current_view = project_view;
     /* Create menu items */
     bool quit = show_menu_bar(& current_view, cache);
@@ -19,13 +19,13 @@ bool root_view(DataCache** cache, struct fonts_t fonts, bool db_connected){
 
     switch (current_view) {
         case part_view:
-            show_part_view(cache, table_flags);
+            show_part_view(*cache, table_flags);
             break;
         case inventory_view:
-            show_inv_view(cache, table_flags);
+            show_inv_view(*cache, table_flags);
             break;
         case project_view:
-            show_prj_view(cache, table_flags);
+            show_prj_view(*cache, table_flags);
             break;
         default:
             break;

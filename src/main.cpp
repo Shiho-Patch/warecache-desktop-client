@@ -77,6 +77,7 @@ struct wc_flags_t {
 	std::atomic<bool> db_connected;
 };
 
+// static std::atomic<DataCache **> cache;
 
 static int thread_srv_update(DataCache*** cache, std::shared_ptr<struct wc_flags_t> flags) {
 
@@ -84,9 +85,18 @@ static int thread_srv_update(DataCache*** cache, std::shared_ptr<struct wc_flags
 	while( run_flag ){
 		ConfigFfi *cfg = cache_get_config(*cache);
 		flags->db_connected = api_check_server(cfg);
+		if (flags->db_connected) {
+			y_log_message(Y_LOG_LEVEL_DEBUG, "Sever still connected");
+		}
+		else {
+			y_log_message(Y_LOG_LEVEL_DEBUG, "Sever not connected");
+		}
 
 		/* Update part quantities */
-		cache_update_local(*cache);
+		if (*cache != nullptr) {
+			y_log_message(Y_LOG_LEVEL_DEBUG, "Updating local cache: %x", *cache);
+			cache_update_local(*cache);
+		}
 
 		std::this_thread::sleep_for(DB_REFRESH_SEC);
 	}
@@ -154,7 +164,7 @@ static int thread_ui(DataCache*** cache, std::shared_ptr<struct fonts_t> fonts, 
 
 		/* Window Routing Logic */
 
-		run_flag = root_view(*cache, *fonts, flags->db_connected);
+		run_flag = root_view(cache, *fonts, flags->db_connected);
 		ImGui::PopFont();
 
 		ImGui::End();
@@ -193,8 +203,10 @@ static int thread_ui(DataCache*** cache, std::shared_ptr<struct fonts_t> fonts, 
 int main(int, char **) {
 
 	/* Initialize logging */
-	y_init_logs("warecache", Y_LOG_MODE_FILE, Y_LOG_LEVEL_DEBUG, "./warecache.log",
-				"warecache Inventory Management");
+	// y_init_logs("warecache", Y_LOG_MODE_FILE, Y_LOG_LEVEL_DEBUG, "./warecache.log",
+	// 			"warecache Inventory Management");
+
+	y_init_logs("warecache", Y_LOG_MODE_CONSOLE, Y_LOG_LEVEL_DEBUG, NULL, "warecache Inventory Management");
 
 	/* Create data cache; these settings provide preallocation for arrays */
 	const uint64_t maxprjs = 256;	// 32768;
@@ -203,7 +215,8 @@ int main(int, char **) {
 
 	static ConfigFfi server_cfg = {
 		.https = false,
-		.base_url = "localhost",
+		// .base_url = "localhost",
+		.base_url = "warecache.com",
 		.port = 8118,
 		.version = "v1"
 	};

@@ -207,6 +207,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     src/ui/ui_inv_sensor.cpp
     src/ui/ui_import.cpp
     src/ui/ui_utils.cpp
+    src/ui/ui_settings.cpp
 )
 
 
