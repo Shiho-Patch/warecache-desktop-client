@@ -63,7 +63,7 @@ int server_settings_window(bool* show, DataCache*** cache) {
             }
 
             memset(server_address, 0, 256);
-            memset(server_port_string, 0, 256);
+            memset(server_port_string, 0, 7);
             server_port = 8118;
             enable_https = true;
             snprintf(server_address, 255, "app.warecache.com");
@@ -75,7 +75,7 @@ int server_settings_window(bool* show, DataCache*** cache) {
         if( ImGui::Button("Cancel")  ) {
 
             memset(server_address, 0, 256);
-            memset(server_port_string, 0, 256);
+            memset(server_port_string, 0, 7);
             server_port = 8118;
             enable_https = true;
             snprintf(server_address, 255, "app.warecache.com");

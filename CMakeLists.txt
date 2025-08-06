@@ -8,7 +8,6 @@ set(CMAKE_CXX_EXTENSIONS ON)
 
 set(CMAKE_FIND_LIBRARY_SUFFIXES ".a")
 set(BUILD_SHARED_LIBS OFF)
-# set(CMAKE_EXE_LINKER_FLAGS "-static")
 
 # set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
@@ -45,55 +44,81 @@ set(BUILD_SHARED_LIBS OFF)
 set(BUILD_BASE64URL OFF)
 
 
-if (WIN32 OR (CROSS_COMPILE AND (${CROSS_COMPILE_TGT} STREQUAL "Windows")))
-	message("Cross compiling for Windows")
-    list(APPEND CMAKE_MODULE_PATH "${CMAKE_BINARY_DIR}/libs/install/windows")
+# if (WIN32)
+# 	message("Cross compiling for Windows")
+#     list(APPEND CMAKE_MODULE_PATH "${CMAKE_BINARY_DIR}/libs/install/windows")
 
-    include(ExternalProject)
+#     include(ExternalProject)
 
-    ExternalProject_Add(orcania
-        GIT_REPOSITORY https://gitlab.slant.tech/open-source/orcania.git
-        SOURCE_DIR ${CMAKE_BINARY_DIR}/libs/orcania
-        GIT_TAG v2.3.3_cmake
-        INSTALL_DIR ${CMAKE_BINARY_DIR}/libs/install/windows
-        CMAKE_ARGS -DCMAKE_TOOLCHAIN_FILE=${CMAKE_SOURCE_DIR}/cmake/windows_toolchain.cmake -DIMPORTED_IMPLIB=${CMAKE_BINARY_DIR}/libs/install/windows -DORCANIA_INSTALL_CMAKEDIR=${CMAKE_BINARY_DIR}/libs/install/windows -DCMAKE_INSTALL_PREFIX=${CMAKE_BINARY_DIR}/libs/install/windows -DCMAKE_C_FLAGS="-Wno-error" -DBUILD_STATIC=ON -DBUILD_SHARED=OFF -DBUILD_BASE64URL=off
-    )
+#     ExternalProject_Add(orcania
+#         SOURCE_DIR ${CMAKE_BINARY_DIR}/libs/orcania
+#         GIT_REPOSITORY https://gitlab.slant.tech/open-source/orcania.git
+#         GIT_TAG 2.3.3_cmake
+#         INSTALL_DIR ${CMAKE_BINARY_DIR}/libs/install/windows
+#         INSTALL_COMMAND make install
+#         CMAKE_ARGS -DCMAKE_TOOLCHAIN_FILE=${CMAKE_SOURCE_DIR}/cmake/windows_toolchain.cmake -DORCANIA_INSTALL_CMAKEDIR=${CMAKE_BINARY_DIR}/libs/install/windows -DCMAKE_INSTALL_PREFIX=${CMAKE_BINARY_DIR}/libs/install/windows -DCMAKE_C_FLAGS="-Wno-error" -DBUILD_STATIC=ON -DBUILD_SHARED=OFF -DBUILD_BASE64URL=off
+#     )
 
-    ExternalProject_Add(yder
-        SOURCE_DIR ${CMAKE_BINARY_DIR}/libs/yder
-        GIT_REPOSITORY https://gitlab.slant.tech/open-source/yder.git
-        GIT_TAG v1.4.20_cmake
-        INSTALL_DIR ${CMAKE_BINARY_DIR}/libs/install/windows
-        CMAKE_ARGS -DCMAKE_TOOLCHAIN_FILE=${CMAKE_SOURCE_DIR}/cmake/windows_toolchain.cmake -DTARGET_NAME=orcania -DORCANIA_INSTALL_CMAKEDIR=${CMAKE_BINARY_DIR}/libs/install/windows -DIMPORTED_IMPLIB=${CMAKE_BINARY_DIR}/libs/install/windows -DCMAKE_INSTALL_PREFIX=${CMAKE_BINARY_DIR}/libs/install/windows -DCMAKE_C_FLAGS="-Wno-error" -DBUILD_STATIC=ON -DBUILD_SHARED=OFF-DBUILD_BASE64URL=off
-        DEPENDS orcania
-        BUILD_COMMAND ${MAKE_EXE} install
-    )
-    set( ORCANIA_INC orcania ${CMAKE_BINARY_DIR}/libs/install/windows/include)
-    set( YDER_INC yder ${CMAKE_BINARY_DIR}/libs/install/windows/include)
+#     set_target_properties(orcania PROPERTIES IMPORTED_LOCATION "${CMAKE_BINARY_DIR}/libs/install/windows/lib")
+#     # set_target_properties(orcania PROPERTIES IMPORTED_IMPLIB "${CMAKE_BINARY_DIR}/libs/install/windows/lib/liborcania.a")
 
-    # find_package(orcania REQUIRED)
-    # find_package(yder REQUIRED)
-endif(WIN32 OR (CROSS_COMPILE AND (${CROSS_COMPILE_TGT} STREQUAL "Windows")))
+#     ExternalProject_Add(yder
+#         SOURCE_DIR ${CMAKE_BINARY_DIR}/libs/yder
+#         GIT_REPOSITORY https://gitlab.slant.tech/open-source/yder.git
+#         GIT_TAG 1.4.20_cmake
+#         INSTALL_DIR ${CMAKE_BINARY_DIR}/libs/install/windows
+#         INSTALL_COMMAND make install
+#         CMAKE_ARGS -DCMAKE_TOOLCHAIN_FILE=${CMAKE_SOURCE_DIR}/cmake/windows_toolchain.cmake -DTARGET_NAME=orcania -DORCANIA_INSTALL_CMAKEDIR=${CMAKE_BINARY_DIR}/libs/install/windows-DIMPORTED_IMPLIB=${CMAKE_BINARY_DIR}/libs/install/windows/lib/liborcania.a  -DCMAKE_INSTALL_PREFIX=${CMAKE_BINARY_DIR}/libs/install/windows -DCMAKE_C_FLAGS="-Wno-error" -DBUILD_STATIC=ON -DBUILD_SHARED=OFF-DBUILD_BASE64URL=off
+#         DEPENDS orcania
+#         BUILD_COMMAND ${MAKE_EXE} install
+#     )
+
+#     set_target_properties(yder PROPERTIES IMPORTED_LOCATION "${CMAKE_BINARY_DIR}/libs/install/windows/lib")
+
+#     # set_target_properties(yder PROPERTIES IMPORTED_IMPLIB "${CMAKE_BINARY_DIR}/libs/install/windows/lib/yder.a")
 
 
-if( CROSS_COMPILE )
-	message("Cross compiling enabled")
-	if( ${CROSS_COMPILE_TGT} STREQUAL "Windows" )
-		message("Cross compiling for Windows")
-		include(cmake/gcc-windows.cmake)
-	endif( ${CROSS_COMPILE_TGT} STREQUAL "Windows" )
-else()
-	if (WIN32)
-	    include(cmake/gcc-windows.cmake)
-	endif(WIN32)
-	if(UNIX)
-	    include(cmake/gcc-linux.cmake)
-	endif(UNIX)
-endif( CROSS_COMPILE )
+#     set( ORCANIA_INC orcania ${CMAKE_BINARY_DIR}/libs/install/windows/include)
+#     set( YDER_INC yder ${CMAKE_BINARY_DIR}/libs/install/windows/include)
+
+#     # find_package(orcania REQUIRED)
+#     # find_package(yder REQUIRED)
+# endif(WIN32)
+
+
+# if( CROSS_COMPILE )
+# 	message("Cross compiling enabled")
+# 	if( ${CROSS_COMPILE_TGT} STREQUAL "Windows" )
+# 		message("Cross compiling for Windows cmake include")
+# 		set(CMAKE_TOOLCHAIN_FILE cmake/gcc-windows.cmake)
+# 	endif( ${CROSS_COMPILE_TGT} STREQUAL "Windows" )
+# # else()
+# # 	if (WIN32)
+# # 	    include(${CMAKE_SOURCE_DIR}/cmake/gcc-windows.cmake)
+# # 	endif(WIN32)
+# # 	if(UNIX)
+# # 	    include(${CMAKE_SOURCE_DIR}/cmake/gcc-linux.cmake)
+# # 	endif(UNIX)
+# endif( CROSS_COMPILE )
 
 # Add rust library
 add_subdirectory(wc-api)
 
+if(WIN32)
+
+set( SAVE_C_FLAGS ${CMAKE_C_FLAGS})
+set( SAVE_CXX_FLAGS ${CMAKE_CXX_FLAGS})
+
+set(CMAKE_C_FLAGS "-fstack-protector -fstack-clash-protection -D_FORTIFY_SOURCES=2 -D_GNU_SOURCE")
+set(CMAKE_CXX_FLAGS "-std=gnu++17 -D_GLIBCXX_USE_CXX11_ABI=0 -DIMGUI_USE_WCHAR32 -fstack-protector -fstack-clash-protection -D_FORTIFY_SOURCES=2 -D_GNU_SOURCE -fsanitize=undefined")
+
+add_subdirectory(libs/orcania)
+add_subdirectory(libs/yder)
+
+set(CMAKE_C_FLAGS ${SAVE_C_FLAGS})
+set(CMAKE_CXX_FLAGS ${SAVE_CXX_FLAGS})
+
+endif(WIN32)
 
 # Add additional packages
 find_package(glfw3 REQUIRED)
@@ -110,7 +135,7 @@ add_subdirectory(cmake/imgui-filedialog)
 # find_package(orcania REQUIRED)
 # find_package(yder REQUIRED)
 
-
+if(UNIX)
 target_link_libraries(
     glfw
     INTERFACE
@@ -125,7 +150,23 @@ target_link_libraries(
         crypto
 
 )
+endif(UNIX)
 
+if(WIN32)
+target_link_libraries(
+    glfw
+    INTERFACE
+        pthread
+        imgui
+        implot
+        imgui-filedialog
+        yder
+        orcania
+        ssl
+        crypto
+
+)
+endif(WIN32)
 
 
 
@@ -138,6 +179,11 @@ add_dependencies(${CMAKE_PROJECT_NAME} wcapi)
 add_dependencies(${CMAKE_PROJECT_NAME} imgui)
 add_dependencies(${CMAKE_PROJECT_NAME} implot)
 add_dependencies(${CMAKE_PROJECT_NAME} imgui-filedialog)
+if(WIN32)
+add_dependencies(${CMAKE_PROJECT_NAME} orcania)
+add_dependencies(${CMAKE_PROJECT_NAME} yder)
+
+endif(WIN32)
 
 # Setup include files
 # get_target_property( WCAPI_INC wcapi INTERFACE_INCLUDE_DIRECTORIES)
@@ -145,7 +191,8 @@ get_target_property( IMGUI_INC imgui INTERFACE_INCLUDE_DIRECTORIES)
 get_target_property( IMPLOT_INC implot INTERFACE_INCLUDE_DIRECTORIES)
 get_target_property( FILEDIALOG_INC imgui-filedialog INTERFACE_INCLUDE_DIRECTORIES)
 if(WIN32)
-include_directories(${CMAKE_PROJECT_NAME}
+target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
+    ${CMAKE_CURRENT_BINARY_DIR}/libs/install/windows/
     ${PROJECT_SOURCE_DIR}/include
     ${CMAKE_CURRENT_BINARY_DIR}
     ${IMGUI_INC}
@@ -154,18 +201,45 @@ include_directories(${CMAKE_PROJECT_NAME}
     ${ORCANIA_INC}
     ${YDER_INC}
 )
-target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
-    ${CMAKE_CURRENT_BINARY_DIR}/libs/install/windows/libs
+
+set_target_properties(orcania PROPERTIES BUILD_SHARED_LIBS OFF)
+set_target_properties(yder PROPERTIES BUILD_SHARED_LIBS OFF)
+
+
+target_link_directories(${CMAKE_PROJECT_NAME} PUBLIC
+    ${CMAKE_CURRENT_BINARY_DIR}
+    ${CMAKE_CURRENT_BINARY_DIR}/libs/orcania
+    ${CMAKE_CURRENT_BINARY_DIR}/libs/yder
+    /usr/${TOOLCHAIN_PREFIX}/lib
 )
+set(CMAKE_EXE_LINKER_FLAGS "-static")
 
 target_link_libraries(${CMAKE_PROJECT_NAME}
+    ${CMAKE_CURRENT_BINARY_DIR}/wc-api/libwc_api.a
+    msvcrt
+    kernel32
+    advapi32
+    ntdll
+    runtimeobject
+    secur32
+    userenv
+    dbghelp
+    opengl32
+    ncrypt
+    crypt32
+    crypto
+    ssl
+    imm32
+    gdi32
     glfw
     imgui
     implot
     imgui-filedialog
-    ${CMAKE_CURRENT_BINARY_DIR}/wc-api/libwc_api.a
-    liborcania.a
-    libyder.a
+    yder_static
+    orcania_static
+    # ${CMAKE_CURRENT_BINARY_DIR}/libs/orcania/liborcania.dll.a
+    # ${CMAKE_CURRENT_BINARY_DIR}/libs/yder/libyder.dll.a
+    ws2_32
 )
 endif(WIN32)
 
@@ -177,7 +251,6 @@ include_directories(${CMAKE_PROJECT_NAME}
     ${IMGUI_INC}
     ${IMPLOT_INC}
     ${FILEDIALOG_INC}
-
 )
 
 
@@ -209,6 +282,8 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     src/ui/ui_utils.cpp
     src/ui/ui_settings.cpp
 )
+
+
 
 
 # target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
