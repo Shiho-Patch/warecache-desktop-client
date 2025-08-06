@@ -65,7 +65,7 @@ static void glfw_error_callback(int error, const char *description)
 static bool show_all_projects = false;
 
 using namespace std::literals::chrono_literals;
-#define DB_REFRESH_SEC (5s)
+#define DB_REFRESH_SEC (2s)
 
 #define DEFAULT_ROOT_W 1280
 #define DEFAULT_ROOT_H 720
@@ -74,28 +74,43 @@ using namespace std::literals::chrono_literals;
 static std::atomic<bool> run_flag = true;
 
 struct wc_flags_t {
-	std::atomic<bool> db_connected;
+	bool db_connected;
 };
 
 // static std::atomic<DataCache **> cache;
 
-static int thread_srv_update(DataCache*** cache, std::shared_ptr<struct wc_flags_t> flags) {
+static int thread_srv_update(std::shared_ptr<DataCache***> cache, std::shared_ptr<struct wc_flags_t> flags) {
 
 	/* Check if database is connected */
 	while( run_flag ){
-		ConfigFfi *cfg = cache_get_config(*cache);
-		flags->db_connected = api_check_server(cfg);
-		if (flags->db_connected) {
-			y_log_message(Y_LOG_LEVEL_DEBUG, "Sever still connected");
-		}
-		else {
-			y_log_message(Y_LOG_LEVEL_DEBUG, "Sever not connected");
-		}
-
 		/* Update part quantities */
-		if (*cache != nullptr) {
-			y_log_message(Y_LOG_LEVEL_DEBUG, "Updating local cache: %x", *cache);
-			cache_update_local(*cache);
+		
+		if (**cache != nullptr) {
+			bool is_init = cache_get_status(**cache);
+			if( !is_init ) {
+				if( !init_cache(**cache) ) {
+					y_log_message(Y_LOG_LEVEL_WARNING, "Failed to reconnect to server");
+				}
+				else {
+					y_log_message(Y_LOG_LEVEL_INFO, "Reconnected to server");
+				}
+			}
+			else {
+				y_log_message(Y_LOG_LEVEL_INFO, "Connected to server");
+				ConfigFfi *cfg = cache_get_config(**cache);
+				if( cfg != nullptr ){
+					flags->db_connected = api_check_server(cfg);
+					if (flags->db_connected) {
+						y_log_message(Y_LOG_LEVEL_DEBUG, "Sever still connected");
+					}
+					else {
+						y_log_message(Y_LOG_LEVEL_DEBUG, "Sever not connected");
+					}
+					y_log_message(Y_LOG_LEVEL_DEBUG, "Updating local cache: %x", **cache);
+					cache_update_local(**cache);
+				}
+			}
+
 		}
 
 		std::this_thread::sleep_for(DB_REFRESH_SEC);
@@ -103,7 +118,7 @@ static int thread_srv_update(DataCache*** cache, std::shared_ptr<struct wc_flags
 	return 0;
 }
 
-static int thread_ui(DataCache*** cache, std::shared_ptr<struct fonts_t> fonts, GLFWwindow **win, std::shared_ptr<struct wc_flags_t> flags) {
+static int thread_ui(std::shared_ptr<DataCache***> cache, std::shared_ptr<struct fonts_t> fonts, GLFWwindow **win, std::shared_ptr<struct wc_flags_t> flags) {
 
 	y_log_message(Y_LOG_LEVEL_INFO, "Start thread_ui");
 
@@ -144,7 +159,7 @@ static int thread_ui(DataCache*** cache, std::shared_ptr<struct fonts_t> fonts, 
 
 		/* Setup root window. Keep size dynamic to maximum area */
 		ImGui::SetNextWindowPos(
-			ImVec2(main_viewport->WorkPos.x, main_viewport->WorkPos.y));
+		ImVec2(main_viewport->WorkPos.x, main_viewport->WorkPos.y));
 		ImGui::SetNextWindowSize(ImVec2(display_w, display_h));
 		ImGui::Begin("Root", &bool_root_window, root_window_flags);
 
@@ -164,7 +179,7 @@ static int thread_ui(DataCache*** cache, std::shared_ptr<struct fonts_t> fonts, 
 
 		/* Window Routing Logic */
 
-		run_flag = root_view(cache, *fonts, flags->db_connected);
+		run_flag = root_view(*cache, *fonts, flags->db_connected);
 		ImGui::PopFont();
 
 		ImGui::End();
@@ -214,20 +229,20 @@ int main(int, char **) {
 	const uint64_t maxptypes = 256; // 32768;
 
 	static ConfigFfi server_cfg = {
-		.https = false,
-		// .base_url = "localhost",
-		.base_url = "warecache.com",
-		.port = 8118,
+		.https = true,
+		.base_url = "app.warecache.com",
+		.port = 443,
 		.version = "v1"
 	};
 
 	/* DataCache setup */
 	static DataCache **data_cache = new_cache( &server_cfg, maxprjs, maxboms, maxptypes);
-	// static std::shared_ptr<DataCache **> data_cache_ptr = std::make_shared<DataCache**>();
-	static DataCache ***data_cache_ptr = &data_cache;
+	static std::shared_ptr<DataCache ***> data_cache_ptr = std::make_shared<DataCache***>();
+	// static DataCache ***data_cache_ptr = &data_cache;
+	*data_cache_ptr = &data_cache;
 
 	/* Flags setup */
-	ConfigFfi *cfg = cache_get_config(*data_cache_ptr);
+	ConfigFfi *cfg = cache_get_config(data_cache);
 
 	static wc_flags_t wc_flags_t {
 		.db_connected = api_check_server(cfg)
@@ -235,7 +250,7 @@ int main(int, char **) {
 	static std::shared_ptr<struct wc_flags_t> wc_flags_ptr = std::make_shared<struct wc_flags_t>();
 
 	/* Initialize data cache */
-	if( !init_cache(*data_cache_ptr) ){
+	if( !init_cache(**data_cache_ptr) ){
 		y_log_message(Y_LOG_LEVEL_WARNING, "Was not able to initialize the datacache. Check your internet connection, or server settings");
 	}
 

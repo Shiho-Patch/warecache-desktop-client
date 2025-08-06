@@ -14,8 +14,8 @@ int server_settings_window(bool* show, DataCache*** cache) {
     const uint64_t maxboms = 256;   // 32768;
     const uint64_t maxptypes = 256; // 32768;
 
-    static char server_address[256] = "warecache.com";
-    static char server_port_string[7] = "8118\0";
+    static char server_address[256] = "app.warecache.com";
+    static char server_port_string[7] = "443\0";
     static unsigned int server_port = 8118;
     static bool enable_https = true;
 
@@ -53,18 +53,8 @@ int server_settings_window(bool* show, DataCache*** cache) {
             if( api_check_server_static(&server_cfg) ){
                 y_log_message(Y_LOG_LEVEL_DEBUG, "Able to connect to new server: %s:%d", server_address, server_port);
 
-                /* Free old cache */
-                DataCache** tmp_cache = new_cache(&server_cfg, maxprjs, maxboms, maxptypes);
-                if( init_cache(tmp_cache) ){
-                    free_cache(*cache);
-                    *cache = tmp_cache;
-                    retval = 1;
-                }
-                else {
-                    /* Bad return */
-                    y_log_message(Y_LOG_LEVEL_ERROR, "Was not able to create new cache");
-                    retval = -2;
-                }
+                cache_update_cfg(*cache, &server_cfg);
+                cache_mark_clear(*cache);
 
             }
             else {
@@ -76,8 +66,8 @@ int server_settings_window(bool* show, DataCache*** cache) {
             memset(server_port_string, 0, 256);
             server_port = 8118;
             enable_https = true;
-            snprintf(server_address, 255, "warecache.com");
-            snprintf(server_port_string, 6, "8118");
+            snprintf(server_address, 255, "app.warecache.com");
+            snprintf(server_port_string, 6, "443");
 
             *show = false;
         }
@@ -88,8 +78,8 @@ int server_settings_window(bool* show, DataCache*** cache) {
             memset(server_port_string, 0, 256);
             server_port = 8118;
             enable_https = true;
-            snprintf(server_address, 255, "warecache.com");
-            snprintf(server_port_string, 6, "8118");
+            snprintf(server_address, 255, "app.warecache.com");
+            snprintf(server_port_string, 6, "443");
             *show = false;
         }
 
