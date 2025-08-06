@@ -38,19 +38,26 @@ build-linux:       # This job runs in the build stage, which runs first
         - .gitlab-ci.yml
         - Makefile
         - Dockerfile
+        - CMakeLists.txt
+        - cmake/*.cmake
+        - cmake/**/CMakeLists.txt
+
   tags:
     - docker
   image: gitlab.slant.tech:5050/products/warecache/software/client-build-environment
   stage: build
   script:
     - echo "Compiling the code..."
-    - make wcapi
-    - make all
+    - mkdir build
+    - cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=../cmake/gcc-linux.cmake .
+    - cd build && make
+    # - make wcapi
+    # - make all
     - echo "Compile complete."
   artifacts:
     name: "linux-amd64-bin"
     paths:
-      - ./warecache
+      - ./build/warecache
 
 build-windows:       # This job runs in the build stage, which runs first.
   rules:
@@ -71,6 +78,10 @@ build-windows:       # This job runs in the build stage, which runs first.
         - .gitlab-ci.yml
         - Makefile
         - Dockerfile
+        - CMakeLists.txt
+        - cmake/*.cmake
+        - cmake/**/CMakeLists.txt
+
 
   tags:
     - docker
@@ -78,13 +89,13 @@ build-windows:       # This job runs in the build stage, which runs first.
   stage: build
   script:
     - echo "Compiling the code..."
-    - make OS=Windows wcapi
-    - make OS=Windows all
+    - x86_64-w64-mingw32-cmake -B build -DCMAKE_BUILD_TYPE=Release -DCROSS_COMPILE=ON -DCROSS_COMPILE_TGT="Windows" -DCMAKE_TOOLCHAIN_FILE=../cmake/gcc-windows.cmake .
+    - cd build && make
     - echo "Compile complete."
   artifacts:
     name: "windows-bin"
     paths:
-      - warecache.exe
+      - ./build/warecache.exe
 
 # Save for later, just causes runtime to increase
 # code_quality:
