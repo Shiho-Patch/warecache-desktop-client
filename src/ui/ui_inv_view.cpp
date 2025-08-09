@@ -16,7 +16,7 @@ static void show_sensor_select_window(DataCache **cache);
 static void sensor_info_window(DataCache **cache);
 static void display_container(DataCache **cache, uint64_t ipn, bool *clicked);
 static void display_sensor(DataCache **cache, Sensor **sensor);
-static void sensor_context_window(DataCache **cache, Sensor **sensor);
+static void sensor_context_window(DataCache **cache, Sensor **sensor, uint16_t x, uint16_t y, bool* show);
 static void sensor_register_window(bool* show, DataCache **cache, Sensor **sensor);
 
 
@@ -232,7 +232,8 @@ static void display_container(DataCache **cache, uint64_t ipn, bool *clicked) {
 
 static void sensor_info_window(DataCache **cache){
     Container **container = cache_get_selected_container(cache);
-
+    static char last_container_sn[256] = {'\0'};
+    static bool **show_context_menu = nullptr;
     if( nullptr != container ) {
 
         /* Get dimensions of selected container */
@@ -243,6 +244,33 @@ static void sensor_info_window(DataCache **cache){
         size_t sn_len = container_get_serial(container, &sn);
         ImGui::Text(sn);
         ImGui::Separator();
+
+        if( strncmp(sn, last_container_sn, 256) ){
+            memset(last_container_sn, '\0', 256);
+            strncpy(last_container_sn, sn, 256);
+            printf("Resetting show_context_menu\n");
+            if(show_context_menu != nullptr) {
+                /* Free everything else */
+                for( uint16_t i = 0; i < ydim; i++) {
+                    if( show_context_menu[i] != nullptr) {
+                        free(show_context_menu[i]);
+                    }
+                }
+                free(show_context_menu);
+            }
+
+            show_context_menu = (bool **)calloc(ydim, sizeof(bool *));
+
+            if( show_context_menu != nullptr){
+                for( uint16_t i = 0; i < ydim; i++) {
+                    show_context_menu[i] = (bool *)calloc(xdim, sizeof(bool));
+                    for( uint16_t j = 0; j < xdim; j++){
+                        show_context_menu[i][j] = false;
+                    }
+                }
+            }
+        }
+
 
         char sensor_location_name[64];
         /* Table representation of bins*/
@@ -268,7 +296,7 @@ static void sensor_info_window(DataCache **cache){
 				    drawSensorWidget(sensor_location_name, cache, sensor, ImVec2(250, 150));
 				    // ImGui::EndChild();
 
-				    sensor_context_window(cache, sensor);
+				    sensor_context_window(cache, sensor, x, y, &(show_context_menu[y][x]) );
 
 				    free_sensor(sensor);
 				}
@@ -295,7 +323,12 @@ static void display_sensor(DataCache** cache, Sensor **sensor){
             char **ptype = part_get_ptype(part);
             char **mpn = part_get_mpn(part);
             char **mfg = part_get_mfg(part);
-            ImGui::Text("Last updated: %s", asctime(localtime(&last_updated)));
+            if( last_updated == 0) {
+                ImGui::Text("Last updated: Never");
+            }
+            else {
+                ImGui::Text("Last updated: %s", asctime(localtime(&last_updated)));
+            }
 
             ImGui::Text(*ptype);
             ImGui::Text(*mpn);
@@ -323,7 +356,7 @@ static void display_sensor(DataCache** cache, Sensor **sensor){
     }
 }
 
-static void sensor_context_window(DataCache **cache, Sensor **sensor){
+static void sensor_context_window(DataCache **cache, Sensor **sensor, uint16_t x, uint16_t y, bool* show){
     // ImGuiPopupFlags flags = ImGuiPopupFlags_NoOpenOverExistingPopup
     //                       | ImGuiPopupFlags_MouseButtonRight
     //                       | ImGuiPopupFlags_NoReopen;
@@ -335,14 +368,17 @@ static void sensor_context_window(DataCache **cache, Sensor **sensor){
         static char sn[33];
         snprintf(sn, 33, "%s\0", *sn_ptr);
 
-        char context_id[48] = {0};
+        char context_id[64] = {0};
 
-        snprintf(context_id, 63, "context_window_%s", sn);
+        snprintf(context_id, 63, "context_window_%d_%d", x, y);
 
         if (ImGui::BeginPopupContextItem(context_id) ){
+            printf("popup Context id: %s\n", context_id);
+
             if( ImGui::Button("Assign Part") ) {
                 // printf("Assigning part to sensor: %s\n", sn);
-                sensor_register_show = true;
+                // sensor_register_show = true;
+                *show = true;
                 ImGui::CloseCurrentPopup();
             }
             if( ImGui::Button("Unassign Part") ) {
@@ -368,10 +404,10 @@ static void sensor_context_window(DataCache **cache, Sensor **sensor){
 
             ImGui::EndPopup();
         }
-
-        if( sensor_register_show ) {
-            sensor_register_window(&sensor_register_show, cache, sensor);
+        if( *show ) {
+            sensor_register_window(show, cache, sensor);
         }
+
     }
 }
 

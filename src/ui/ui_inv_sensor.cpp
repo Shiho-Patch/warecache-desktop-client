@@ -6,7 +6,7 @@
 
 static std::string formatTimeDuration(time_t duration) {
     if( duration == 0) {
-    	return std::string("Never");
+    	return std::string("Just Now");
     }
     else if (duration < 60) {
         return std::to_string(duration) + " sec";
@@ -19,6 +19,9 @@ static std::string formatTimeDuration(time_t duration) {
         int minutes = (duration % 3600) / 60;
         int seconds = duration % 60;
         return std::to_string(hours) + " hr, " + std::to_string(minutes) + " min";
+    }
+    else if( duration > 1754780207) {
+        return std::string("Never");
     }
     else {
 	    int days = duration / 86400;
@@ -97,6 +100,7 @@ void drawSensorWidget(const char* name, DataCache** cache, Sensor** sensor, ImVe
     /* Calculate time since last heard from sensor */
     time_t now = time(NULL);
     time_t timeSinceLastMessage = now - last_updated;
+
 
     /* Determine sensor status */
     SensorStatus status = NotAvailable;
