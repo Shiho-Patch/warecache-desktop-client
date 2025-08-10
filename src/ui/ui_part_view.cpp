@@ -2,13 +2,24 @@
 #include <cstdio>
 #include <cstdlib>
 #include <imgui.h>
+#include <implot.h>
 #include <string>
 #include <ui/ui_part_view.h>
 #include <ui/ui_utils.h>
 #include <wc-api/wc-api-cpp.h>
 #include <yder.h>
+#include <vector>
 
 #define PARTINFO_SPACING	300
+
+static const char *part_status_str[(uint64_t)PartStatus::MaxStatus] = {
+	"Unknown",
+	"Production",
+	"NRND",
+	"Last Time Buy",
+	"Obsolete"
+};
+
 
 static void part_data_window(DataCache **cache, char* ptype);
 static void show_part_select_window(DataCache **cache );
@@ -118,7 +129,7 @@ static void show_part_select_window(DataCache** cache ){
 					display_parts(cache, ptypes[i], &(node_clicked));
 					bool part_type_selected = cache_is_selected_part_type(cache, ptypes[i]);
 					if ( part_type_selected ){ //&& (selected != nullptr) && (*selected != nullptr) && strcmp(*selected, ptypes[i])) {
-						y_log_message(Y_LOG_LEVEL_DEBUG, "Part type %s is open", ptypes[i]);
+						// y_log_message(Y_LOG_LEVEL_DEBUG, "Part type %s is open", ptypes[i]);
 						cache_select_part_type(cache, ptypes[i]);
 					}
 				}
@@ -299,17 +310,41 @@ static void part_analytic_tab(DataCache **cache, char *ptype){
 
 	static std::string last_type = "";
 	static size_t nparts = 0;
+	static int parts_count_lifecycle[(uint64_t)PartStatus::MaxStatus] = {0};
+	std::vector<Part**> lowstock_parts;
+	static Part ***parts = nullptr;
 	/* Check if cache is valid */
 	if( nullptr != cache ){
+
+		/* Getting parts each time isn't great, but could be helpful for updates */
+		nparts = cache_ptype_get_all_parts(cache, ptype, &parts);
+
 		/* Check if already retrieved data from this project */
 		if( last_type != ptype ){
 			/* Grab new data */
-
-			nparts = cache_part_type_parts_len( cache, ptype );
+			
+			/* Calculate number of parts for each lifecycle status */
+			for( uint64_t i = 0; i < (uint64_t)PartStatus::MaxStatus; i++) {
+				int64_t tmp = get_ptype_parts_lifecycle(cache, ptype, nullptr, (PartStatus)i);
+				// printf("Part lifecycle[%u] = %ld\n", i, tmp);
+				parts_count_lifecycle[i] = (int)tmp;
+			}
 
 			/* Save last ipn */
 			last_type = ptype;
 		}
+
+		/* Calculate the number of parts that are below a threshold. Should be dynamically calculated
+	     * in the future, but this is fine for now.
+		 */
+		const uint64_t low_part_threshold = 10;
+		for( size_t i = 0; i < nparts; i++){
+			Part ** p = parts[i];
+			if (part_get_q(p) < low_part_threshold) {
+				lowstock_parts.push_back(p);
+			}
+		}
+
 
 		/* Show information about project with selections for versions etc */
 		ImGui::Text("Part Analytics Tab");
@@ -319,6 +354,83 @@ static void part_analytic_tab(DataCache **cache, char *ptype){
 		ImGui::Text("Number of unique parts: %d", nparts);
 
 		ImGui::Spacing();
+
+
+
+		/* Part lifecycle Display */
+		static ImPlotFlags plot_flags = ImPlotFlags_NoMouseText |
+							ImPlotFlags_NoInputs |
+							ImPlotFlags_NoBoxSelect;
+										
+		if( ImPlot::BeginPlot("##part_status_pichart", ImVec2(300,150),  plot_flags)) {
+			static ImPlotPieChartFlags pie_flags = ImPlotPieChartFlags_IgnoreHidden |
+												ImPlotPieChartFlags_Normalize;
+
+			ImPlot::SetupAxes( nullptr, nullptr, ImPlotAxisFlags_AutoFit|ImPlotAxisFlags_NoDecorations, ImPlotAxisFlags_AutoFit|ImPlotAxisFlags_NoDecorations);
+			ImPlot::SetupLegend(ImPlotLocation_West, ImPlotLegendFlags_Outside);
+			ImPlot::SetupAxesLimits(0, 1, 0, 1);
+			ImPlot::PlotPieChart(part_status_str, parts_count_lifecycle, (int)PartStatus::MaxStatus, 0.5, 0.5, 0.4, "%.0f", 90, pie_flags);
+			ImPlot::EndPlot();
+		}
+
+		ImGui::Separator();
+
+		static int64_t nmissing_parts = 0;
+
+
+		if( !lowstock_parts.empty()) {
+			static const ImGuiTableFlags table_flags =  ImGuiTableFlags_SizingStretchProp | \
+														ImGuiTableFlags_Resizable | \
+														ImGuiTableFlags_NoSavedSettings | \
+														ImGuiTableFlags_BordersOuter | \
+														ImGuiTableFlags_Sortable | \
+														ImGuiTableFlags_SortMulti | \
+														ImGuiTableFlags_ScrollY | \
+														ImGuiTableFlags_BordersV | \
+														ImGuiTableFlags_Reorderable | \
+														ImGuiTableFlags_ContextMenuInBody;
+			ImGui::Text("The following parts are in low quantity");
+			if( ImGui::BeginTable("LowStockParts", 4, table_flags) ){
+				ImGui::TableSetupColumn("Manufacturer", ImGuiTableColumnFlags_PreferSortAscending);
+				ImGui::TableSetupColumn("MPN", ImGuiTableColumnFlags_PreferSortAscending);
+				ImGui::TableSetupColumn("Lifecycle", ImGuiTableColumnFlags_PreferSortAscending);
+				ImGui::TableSetupColumn("Quantitiy", ImGuiTableColumnFlags_PreferSortAscending);
+				ImGui::TableHeadersRow();
+
+				std::vector<Part **>::iterator lowstock_itr;
+				for (lowstock_itr = lowstock_parts.begin(); lowstock_itr != lowstock_parts.end(); lowstock_itr++) {
+					Part** part = *lowstock_itr;
+					uint64_t q  = part_get_q(part);
+					PartStatus lifecycle = part_get_status(part);
+
+					char** mfg_ptr   = part_get_mfg(part);
+					char** mpn_ptr   = part_get_mpn(part);
+
+					char* mfg   = *mfg_ptr;
+					char* mpn   = *mpn_ptr;
+
+					ImGui::TableNextRow();
+
+					ImGui::TableNextColumn();
+
+					ImGui::Text("%s", mfg);
+
+					ImGui::TableNextColumn();
+					ImGui::Text("%s", mpn);
+
+					ImGui::TableNextColumn();
+					ImGui::Text("%u", q);
+
+					free_string(mfg_ptr);
+					free_string(mpn_ptr);
+					// free_part(part);
+				}
+				lowstock_parts.clear();
+				ImGui::EndTable();
+			}
+		}
+		free_part_vec(parts, nparts);
+		
 	}
 	else {
 		ImGui::Text("Part Type cache is invalid");

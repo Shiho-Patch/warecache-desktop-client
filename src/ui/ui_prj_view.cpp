@@ -387,7 +387,6 @@ static void prj_info_tab(DataCache **cache){
 					free_string(ptype_ptr);
 					free_string(mfg_ptr);
 					free_string(mpn_ptr);
-					// free_string(mpn);
 				}
 				ImGui::EndTable();
 			}
