@@ -4,7 +4,7 @@
 #include <wc-api/wc-api-cpp.h>
 
 
-static std::string formatTimeDuration(time_t duration) {
+std::string formatTimeDuration(time_t duration) {
     if( duration == 0) {
     	return std::string("Just Now");
     }

@@ -163,10 +163,12 @@ static void show_sensor_select_window(DataCache **cache) {
 
     /* Table for displaying all containers, selecting between them */
     ImGui::Text("Sensors");
-    if( ImGui::BeginTable("sensors", 2, flags)) {
+    if( ImGui::BeginTable("sensors", 3, flags)) {
         /* First column will be the serial number */
         ImGui::TableSetupColumn("Serial Number", ImGuiTableColumnFlags_NoHide);
-        ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, TEXT_BASE_WIDTH * 12.0f);
+        ImGui::TableSetupColumn("Part Assigned", ImGuiTableColumnFlags_NoHide);
+        ImGui::TableSetupColumn("Last Seen", ImGuiTableColumnFlags_NoHide);
+        // ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, TEXT_BASE_WIDTH * 12.0f);
         ImGui::TableHeadersRow();
 
         /* Header break */
@@ -180,7 +182,6 @@ static void show_sensor_select_window(DataCache **cache) {
         if( nsensors > 0 && sensors != nullptr) {
             bool node_clicked = false;
 
-
             /* Containers exist in the system, display them */
             for( size_t i = 0; i < nsensors; i++) {
 
@@ -189,6 +190,21 @@ static void show_sensor_select_window(DataCache **cache) {
 	            char** serial_number = sensor_get_serial(&sensors[i]);
 
 	            ImGui::Text(*serial_number);
+
+                ImGui::TableNextColumn();
+
+                if( sensor_check_registered(&sensors[i]) ){
+                    ImGui::Text("Yes");
+                }
+                else {
+                    ImGui::Text("No");
+                }
+
+                ImGui::TableNextColumn();
+                
+                time_t time_delta = time(NULL) - sensor_get_last_updated(&sensors[i]);
+                std::string time_delta_string = formatTimeDuration(time_delta);
+                ImGui::Text(time_delta_string.c_str());
             }
             free(sensors);
         }
