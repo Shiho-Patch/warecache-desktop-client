@@ -468,7 +468,7 @@ static void part_info_tab(DataCache **cache, char *ptype){
 
 		if( nullptr != cache && nullptr != ptype ){
 
-			y_log_message(Y_LOG_LEVEL_DEBUG, "Part info tab ptype: %s", ptype);
+			// y_log_message(Y_LOG_LEVEL_DEBUG, "Part info tab ptype: %s", ptype);
 			size_t nparts = cache_part_type_parts_len( cache, ptype );
 			uint64_t* part_ipns = (uint64_t*)calloc(nparts, sizeof(uint64_t));
 			size_t check_nparts = cache_get_part_ipns(cache, ptype, &part_ipns);

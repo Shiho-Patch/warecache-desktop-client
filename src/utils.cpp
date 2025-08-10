@@ -5,6 +5,7 @@
 #include <yder.h>
 #include <stddef.h>
 #include <cstdlib>
+#include <nfd.h>
 
 /* Remove escape characters for display */
 char* remove_escape_char( char* s, size_t len ){

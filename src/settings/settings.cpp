@@ -1,0 +1,154 @@
+#include <settings/settings.h>
+#include <toml++/toml.hpp>
+#include <yder.h>
+#include <fstream>
+#include <iostream>
+
+/* Default settings */
+const char *default_server_address = "app.warecache.com";
+const unsigned int default_server_port = 443;
+const enum view_type default_view = project_view;
+const char *api_version = "v1";
+
+WCSettings::WCSettings(const char* filename){
+    this->filename = filename;
+}
+
+WCSettings::~WCSettings() {
+
+}
+
+bool WCSettings::parse() {
+    try {
+        this->data = toml::parse_file(this->filename);
+        y_log_message(Y_LOG_LEVEL_INFO, "Parsing settings file %s", this->filename.c_str());
+    }
+    catch (const toml::parse_error& err) {
+        y_log_message(Y_LOG_LEVEL_ERROR, "Could not parse settings file %s: %s", this->filename.c_str(), err.description().data() );
+        return false;
+    }
+
+
+    /* Populate data fields with data from this->data */
+    std::optional<std::string> parsed_server_address = this->data["server"]["address"].value<std::string>();
+    std::optional<unsigned int> parsed_server_port = this->data["server"]["port"].value<unsigned int>();
+    std::optional<bool> parsed_server_https = this->data["server"]["https"].value<bool>();
+    std::optional<enum view_type> parsed_ui_default_view = this->data["ui"]["default_view"].value<enum view_type>();
+
+    /* Server Address */
+    if (parsed_server_address) {
+        this->server.address = *parsed_server_address;
+        y_log_message(Y_LOG_LEVEL_DEBUG, "Server address found: %s", this->server.address.c_str());
+
+    }
+    else {
+        y_log_message(Y_LOG_LEVEL_ERROR, "Server address missing");
+        return false;
+    }
+
+    /* Server Port */
+    if (parsed_server_port) {
+        this->server.port = *parsed_server_port;
+        y_log_message(Y_LOG_LEVEL_DEBUG, "Server port found: %u", this->server.port);
+
+    }
+    else {
+        y_log_message(Y_LOG_LEVEL_ERROR, "Server port missing");
+        return false;
+    }
+
+    /* Server HTTPS */
+    if (parsed_server_https) {
+        this->server.https_enabled = *parsed_server_https;
+        y_log_message(Y_LOG_LEVEL_DEBUG, "Server HTTP setting found: %d", this->server.https_enabled);
+    }
+    else {
+        y_log_message(Y_LOG_LEVEL_ERROR, "Server HTTPS missing");
+        return false;
+    }
+
+    /* UI Default View */
+    if (parsed_ui_default_view) {
+        this->ui.default_view = *parsed_ui_default_view;
+        y_log_message(Y_LOG_LEVEL_DEBUG, "Server ui default view: %u", this->ui.default_view);
+
+    }
+    else {
+        this->ui.default_view = default_view;
+        y_log_message(Y_LOG_LEVEL_WARNING, "UI Default view missing");
+        return false;
+    }
+
+    return true;
+}
+
+void WCSettings::set_default(){
+    this->server.address = default_server_address;
+    this->server.https_enabled = true;
+    this->server.port = default_server_port;
+    this->ui.default_view = default_view;
+}
+
+bool WCSettings::change_settings_file(const char *filename){
+    this->filename = filename;
+}
+
+/* Read data from file to object */
+bool WCSettings::read(){
+    return this->parse();
+}
+
+/* Write data from object to file */
+void WCSettings::write(){
+    this->to_toml();
+    std::ofstream outfile(this->filename);
+    outfile << this->data;
+    outfile.close();
+}
+
+/* Write default data to file */
+void WCSettings::write_default(){
+    this->set_default();
+    this->write();
+}
+
+/** Accessor Functions **/
+std::string WCSettings::get_server_name(){
+    return this->server.address;
+}
+
+unsigned int WCSettings::get_server_port(){
+    return this->server.port;
+}
+
+ConfigFfi WCSettings::get_server_cfg(){
+    size_t len = this->server.address.length();
+    char *url = (char *)calloc(len + 1, sizeof(char));
+    strncpy(url, this->server.address.c_str(), len );
+    ConfigFfi cfg = {
+        .https = this->server.https_enabled,
+        .base_url = url,
+        .port = this->server.port,
+        .version = (char*)api_version};
+    return cfg;
+}
+
+/* Private functions */
+
+/* Convert internal items to toml */
+void WCSettings::to_toml(){
+    this->data = toml::table {
+        { "server", toml::table {
+                {"address", this->server.address},
+                {"port", this->server.port },
+                {"https", this->server.https_enabled}
+            }  
+        },
+        {
+            "ui", toml::table {
+                {"default_view", this->ui.default_view}
+            }
+        }
+        
+    };
+}

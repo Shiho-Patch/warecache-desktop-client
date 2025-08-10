@@ -5,6 +5,8 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS ON)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_EXTENSIONS ON)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
 
 set(CMAKE_FIND_LIBRARY_SUFFIXES ".a")
 set(BUILD_SHARED_LIBS OFF)
@@ -13,7 +15,6 @@ set(BUILD_SHARED_LIBS OFF)
 
 set(CROSS_COMPILE OFF CACHE BOOL "Enable Cross Compilation")
 set(CROSS_COMPILE_TGT "Windows" CACHE STRING "Operating System to cross compile to")
-
 # Define the build type
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE "Debug")
@@ -32,8 +33,6 @@ message("Build type: " ${CMAKE_BUILD_TYPE})
 # Enable CMake support for ASM, C, and C++
 enable_language(C ASM CXX)
 
-
-
 # Create an executable object type
 add_executable(${CMAKE_PROJECT_NAME})
 
@@ -43,6 +42,7 @@ set(BUILD_STATIC ON)
 set(BUILD_SHARED_LIBS OFF)
 set(BUILD_BASE64URL OFF)
 
+list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
 
 # if (WIN32)
 # 	message("Cross compiling for Windows")
@@ -129,7 +129,12 @@ add_subdirectory(libs/yder)
 set(CMAKE_C_FLAGS ${SAVE_C_FLAGS})
 set(CMAKE_CXX_FLAGS ${SAVE_CXX_FLAGS})
 
+set(BUILD_TOMLPP ON CACHE BOOL "Build static TOML Plus Plus library")
+
+else()
+set(BUILD_TOMLPP OFF CACHE BOOL "Build static TOML Plus Plus library")
 endif(WIN32)
+
 
 # Add additional packages
 find_package(glfw3 REQUIRED)
@@ -197,7 +202,15 @@ add_dependencies(${CMAKE_PROJECT_NAME} wcapi)
 add_dependencies(${CMAKE_PROJECT_NAME} imgui)
 add_dependencies(${CMAKE_PROJECT_NAME} implot)
 add_dependencies(${CMAKE_PROJECT_NAME} nfd)
-# add_dependencies(${CMAKE_PROJECT_NAME} imgui-filedialog)
+
+
+if(BUILD_TOMLPP)
+    add_subdirectory(tomlplusplus)
+    add_dependencies(${CMAKE_PROJECT_NAME} tomlplusplus)
+else()
+    find_package(tomlplusplus)
+endif(BUILD_TOMLPP)
+
 if(WIN32)
 add_dependencies(${CMAKE_PROJECT_NAME} orcania)
 add_dependencies(${CMAKE_PROJECT_NAME} yder)
@@ -255,6 +268,7 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     implot
     nfd
     # imgui-filedialog
+    tomlplusplus
     yder_static
     orcania_static
     # ${CMAKE_CURRENT_BINARY_DIR}/libs/orcania/liborcania.dll.a
@@ -279,12 +293,11 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     imgui
     implot
     nfd
+    tomlplusplus
     # imgui-filedialog
     ${CMAKE_CURRENT_BINARY_DIR}/wc-api/libwc_api.a
 )
 endif(UNIX)
-
-
 
 # Setup source files
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
@@ -302,6 +315,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     src/ui/ui_import.cpp
     src/ui/ui_utils.cpp
     src/ui/ui_settings.cpp
+    src/settings/settings.cpp
 )
 
 

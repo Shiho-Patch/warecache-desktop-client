@@ -35,7 +35,7 @@ set(CXX_ENABLED_WARNINGS "-Wall -Wextra -Wdouble-promotion -Wformat -Wnull-deref
 # set(SANITIZER_OPTIONS "-fsanitize=address -fsanitize=leak")
 
 set(CFLAG_OPTIONS "-fstack-protector -fstack-clash-protection ${SANITIZER_OPTIONS} -D_FORTIFY_SOURCES=2 -D_GNU_SOURCE")
-set(CXXFLAG_OPTIONS "-std=gnu++17 -DIMPLOT_NO_FORCE_INLINE -D_GLIBCXX_USE_CXX11_ABI=0 -DIMGUI_USE_WCHAR32 -fstack-protector -fstack-clash-protection -D_FORTIFY_SOURCES=2 -D_GNU_SOURCE ${SANITIZER_OPTIONS}")
+set(CXXFLAG_OPTIONS "-std=gnu++17 -DIMPLOT_NO_FORCE_INLINE -DIMGUI_USE_WCHAR32 -fstack-protector -fstack-clash-protection -D_FORTIFY_SOURCES=2 -D_GNU_SOURCE ${SANITIZER_OPTIONS}")
 
 set(CMAKE_C_FLAGS "${C_ENABLED_WARNINGS} ${CFLAG_OPTIONS}")
 set(CMAKE_CXX_FLAGS "${CXX_ENABLED_WARNINGS} ${CXXFLAG_OPTIONS}")
@@ -43,14 +43,14 @@ set(CMAKE_CXX_FLAGS "${CXX_ENABLED_WARNINGS} ${CXXFLAG_OPTIONS}")
 set(DEBUG_TRACKING "-fvar-tracking -fvar-tracking-assignments -ginline-points -gstatement-frontiers")
 
 if(CMAKE_BUILD_TYPE MATCHES Debug)
-    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${DEBUG_TRACKING} -Og -ggdb3")
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${DEBUG_TRACKING} -Og -ggdb3")
+    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${DEBUG_TRACKING} -Og -ggdb3" CACHE STRING "C Flags")
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${DEBUG_TRACKING} -Og -ggdb3" CACHE STRING "CPP Flags")
 
 endif()
 
 if(CMAKE_BUILD_TYPE MATCHES Release)
-    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O2")
-    set(CMAKE_CXX_FLAGS "${CMAKE_C_FLAGS} -O2")
+    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O2" CACHE STRING "C Flags")
+    set(CMAKE_CXX_FLAGS "${CMAKE_C_FLAGS} -O2" CACHE STRING "C Flags")
 endif()
 
 # set_property(TARGET ${CMAKE_PROJECT_NAME} APPEND PROPERTY LINK_OPTIONS "-libasan")

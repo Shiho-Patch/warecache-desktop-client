@@ -31,3 +31,4 @@ tests/test-report.xml
 .gdbinit
 compile_commands.json
 build
+settings.toml

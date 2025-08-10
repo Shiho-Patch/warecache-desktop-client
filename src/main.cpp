@@ -32,13 +32,13 @@
 #include <vector>
 #include <nfd.h>
 #include <yder.h>
+#include <filesystem>
 
 // #include <plugin_api.h>
 
 #include <ui/ui_themes.h>
 #include <ui/ui_main.h>
-
-// #include <cfg/settings.h>
+#include <settings/settings.h>
 
 #include <wc-api/wc-api-cpp.h>
 
@@ -47,6 +47,9 @@
 #include <windows.h>
 #define sleep(x) Sleep(x)
 #else
+#if defined(__APPLE__)
+#include <sysdir.h>
+#endif
 #include <unistd.h>
 #endif
 
@@ -55,8 +58,7 @@
 #include <boxicons.h>
 
 
-static void glfw_error_callback(int error, const char *description)
-{
+static void glfw_error_callback(int error, const char *description) {
 	y_log_message(Y_LOG_LEVEL_ERROR, "GLFW Error %d: %s", error, description);
 }
 
@@ -231,17 +233,86 @@ int main(int, char **) {
 
 	y_init_logs("warecache", Y_LOG_MODE_CONSOLE, Y_LOG_LEVEL_DEBUG, NULL, "warecache Inventory Management");
 
+	/* Get configuration */
+	std::string settings_file = "/settings.toml";
+	std::string settings_path;
+#ifdef _WIN32
+	std::string appdata = getenv("APPDATA");
+	settings_file = appdata + "\\warecache\\";
+#else
+#if defined(__APPLE__)
+	/* MACOS paths*/
+
+	/*TODO: Need to actually test this and integrate; no way to do so right now. Just placeholder */
+    char path[PATH_MAX];
+    auto state = sysdir_start_search_path_enumeration(SYSDIR_DIRECTORY_APPLICATION_SUPPORT,
+                                                      SYSDIR_DOMAIN_MASK_USER);
+    if ((state = sysdir_get_next_search_path_enumeration(state, path))) {
+        return expandTilde(path);
+    } else {
+        throw std::exception("Failed to get settings folder");
+    }
+
+#else
+	/*Linux Paths*/
+	char* config_home = getenv("XDG_CONFIG_HOME");
+	if( config_home == nullptr ) {
+		y_log_message(Y_LOG_LEVEL_WARNING, "XDG_CONFIG_HOME not found/unset");
+		/* Try again with $HOME/.config */
+		config_home = getenv("HOME");
+		if( config_home == nullptr){
+			y_log_message(Y_LOG_LEVEL_ERROR, "Could not get configuration directory path. Exiting");
+			return -1;
+		}
+		else {
+			settings_path = config_home;
+			settings_path += "/.config/warecache";
+		}
+	}
+	else{
+		settings_path = config_home;
+		settings_path += "/warecache";
+	}
+
+#endif
+#endif
+	bool settings_path_exists = std::filesystem::exists(settings_path);
+	std::string settings_full_path = settings_path + settings_file;
+
+	WCSettings client_settings = WCSettings(settings_full_path.c_str());
+
+
+	if( !settings_path_exists && !std::filesystem::is_directory(settings_path)  ) {
+		std::filesystem::create_directories(settings_path);
+		y_log_message(Y_LOG_LEVEL_WARNING, "Settings path does not exist, creatin: %s", settings_path.c_str());
+	}
+
+	if( !std::filesystem::exists(settings_full_path) ) {
+		/* Settings file doesn't exist; create with defaults */
+		client_settings.write_default();
+		y_log_message(Y_LOG_LEVEL_WARNING, "Settings file does not exist, writing file: %s", settings_full_path.c_str());
+	}
+
+	if( !client_settings.read() ){
+		y_log_message(Y_LOG_LEVEL_ERROR, "Could not read settings, using default");
+		client_settings.set_default();
+	}
+
+	y_log_message(Y_LOG_LEVEL_INFO, "Server connection from settings: %s:%u", client_settings.get_server_name().c_str(), client_settings.get_server_port());
+
 	/* Create data cache; these settings provide preallocation for arrays */
 	const uint64_t maxprjs = 256;	// 32768;
 	const uint64_t maxboms = 256;	// 32768;
 	const uint64_t maxptypes = 256; // 32768;
 
-	static ConfigFfi server_cfg = {
-		.https = true,
-		.base_url = "app.warecache.com",
-		.port = 443,
-		.version = "v1"
-	};
+	// static ConfigFfi server_cfg = {
+	// 	.https = true,
+	// 	.base_url = "app.warecache.com",
+	// 	.port = 443,
+	// 	.version = "v1"
+	// };
+
+	ConfigFfi server_cfg = client_settings.get_server_cfg();
 
 	/* DataCache setup */
 	static DataCache **data_cache = new_cache( &server_cfg, maxprjs, maxboms, maxptypes);
