@@ -10,9 +10,9 @@
 [submodule "libs/orcania"]
 	path = libs/orcania
 	url = git@gitlab.slant.tech:open-source/orcania.git
-[submodule "imgui-filedialog"]
-	path = imgui-filedialog
-	url = https://gitlab.slant.tech/open-source/L2DFileDialog.git
 [submodule "wc-api"]
 	path = wc-api
 	url = git@gitlab.slant.tech:products/warecache/software/wc-api-lib.git
+[submodule "libs/nativefiledialog-extended"]
+	path = libs/nativefiledialog-extended
+	url = https://github.com/btzy/nativefiledialog-extended.git

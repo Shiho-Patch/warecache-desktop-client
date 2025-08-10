@@ -30,6 +30,7 @@
 #include <time.h>
 #include <utils.h>
 #include <vector>
+#include <nfd.h>
 #include <yder.h>
 
 // #include <plugin_api.h>
@@ -140,15 +141,20 @@ static int thread_ui(std::shared_ptr<DataCache***> cache, std::shared_ptr<struct
 		ImGuiWindowFlags_MenuBar;
 
 	float font_size = 16.0f;
+
+	if( NFD_Init() != NFD_OKAY) {
+		y_log_message(Y_LOG_LEVEL_ERROR, "Could not iniailize NFD: %s", NFD_GetError());
+		run_flag = false;
+		return -1;
+	}
+
 	/* Main application loop */
-	while (!glfwWindowShouldClose(window))
-	{
+	while (!glfwWindowShouldClose(window)) {
 
 		/* Poll and handle events */
 		glfwPollEvents();
 
-		if (!run_flag)
-		{
+		if (!run_flag) {
 			y_log_message(Y_LOG_LEVEL_DEBUG, "Quit button pressed");
 			glfwSetWindowShouldClose(window, true);
 		}
@@ -199,7 +205,9 @@ static int thread_ui(std::shared_ptr<DataCache***> cache, std::shared_ptr<struct
 	}
 
 
+
 	/* Application cleanup */
+	NFD_Quit();
 	ImGui_ImplOpenGL3_Shutdown();
 	ImGui_ImplGlfw_Shutdown();
 	ImGui::DestroyContext();

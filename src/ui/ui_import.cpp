@@ -1,10 +1,10 @@
 
 #include <ui/ui_import.h>
-#include <L2DFileDialog.h>
+#include <nfd.h>
 
 void import_part_window(bool *show, DataCache **cache){
 	static char filepath [1024] = {'\0'};
-	static char* file_dialog_buffer = nullptr;
+	static nfdu8char_t* file_dialog_buffer = nullptr;
 
 	static char ptype_selection[256] = {'\0'};
 
@@ -28,14 +28,20 @@ void import_part_window(bool *show, DataCache **cache){
 
 		/* Button to open filepicker dialog */
 		if( ImGui::Button("Browse##import_filepath") ){
-			file_dialog_buffer = filepath;
-			FileDialog::file_dialog_open = true; /* Need this to start the dialog */
-			FileDialog::file_dialog_open_type = FileDialog::FileDialogType::OpenFile;
-		}
+			nfdu8filteritem_t filters[1] = {{"CSV", "csv"}};
+			nfdresult_t result = NFD_OpenDialog(&file_dialog_buffer, filters, 2, nullptr);
+			if( result == NFD_OKAY) {
+				strncpy(filepath, file_dialog_buffer, (sizeof(filepath) / sizeof(char)) - 1);
+				y_log_message(Y_LOG_LEVEL_INFO, "New file to import: %s", filepath);
+				NFD_FreePathU8(file_dialog_buffer);
+			}
+			else if(result == NFD_CANCEL) {
+				y_log_message(Y_LOG_LEVEL_DEBUG, "File selection cancelled");
+			}
+			else {
+				y_log_message(Y_LOG_LEVEL_ERROR, "File dialog error: %s", NFD_GetError());
+			}
 
-		/* Filepath picker */
-		if( FileDialog::file_dialog_open ){
-			FileDialog::ShowFileDialog( &FileDialog::file_dialog_open, file_dialog_buffer, sizeof( file_dialog_buffer ), FileDialog::FileDialogType::OpenFile);
 		}
 
 		/* Button to start import */
@@ -62,7 +68,7 @@ void import_part_window(bool *show, DataCache **cache){
 
 uint64_t import_bom_window(bool *show, DataCache **cache){
 	static char filepath [1024] = {'\0'};
-	static char* file_dialog_buffer = nullptr;
+	static nfdu8char_t* file_dialog_buffer = nullptr;
 
 	static char bom_name[256] = {'\0'};
 	static char bom_version[256] = {'\0'};
@@ -90,15 +96,21 @@ uint64_t import_bom_window(bool *show, DataCache **cache){
 
 		/* Button to open filepicker dialog */
 		if( ImGui::Button("Browse##import_filepath") ){
-			file_dialog_buffer = filepath;
-			FileDialog::file_dialog_open = true; /* Need this to start the dialog */
-			FileDialog::file_dialog_open_type = FileDialog::FileDialogType::OpenFile;
+			nfdu8filteritem_t filters[1] = {{"CSV", "csv"}};
+			nfdresult_t result = NFD_OpenDialog(&file_dialog_buffer, filters, 2, nullptr);
+			if( result == NFD_OKAY) {
+				strncpy(filepath, file_dialog_buffer, (sizeof(filepath) / sizeof(char)) - 1);
+				y_log_message(Y_LOG_LEVEL_INFO, "New file to import: %s", filepath);
+				NFD_FreePathU8(file_dialog_buffer);
+			}
+			else if(result == NFD_CANCEL) {
+				y_log_message(Y_LOG_LEVEL_DEBUG, "File selection cancelled");
+			}
+			else {
+				y_log_message(Y_LOG_LEVEL_ERROR, "File dialog error: %s", NFD_GetError());
+			}
 		}
 
-		/* Filepath picker */
-		if( FileDialog::file_dialog_open ){
-			FileDialog::ShowFileDialog( &FileDialog::file_dialog_open, file_dialog_buffer, sizeof( file_dialog_buffer ), FileDialog::FileDialogType::OpenFile);
-		}
 
 
 		/* Button to start import */

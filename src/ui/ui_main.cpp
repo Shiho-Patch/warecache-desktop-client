@@ -4,6 +4,8 @@
 #include <ui/ui_part_view.h>
 #include <ui/ui_prj_view.h>
 #include <ui/ui_inv_view.h>
+#include <ui/ui_dashboard_view.h>
+#include <ui/ui_settings_view.h>
 #include <utils.h>
 
 bool root_view(DataCache*** cache, struct fonts_t fonts, bool db_connected){
@@ -27,7 +29,13 @@ bool root_view(DataCache*** cache, struct fonts_t fonts, bool db_connected){
         case project_view:
             show_prj_view(*cache, table_flags);
             break;
+        case user_view:
+            // show_user_view();
+            break;
+        case dashboard_view:
+            // show_dashboard_view(*cache, table_flags);
         default:
+            // show_dashboard_view(*cache, table_flags);
             break;
     }
 

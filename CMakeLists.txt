@@ -85,21 +85,31 @@ set(BUILD_BASE64URL OFF)
 #     # find_package(yder REQUIRED)
 # endif(WIN32)
 
+if( CROSS_COMPILE )
+	# message("Cross compiling enabled")
+	# if( ${CROSS_COMPILE_TGT} STREQUAL "Windows" )
+	# 	message("Cross compiling for Windows cmake include")
+	# 	set(CMAKE_TOOLCHAIN_FILE cmake/gcc-windows.cmake)
+	# endif( ${CROSS_COMPILE_TGT} STREQUAL "Windows" )
+else()
+# 	if (WIN32)
+# 	    include(${CMAKE_SOURCE_DIR}/cmake/gcc-windows.cmake)
+# 	endif(WIN32)
+	if(UNIX)
+        find_package(GTK REQUIRED)
+        if(GTK_FOUND)
+            add_library(GTK::GTK INTERFACE IMPORTED)
+            set_target_properties(
+                GTK::GTK
+                PROPERTIES
+                    INTERTFACE_INCLUDE_DIRECTORIES "${GTK_INCLUDE_DIR}"   
+                    INTERFACE_LINK_LIBRARIES "${GTK_LIBRARIES}"
+            )
+        endif(GTK_FOUND)
 
-# if( CROSS_COMPILE )
-# 	message("Cross compiling enabled")
-# 	if( ${CROSS_COMPILE_TGT} STREQUAL "Windows" )
-# 		message("Cross compiling for Windows cmake include")
-# 		set(CMAKE_TOOLCHAIN_FILE cmake/gcc-windows.cmake)
-# 	endif( ${CROSS_COMPILE_TGT} STREQUAL "Windows" )
-# # else()
-# # 	if (WIN32)
-# # 	    include(${CMAKE_SOURCE_DIR}/cmake/gcc-windows.cmake)
-# # 	endif(WIN32)
-# # 	if(UNIX)
-# # 	    include(${CMAKE_SOURCE_DIR}/cmake/gcc-linux.cmake)
-# # 	endif(UNIX)
-# endif( CROSS_COMPILE )
+	    include(${CMAKE_SOURCE_DIR}/cmake/gcc-linux.cmake)
+	endif(UNIX)
+endif( CROSS_COMPILE )
 
 # Add rust library
 add_subdirectory(wc-api)
@@ -114,6 +124,7 @@ set(CMAKE_CXX_FLAGS "-std=gnu++17 -D_GLIBCXX_USE_CXX11_ABI=0 -DIMGUI_USE_WCHAR32
 
 add_subdirectory(libs/orcania)
 add_subdirectory(libs/yder)
+
 
 set(CMAKE_C_FLAGS ${SAVE_C_FLAGS})
 set(CMAKE_CXX_FLAGS ${SAVE_CXX_FLAGS})
@@ -130,7 +141,8 @@ find_package(OpenSSL REQUIRED)
 
 add_subdirectory(cmake/imgui)
 add_subdirectory(cmake/implot)
-add_subdirectory(cmake/imgui-filedialog)
+# add_subdirectory(cmake/imgui-filedialog)
+add_subdirectory(libs/nativefiledialog-extended)
 
 # find_package(orcania REQUIRED)
 # find_package(yder REQUIRED)
@@ -143,7 +155,8 @@ target_link_libraries(
         pthread
         imgui
         implot
-        imgui-filedialog
+        # imgui-filedialog
+        nfd
         yder
         orcania
         ssl
@@ -159,7 +172,11 @@ target_link_libraries(
         pthread
         imgui
         implot
-        imgui-filedialog
+        # imgui-filedialog
+        uuid
+        ole32
+        shell32
+        nfd
         yder
         orcania
         ssl
@@ -173,12 +190,14 @@ endif(WIN32)
 #Add linking steps
 get_target_property(WCAPI_DIR wcapi WCAPI_DIR)
 get_target_property(IMGUI_DIR imgui IMGUI_DIR)
-get_target_property(FILEDIALOG_DIR imgui-filedialog FILEDIALOG_DIR)
+# get_target_property(FILEDIALOG_DIR imgui-filedialog FILEDIALOG_DIR)
 get_target_property(IMPLOT_DIR implot IMPLOT_DIR)
+# get_target_property(NFD_DIR nfd NDF_DIR)
 add_dependencies(${CMAKE_PROJECT_NAME} wcapi)
 add_dependencies(${CMAKE_PROJECT_NAME} imgui)
 add_dependencies(${CMAKE_PROJECT_NAME} implot)
-add_dependencies(${CMAKE_PROJECT_NAME} imgui-filedialog)
+add_dependencies(${CMAKE_PROJECT_NAME} nfd)
+# add_dependencies(${CMAKE_PROJECT_NAME} imgui-filedialog)
 if(WIN32)
 add_dependencies(${CMAKE_PROJECT_NAME} orcania)
 add_dependencies(${CMAKE_PROJECT_NAME} yder)
@@ -189,7 +208,7 @@ endif(WIN32)
 # get_target_property( WCAPI_INC wcapi INTERFACE_INCLUDE_DIRECTORIES)
 get_target_property( IMGUI_INC imgui INTERFACE_INCLUDE_DIRECTORIES)
 get_target_property( IMPLOT_INC implot INTERFACE_INCLUDE_DIRECTORIES)
-get_target_property( FILEDIALOG_INC imgui-filedialog INTERFACE_INCLUDE_DIRECTORIES)
+# get_target_property( FILEDIALOG_INC imgui-filedialog INTERFACE_INCLUDE_DIRECTORIES)
 if(WIN32)
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_BINARY_DIR}/libs/install/windows/
@@ -234,7 +253,8 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     glfw
     imgui
     implot
-    imgui-filedialog
+    nfd
+    # imgui-filedialog
     yder_static
     orcania_static
     # ${CMAKE_CURRENT_BINARY_DIR}/libs/orcania/liborcania.dll.a
@@ -258,7 +278,8 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     glfw
     imgui
     implot
-    imgui-filedialog
+    nfd
+    # imgui-filedialog
     ${CMAKE_CURRENT_BINARY_DIR}/wc-api/libwc_api.a
 )
 endif(UNIX)
