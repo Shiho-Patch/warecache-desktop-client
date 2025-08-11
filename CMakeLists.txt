@@ -118,9 +118,8 @@ if(WIN32)
 
 set( SAVE_C_FLAGS ${CMAKE_C_FLAGS})
 set( SAVE_CXX_FLAGS ${CMAKE_CXX_FLAGS})
-
 set(CMAKE_C_FLAGS "-fstack-protector -fstack-clash-protection -D_FORTIFY_SOURCES=2 -D_GNU_SOURCE")
-set(CMAKE_CXX_FLAGS "-std=gnu++17 -D_GLIBCXX_USE_CXX11_ABI=0 -DIMGUI_USE_WCHAR32 -fstack-protector -fstack-clash-protection -D_FORTIFY_SOURCES=2 -D_GNU_SOURCE -fsanitize=undefined")
+set(CMAKE_CXX_FLAGS "-std=gnu++17 -DIMGUI_USE_WCHAR32 -fstack-protector -fstack-clash-protection -D_FORTIFY_SOURCES=2 -D_GNU_SOURCE -fsanitize=undefined")
 
 add_subdirectory(libs/orcania)
 add_subdirectory(libs/yder)
@@ -205,10 +204,27 @@ add_dependencies(${CMAKE_PROJECT_NAME} nfd)
 
 
 if(BUILD_TOMLPP)
-    add_subdirectory(${PROJECT_SOURCE_DIR}/libs/tomlplusplus)
-    add_dependencies(${CMAKE_PROJECT_NAME} tomlplusplus)
+    message("Building toml++")
+    set( SAVE_C_FLAGS ${CMAKE_C_FLAGS})
+    set( SAVE_CXX_FLAGS ${CMAKE_CXX_FLAGS})
+
+    set(CMAKE_C_FLAGS "-fstack-protector -fstack-clash-protection -D_FORTIFY_SOURCES=2 -D_GNU_SOURCE")
+    set(CMAKE_CXX_FLAGS "-std=gnu++17 -DIMGUI_USE_WCHAR32 -fstack-protector -fstack-clash-protection -D_FORTIFY_SOURCES=2 -D_GNU_SOURCE -fsanitize=undefined")
+    # set(TOMLPLUSPLUS_BUILD_MODULES OFF)
+
+    # add_subdirectory(libs/tomlplusplus)
+    # # add_dependencies(${CMAKE_PROJECT_NAME} tomlplusplus_tomlplusplus)
+    # get_target_property( TOMLPP_INC tomlplusplus_tomlplusplus INTERFACE_INCLUDE_DIRECTORIES)
+
+    target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/libs/tomlplusplus/include )
+
+
+    set(CMAKE_C_FLAGS ${SAVE_C_FLAGS})
+    set(CMAKE_CXX_FLAGS ${SAVE_CXX_FLAGS})
+
 else()
     find_package(tomlplusplus)
+    target_link_libraries(${CMAKE_PROJECT_NAME} PUBLIC tomlplusplus)
 endif(BUILD_TOMLPP)
 
 if(WIN32)
@@ -221,6 +237,7 @@ endif(WIN32)
 # get_target_property( WCAPI_INC wcapi INTERFACE_INCLUDE_DIRECTORIES)
 get_target_property( IMGUI_INC imgui INTERFACE_INCLUDE_DIRECTORIES)
 get_target_property( IMPLOT_INC implot INTERFACE_INCLUDE_DIRECTORIES)
+
 # get_target_property( FILEDIALOG_INC imgui-filedialog INTERFACE_INCLUDE_DIRECTORIES)
 if(WIN32)
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
@@ -229,9 +246,6 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_BINARY_DIR}
     ${IMGUI_INC}
     ${IMPLOT_INC}
-    ${FILEDIALOG_INC}
-    ${ORCANIA_INC}
-    ${YDER_INC}
 )
 
 set_target_properties(orcania PROPERTIES BUILD_SHARED_LIBS OFF)
@@ -268,7 +282,6 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     implot
     nfd
     # imgui-filedialog
-    tomlplusplus
     yder_static
     orcania_static
     # ${CMAKE_CURRENT_BINARY_DIR}/libs/orcania/liborcania.dll.a
@@ -284,17 +297,15 @@ include_directories(${CMAKE_PROJECT_NAME}
     ${CMAKE_CURRENT_BINARY_DIR}
     ${IMGUI_INC}
     ${IMPLOT_INC}
-    ${FILEDIALOG_INC}
+    ${TOMLPP_INC}
 )
 
 
-target_link_libraries(${CMAKE_PROJECT_NAME}
+target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE
     glfw
     imgui
     implot
     nfd
-    tomlplusplus
-    # imgui-filedialog
     ${CMAKE_CURRENT_BINARY_DIR}/wc-api/libwc_api.a
 )
 endif(UNIX)
