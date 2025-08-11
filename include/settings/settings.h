@@ -41,6 +41,14 @@ class WCSettings {
         /** Accessor Functions **/
         std::string get_server_name();
         unsigned int get_server_port();
+        bool get_server_https();
+        enum view_type get_default_view();
+
+        void set_server_name(char *addr);
+        void set_server_port(unsigned int port);
+        void set_server_https(bool en);
+        void set_default_view(enum view_type view);
+
         ConfigFfi get_server_cfg();
 
     private:

@@ -8,10 +8,10 @@
 #include <ui/ui_settings_view.h>
 #include <utils.h>
 
-bool root_view(DataCache*** cache, struct fonts_t fonts, bool db_connected){
+bool root_view(DataCache*** cache, WCSettings* settings, struct fonts_t fonts, bool db_connected){
     static enum view_type current_view = project_view;
     /* Create menu items */
-    bool quit = show_menu_bar(& current_view, cache);
+    bool quit = show_menu_bar(&current_view, cache, settings);
 
     /* Put the different items into columns*/
     static ImGuiTableFlags table_flags =

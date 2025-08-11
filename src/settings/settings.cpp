@@ -121,6 +121,14 @@ unsigned int WCSettings::get_server_port(){
     return this->server.port;
 }
 
+bool WCSettings::get_server_https() {
+    return this->server.https_enabled;
+}
+
+enum view_type WCSettings::get_default_view(){
+    return this->ui.default_view;
+}
+
 ConfigFfi WCSettings::get_server_cfg(){
     size_t len = this->server.address.length();
     char *url = (char *)calloc(len + 1, sizeof(char));
@@ -131,6 +139,26 @@ ConfigFfi WCSettings::get_server_cfg(){
         .port = this->server.port,
         .version = (char*)api_version};
     return cfg;
+}
+
+void WCSettings::set_server_name(char *addr){
+    this->server.address = addr;
+}
+
+void WCSettings::set_server_port(unsigned int port){
+    this->server.port = port;
+    if( port == 443) {
+        /* Should enable, since this is the default for this port */
+        this->server.https_enabled = true;
+    }
+}
+
+void WCSettings::set_server_https(bool en){
+    this->server.https_enabled = en;
+}
+
+void WCSettings::set_default_view(enum view_type view){
+    this->ui.default_view = view;
 }
 
 /* Private functions */

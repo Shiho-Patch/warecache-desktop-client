@@ -5,7 +5,10 @@
 #define SETTINGS_SPACING    250
 
 
-int server_settings_window(bool* show, DataCache*** cache) {
+int server_settings_window(bool* show, DataCache*** cache, WCSettings* settings) {
+
+    static bool first_run = true;
+
     ImGuiWindowFlags flags =   ImGuiWindowFlags_AlwaysAutoResize
                              | ImGuiWindowFlags_NoCollapse \
                              | ImGuiWindowFlags_NoSavedSettings
@@ -14,10 +17,17 @@ int server_settings_window(bool* show, DataCache*** cache) {
     const uint64_t maxboms = 256;   // 32768;
     const uint64_t maxptypes = 256; // 32768;
 
-    static char server_address[256] = "app.warecache.com";
-    static char server_port_string[7] = "443\0";
-    static unsigned int server_port = 8118;
+    static char server_address[256] = {'\0'};
+    static char server_port_string[7] = {'\0'};
+    static unsigned int server_port = 443;
     static bool enable_https = true;
+
+    if( first_run ) {
+        strncpy(server_address, settings->get_server_name().c_str(), 255);
+        std::string port_string = std::to_string(settings->get_server_port());
+        strncpy(server_port_string, port_string.c_str(), 6);
+        enable_https = settings->get_server_https();
+    }
 
     int retval = 0;
 
@@ -42,13 +52,14 @@ int server_settings_window(bool* show, DataCache*** cache) {
             if (server_port_temp != 0 ) {
                 server_port = server_port_temp;
             }
-            static ConfigFfi server_cfg = {
-                .https = enable_https,
-                .base_url = server_address,
-                .port = server_port,
-                .version = "v1"
-            };
 
+            /* Write to settings, settings file */
+            settings->set_server_name(server_address);
+            settings->set_server_port(server_port);
+            settings->set_server_https(enable_https);
+            settings->write();
+
+            static ConfigFfi server_cfg = settings->get_server_cfg();
 
             if( api_check_server_static(&server_cfg) ){
                 y_log_message(Y_LOG_LEVEL_DEBUG, "Able to connect to new server: %s:%d", server_address, server_port);
@@ -64,23 +75,18 @@ int server_settings_window(bool* show, DataCache*** cache) {
 
             memset(server_address, 0, 256);
             memset(server_port_string, 0, 7);
-            server_port = 8118;
-            enable_https = true;
-            snprintf(server_address, 255, "app.warecache.com");
-            snprintf(server_port_string, 6, "443");
-
             *show = false;
+            first_run = true;
         }
+
+        ImGui::SameLine();
 
         if( ImGui::Button("Cancel")  ) {
 
             memset(server_address, 0, 256);
             memset(server_port_string, 0, 7);
-            server_port = 8118;
-            enable_https = true;
-            snprintf(server_address, 255, "app.warecache.com");
-            snprintf(server_port_string, 6, "443");
             *show = false;
+            first_run = true;
         }
 
         ImGui::End();

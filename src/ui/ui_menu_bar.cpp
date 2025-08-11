@@ -5,7 +5,7 @@
 #include <ui/ui_import.h>
 #include <ui/ui_settings.h>
 
-bool show_menu_bar(enum view_type *view, DataCache ***cache) {
+bool show_menu_bar(enum view_type *view, DataCache ***cache, WCSettings* settings) {
     static bool show_new_part_window = false;
     static bool show_new_bom_window = false;
     static bool show_new_prj_window = false;
@@ -34,7 +34,7 @@ bool show_menu_bar(enum view_type *view, DataCache ***cache) {
         new_bom_window(&show_new_bom_window, *cache);
     }
     if (show_server_settings) {
-        int retval = server_settings_window(&show_server_settings, cache);
+        int retval = server_settings_window(&show_server_settings, cache, settings);
         if( retval < 0) {
             y_log_message(Y_LOG_LEVEL_ERROR, "Could not connect to server with changed settings");
         }

@@ -82,7 +82,7 @@ struct wc_flags_t {
 
 // static std::atomic<DataCache **> cache;
 
-static int thread_srv_update(std::shared_ptr<DataCache***> cache, std::shared_ptr<struct wc_flags_t> flags) {
+static int thread_srv_update(std::shared_ptr<DataCache***> cache, std::shared_ptr<WCSettings*> settings, std::shared_ptr<struct wc_flags_t> flags) {
 
 	/* Check if database is connected */
 	while( run_flag ){
@@ -121,7 +121,7 @@ static int thread_srv_update(std::shared_ptr<DataCache***> cache, std::shared_pt
 	return 0;
 }
 
-static int thread_ui(std::shared_ptr<DataCache***> cache, std::shared_ptr<struct fonts_t> fonts, GLFWwindow **win, std::shared_ptr<struct wc_flags_t> flags) {
+static int thread_ui(std::shared_ptr<DataCache***> cache, std::shared_ptr<WCSettings*> settings,  std::shared_ptr<struct fonts_t> fonts, GLFWwindow **win, std::shared_ptr<struct wc_flags_t> flags) {
 
 	y_log_message(Y_LOG_LEVEL_INFO, "Start thread_ui");
 
@@ -187,7 +187,7 @@ static int thread_ui(std::shared_ptr<DataCache***> cache, std::shared_ptr<struct
 
 		/* Window Routing Logic */
 
-		run_flag = root_view(*cache, *fonts, flags->db_connected);
+		run_flag = root_view(*cache, *settings, *fonts, flags->db_connected);
 		ImGui::PopFont();
 
 		ImGui::End();
@@ -279,8 +279,9 @@ int main(int, char **) {
 	bool settings_path_exists = std::filesystem::exists(settings_path);
 	std::string settings_full_path = settings_path + settings_file;
 
-	WCSettings client_settings = WCSettings(settings_full_path.c_str());
-
+	WCSettings settings = WCSettings(settings_full_path.c_str());
+	std::shared_ptr<WCSettings*> client_settings = std::make_shared<WCSettings*>();
+	*client_settings = &settings;
 
 	if( !settings_path_exists && !std::filesystem::is_directory(settings_path)  ) {
 		std::filesystem::create_directories(settings_path);
@@ -289,16 +290,16 @@ int main(int, char **) {
 
 	if( !std::filesystem::exists(settings_full_path) ) {
 		/* Settings file doesn't exist; create with defaults */
-		client_settings.write_default();
+		(*client_settings)->write_default();
 		y_log_message(Y_LOG_LEVEL_WARNING, "Settings file does not exist, writing file: %s", settings_full_path.c_str());
 	}
 
-	if( !client_settings.read() ){
+	if( !(*client_settings)->read() ){
 		y_log_message(Y_LOG_LEVEL_ERROR, "Could not read settings, using default");
-		client_settings.set_default();
+		(*client_settings)->set_default();
 	}
 
-	y_log_message(Y_LOG_LEVEL_INFO, "Server connection from settings: %s:%u", client_settings.get_server_name().c_str(), client_settings.get_server_port());
+	y_log_message(Y_LOG_LEVEL_INFO, "Server connection from settings: %s:%u", (*client_settings)->get_server_name().c_str(), (*client_settings)->get_server_port());
 
 	/* Create data cache; these settings provide preallocation for arrays */
 	const uint64_t maxprjs = 256;	// 32768;
@@ -312,7 +313,8 @@ int main(int, char **) {
 	// 	.version = "v1"
 	// };
 
-	ConfigFfi server_cfg = client_settings.get_server_cfg();
+	ConfigFfi server_cfg = (*client_settings)->get_server_cfg();
+
 
 	/* DataCache setup */
 	static DataCache **data_cache = new_cache( &server_cfg, maxprjs, maxboms, maxptypes);
@@ -445,7 +447,7 @@ int main(int, char **) {
 
 
 	/* Start database connection thread */
-	std::thread db(thread_srv_update, data_cache_ptr, wc_flags_ptr);
+	std::thread db(thread_srv_update, data_cache_ptr, client_settings, wc_flags_ptr);
 
 	/* Start UI thread */
 
@@ -453,7 +455,7 @@ int main(int, char **) {
 	 * like it either. Leaving commented out part incase opengl/glfw isn't used
 	 * in the future */
 
-	thread_ui(data_cache_ptr, app_font_ptr, &window, wc_flags_ptr);
+	thread_ui(data_cache_ptr, client_settings, app_font_ptr, &window, wc_flags_ptr);
 
 	/* Make sure that if the UI is closed, subsequent threads also close too */
 	run_flag = false;
