@@ -110,7 +110,7 @@ static int thread_srv_update(std::shared_ptr<DataCache***> cache, std::shared_pt
 						y_log_message(Y_LOG_LEVEL_DEBUG, "Sever not connected");
 					}
 					y_log_message(Y_LOG_LEVEL_DEBUG, "Updating local cache: %x", **cache);
-					cache_update_local(**cache);
+					// cache_update_local(**cache);
 				}
 			}
 

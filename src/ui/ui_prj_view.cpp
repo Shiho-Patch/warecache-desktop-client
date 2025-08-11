@@ -28,6 +28,7 @@ static void prj_info_tab( DataCache** cache );
 static void prj_bom_tab( DataCache **cache );
 static void display_prj(DataCache **cache, bool show_all);
 static void display_prj_node(DataCache **cache, uint64_t ipn);
+static void display_prj_node_flat(DataCache **cache, uint64_t ipn);
 static void display_unit_cost_plot(DataCache **cache, Prj **prj, char *version);
 
 static bool prj_version_selection(Prj** prj, size_t* idx, char** selected_version) {
@@ -124,14 +125,11 @@ static void show_prj_select_window(DataCache **cache){
 	const float TEXT_BASE_WIDTH = ImGui::CalcTextSize("A").x;
 
 	/* Flags for Table */
-	static ImGuiTableFlags flags = ImGuiTableFlags_BordersV | \
-								   ImGuiTableFlags_BordersOuterH | \
-								   ImGuiTableFlags_Resizable | \
-								   ImGuiTableFlags_RowBg | \
-								   ImGuiTableFlags_NoBordersInBody | \
-								   ImGuiTreeNodeFlags_OpenOnArrow | \
-								   ImGuiTreeNodeFlags_OpenOnDoubleClick | \
-								   ImGuiTreeNodeFlags_SpanFullWidth;
+	static ImGuiTableFlags flags = ImGuiTableFlags_BordersV |
+								   ImGuiTableFlags_BordersOuterH |
+								   ImGuiTableFlags_Resizable |
+								   ImGuiTableFlags_RowBg |
+								   ImGuiTableFlags_NoBordersInBody;
 
 	ImGui::Text("Projects");
 
@@ -141,13 +139,13 @@ static void show_prj_select_window(DataCache **cache){
 
 
 	/* Set colums, items in table */
-	if( ImGui::BeginTable("projects", 4, flags)){
+	if( ImGui::BeginTable("projects", 3, flags)){
 		/* First column will use default _WidthStretch when ScrollX is
 		 * off and _WidthFixed when ScrollX is on */
 		ImGui::TableSetupColumn("Name",   	ImGuiTableColumnFlags_NoHide);
 		ImGui::TableSetupColumn("Date",   	ImGuiTableColumnFlags_WidthFixed, TEXT_BASE_WIDTH * 12.0f);
-		ImGui::TableSetupColumn("Version",	ImGuiTableColumnFlags_WidthFixed, TEXT_BASE_WIDTH * 12.0f);
-		ImGui::TableSetupColumn("Author", 	ImGuiTableColumnFlags_WidthFixed, TEXT_BASE_WIDTH * 18.0f);
+		ImGui::TableSetupColumn("Latest Version",	ImGuiTableColumnFlags_WidthFixed, TEXT_BASE_WIDTH * 12.0f);
+		// ImGui::TableSetupColumn("Author", 	ImGuiTableColumnFlags_WidthFixed, TEXT_BASE_WIDTH * 18.0f);
 		ImGui::TableHeadersRow();
 
 
@@ -192,7 +190,7 @@ static void display_prj(DataCache **cache, bool show_all){
 	else {
 		if ( (nprjs = cache_get_prj_ipns(cache, &ipns)) ){
 			for( size_t i = 0; i < nprjs; i++ ){
-				display_prj_node(cache, ipns[i]);
+				display_prj_node_flat(cache, ipns[i]);
 			}
 			free_u64_vec(ipns, nprjs);
 		}
@@ -496,7 +494,7 @@ static void prj_bom_tab( DataCache **cache ){
 	char* prj_bom_latest_version = NULL;
 	size_t nprj_boms = 0;
 
-	if( (prj_latest_version_len >0) && (prj_versions != nullptr) ){
+	if( (nprj_versions >0) && (prj_versions != nullptr) ){
 
 		/* Reset to latest if nothing has been selected yet */
 		if( !(prj_ver_sel_idx >= 0 && prj_ver_sel_idx < nprj_versions) ) {
@@ -558,61 +556,61 @@ static void prj_bom_tab( DataCache **cache ){
 
 		}
 
+		if( prj != nullptr) {
+			if( ImGui::BeginTable("BOM", 5, table_flags)) {
+				ImGui::TableSetupColumn("#", ImGuiTableColumnFlags_DefaultSort);
+				ImGui::TableSetupColumn("MPN", ImGuiTableColumnFlags_PreferSortAscending);
+				ImGui::TableSetupColumn("Manufacturer", ImGuiTableColumnFlags_PreferSortAscending);
+				ImGui::TableSetupColumn("Quantitiy", ImGuiTableColumnFlags_PreferSortAscending);
+				ImGui::TableSetupColumn("Type", ImGuiTableColumnFlags_PreferSortAscending);
+				ImGui::TableHeadersRow();
+
+				/* Get bom that was selected */
+				if( bom_sel_string != nullptr && prj_ver_sel_string != nullptr ){
+					Bom** selected_bom = cache_get_bom_from_prj_version(cache, prj_ipn, prj_ver_sel_string, bom_sel_string);
+					// uint64_t bom_ipn = bom_get_ipn(selected_bom);
+					char* bom_version = nullptr;
+					bom_get_latest_version_name(selected_bom, &bom_version);
+					// Part** parts = nullptr;
+					if( selected_bom != nullptr ) {
+						/* TODO: Implement sorting here, need to work on that */
+
+						/* Display bom lines */
+
+						/* Get all bom lines*/
+						size_t nparts = bom_version_item_len(selected_bom, bom_version);
+						for( size_t i = 0; i < nparts; i++) {
+							ImGui::TableNextRow();
+							ImGui::TableSetColumnIndex(0);
+							ImGui::Text("%ld", i);
+							Item** line_item = bom_version_get_item(selected_bom, bom_version, i);
+							display_bom_line(cache, line_item);
+							free_item(line_item);
+						}
+						free_bom(selected_bom);
+					}
+					free_string(&bom_version);
+				}
+
+				ImGui::EndTable();
+			}
+			free_string_vec(&prj_versions, nprj_versions);
+			free_string(&prj_latest_version);
+			free_prj(prj);
+		}
+		else {
+			ImGui::Text("No BOM Selected");
+		}
+
 	}
 
 	else {
 		ImGui::Text("No versions available for this project");
 	}
-
-	if( prj != nullptr) {
-		if( ImGui::BeginTable("BOM", 5, table_flags)) {
-			ImGui::TableSetupColumn("#", ImGuiTableColumnFlags_DefaultSort);
-			ImGui::TableSetupColumn("MPN", ImGuiTableColumnFlags_PreferSortAscending);
-			ImGui::TableSetupColumn("Manufacturer", ImGuiTableColumnFlags_PreferSortAscending);
-			ImGui::TableSetupColumn("Quantitiy", ImGuiTableColumnFlags_PreferSortAscending);
-			ImGui::TableSetupColumn("Type", ImGuiTableColumnFlags_PreferSortAscending);
-			ImGui::TableHeadersRow();
-
-			/* Get bom that was selected */
-			if( bom_sel_string != nullptr && prj_ver_sel_string != nullptr ){
-				Bom** selected_bom = cache_get_bom_from_prj_version(cache, prj_ipn, prj_ver_sel_string, bom_sel_string);
-				// uint64_t bom_ipn = bom_get_ipn(selected_bom);
-				char* bom_version = nullptr;
-				bom_get_latest_version_name(selected_bom, &bom_version);
-				// Part** parts = nullptr;
-				if( selected_bom != nullptr ) {
-					/* TODO: Implement sorting here, need to work on that */
-
-					/* Display bom lines */
-
-					/* Get all bom lines*/
-					size_t nparts = bom_version_item_len(selected_bom, bom_version);
-					for( size_t i = 0; i < nparts; i++) {
-						ImGui::TableNextRow();
-						ImGui::TableSetColumnIndex(0);
-						ImGui::Text("%d", i);
-						Item** line_item = bom_version_get_item(selected_bom, bom_version, i);
-						display_bom_line(cache, line_item);
-						free_item(line_item);
-					}
-					free_bom(selected_bom);
-				}
-				free_string(&bom_version);
-			}
-
-			ImGui::EndTable();
-		}
-		free_string_vec(&prj_versions, nprj_versions);
-		free_string(&prj_latest_version);
-		free_prj(prj);
-	}
-	else {
-		ImGui::Text("No BOM Selected");
-	}
 }
 
 static void display_prj_node(DataCache **cache, uint64_t ipn){
-	ImGuiTreeNodeFlags node_flags;
+	ImGuiTreeNodeFlags node_flags = ImGuiTreeNodeFlags_None;
 
 	ImGui::TableNextRow();
 	ImGui::TableNextColumn();
@@ -629,12 +627,12 @@ static void display_prj_node(DataCache **cache, uint64_t ipn){
 		size_t prj_pn_len = prj_get_pn(prj, &prj_pn);
 		// time_t time = prj_get_time_created(prj);
 		time_t time = prj_get_time_mod(prj);
-		char *author = nullptr;
-		size_t author_len = 0;
+		// char *author = nullptr;
+		// size_t author_len = 0;
 
-		if( latest_version != nullptr ){
-        	prj_get_version_author(prj, latest_version, &author);
-        }
+		// if( latest_version != nullptr ){
+        // 	prj_get_version_author(prj, latest_version, &author);
+        // }
 
 		/* Change selection flags if project is selected */
 		if (is_selected) {
@@ -656,9 +654,10 @@ static void display_prj_node(DataCache **cache, uint64_t ipn){
 			uint64_t *sub_ipns;
 			size_t nsubprj = prj_get_version_subprjs_ipns(prj, latest_version, &sub_ipns);
 
-			node_flags |= ImGuiTreeNodeFlags_OpenOnDoubleClick | \
-									ImGuiTreeNodeFlags_SpanFullWidth;
-
+			node_flags |= ImGuiTreeNodeFlags_OpenOnArrow |
+                            ImGuiTreeNodeFlags_OpenOnDoubleClick |
+                            ImGuiTreeNodeFlags_SpanFullWidth;
+                    
 			/* Check if has been clicked or not */
 			bool open = ImGui::TreeNodeEx(prjname, node_flags);
 			if( ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen()) {
@@ -671,13 +670,13 @@ static void display_prj_node(DataCache **cache, uint64_t ipn){
 			ImGui::Text( asctime( localtime(&time)) );
 			ImGui::TableNextColumn();
 			ImGui::Text(latest_version);
-			ImGui::TableNextColumn();
-			if ( author_len != 0) {
-				ImGui::TextUnformatted(author);
-			}
-			else {
-				ImGui::TextUnformatted("No author found");
-			}
+			// ImGui::TableNextColumn();
+			// if ( author_len != 0) {
+			// 	ImGui::TextUnformatted(author);
+			// }
+			// else {
+			// 	ImGui::TextUnformatted("No author found");
+			// }
 
 			/* Subproject pointer to use in loop */
 			Prj **subprj = nullptr;
@@ -691,9 +690,9 @@ static void display_prj_node(DataCache **cache, uint64_t ipn){
 						display_prj_node(cache, sub_ipns[i]);
 					}
 					/* Free the project, no longer needed */
-					free_string(&subprj_version);
 					free_prj(subprj);
 				}
+				ImGui::TreePop();
 			}
 			free_u64_vec(sub_ipns, nsubprj);
 		}
@@ -722,17 +721,88 @@ static void display_prj_node(DataCache **cache, uint64_t ipn){
 			else {
 				ImGui::Text("N/A");
 			}
-			ImGui::TableNextColumn();
-			if ( author_len != 0) {
-				ImGui::TextUnformatted(author);
-			}
-			else {
-				ImGui::TextUnformatted("N/A");
-			}
+			// ImGui::TableNextColumn();
+			// if ( author_len != 0) {
+			// 	ImGui::TextUnformatted(author);
+			// }
+			// else {
+			// 	ImGui::TextUnformatted("N/A");
+			// }
 		}
 
 		/* cleanup */
-		free(author);
+		// free(author);
+		free(prj_pn);
+		free(prjname);
+		free(latest_version);
+		free_prj(prj);
+	}
+}
+
+static void display_prj_node_flat(DataCache **cache, uint64_t ipn){
+	ImGuiTreeNodeFlags node_flags = ImGuiTreeNodeFlags_None;
+
+	ImGui::TableNextRow();
+	ImGui::TableNextColumn();
+
+	Prj **prj = cache_get_prj(cache, ipn);
+
+	if( nullptr != prj) {
+		char *latest_version = nullptr;
+		size_t vname_len = prj_get_latest_version_name(prj, &latest_version);
+		bool is_selected = cache_is_selected_prj(cache, ipn);
+		char *prjname = nullptr;
+		size_t prjname_len = prj_get_name(prj, &prjname);
+		char *prj_pn = nullptr;
+		size_t prj_pn_len = prj_get_pn(prj, &prj_pn);
+		// time_t time = prj_get_time_created(prj);
+		time_t time = prj_get_time_mod(prj);
+		// char *author = nullptr;
+		// size_t author_len = 0;
+
+		// if( latest_version != nullptr ){
+        // 	prj_get_version_author(prj, latest_version, &author);
+        // }
+
+		/* Change selection flags if project is selected */
+		if (is_selected) {
+			node_flags |= ImGuiTreeNodeFlags_Selected;
+		} else {
+			node_flags &= ~ImGuiTreeNodeFlags_Selected;
+		}
+
+		/* Setup node_flags for leaf */
+		node_flags = ImGuiTreeNodeFlags_Leaf |
+						ImGuiTreeNodeFlags_NoTreePushOnOpen |
+						ImGuiTreeNodeFlags_SpanFullWidth;
+
+		ImGui::TreeNodeEx(prjname, node_flags);
+
+		/* Check if clicked */
+		if( ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen() ){
+			cache_select_prj(cache, ipn);
+		}
+
+		/* Table display data */
+		ImGui::TableNextColumn();
+		ImGui::Text( asctime( localtime(&time)) );
+		ImGui::TableNextColumn();
+		if( latest_version != nullptr) {
+			ImGui::Text(latest_version);
+		}
+		else {
+			ImGui::Text("N/A");
+		}
+		// ImGui::TableNextColumn();
+		// if ( author_len != 0) {
+		// 	ImGui::TextUnformatted(author);
+		// }
+		// else {
+		// 	ImGui::TextUnformatted("N/A");
+		// }
+
+		/* cleanup */
+		// free(author);
 		free(prj_pn);
 		free(prjname);
 		free(latest_version);

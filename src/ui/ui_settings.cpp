@@ -27,6 +27,7 @@ int server_settings_window(bool* show, DataCache*** cache, WCSettings* settings)
         std::string port_string = std::to_string(settings->get_server_port());
         strncpy(server_port_string, port_string.c_str(), 6);
         enable_https = settings->get_server_https();
+        first_run = false;
     }
 
     int retval = 0;
