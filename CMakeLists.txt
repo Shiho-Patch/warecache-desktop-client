@@ -205,7 +205,7 @@ add_dependencies(${CMAKE_PROJECT_NAME} nfd)
 
 
 if(BUILD_TOMLPP)
-    add_subdirectory(tomlplusplus)
+    add_subdirectory(${PROJECT_SOURCE_DIR}/libs/tomlplusplus)
     add_dependencies(${CMAKE_PROJECT_NAME} tomlplusplus)
 else()
     find_package(tomlplusplus)
