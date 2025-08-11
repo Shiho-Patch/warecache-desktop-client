@@ -231,7 +231,7 @@ int main(int, char **) {
 	// y_init_logs("warecache", Y_LOG_MODE_FILE, Y_LOG_LEVEL_DEBUG, "./warecache.log",
 	// 			"warecache Inventory Management");
 
-	y_init_logs("warecache", Y_LOG_MODE_CONSOLE, Y_LOG_LEVEL_DEBUG, NULL, "warecache Inventory Management");
+	y_init_logs("warecache", Y_LOG_MODE_CONSOLE, Y_LOG_LEVEL_DEBUG, NULL, "warecache Inventory Management: initialization");
 
 	/* Get configuration */
 	std::string settings_file = "/settings.toml";
@@ -300,6 +300,9 @@ int main(int, char **) {
 	}
 
 	y_log_message(Y_LOG_LEVEL_INFO, "Server connection from settings: %s:%u", (*client_settings)->get_server_name().c_str(), (*client_settings)->get_server_port());
+	y_close_logs();
+
+	y_init_logs("warecache", (*client_settings)->get_log_output(), (*client_settings)->get_log_level(), NULL, "warecache Inventory Management");
 
 	/* Create data cache; these settings provide preallocation for arrays */
 	const uint64_t maxprjs = 256;	// 32768;

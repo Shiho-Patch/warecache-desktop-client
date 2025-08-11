@@ -9,6 +9,9 @@ const char *default_server_address = "app.warecache.com";
 const unsigned int default_server_port = 443;
 const enum view_type default_view = project_view;
 const char *api_version = "v1";
+const uint16_t default_log_level = Y_LOG_LEVEL_INFO;
+const uint32_t default_log_output = Y_LOG_MODE_CONSOLE;
+
 
 WCSettings::WCSettings(const char* filename){
     this->filename = filename;
@@ -21,7 +24,9 @@ WCSettings::~WCSettings() {
 bool WCSettings::parse() {
     try {
         this->data = toml::parse_file(this->filename);
-        y_log_message(Y_LOG_LEVEL_INFO, "Parsing settings file %s", this->filename.c_str());
+        y_log_message(Y_LOG_LEVEL_INFO,
+                      "Parsing setY_LOG_LEVEL_INFOtings file %s",
+                      this->filename.c_str());
     }
     catch (const toml::parse_error& err) {
         y_log_message(Y_LOG_LEVEL_ERROR, "Could not parse settings file %s: %s", this->filename.c_str(), err.description().data() );
@@ -34,12 +39,13 @@ bool WCSettings::parse() {
     std::optional<unsigned int> parsed_server_port = this->data["server"]["port"].value<unsigned int>();
     std::optional<bool> parsed_server_https = this->data["server"]["https"].value<bool>();
     std::optional<enum view_type> parsed_ui_default_view = this->data["ui"]["default_view"].value<enum view_type>();
+    std::optional<uint16_t> parsed_log_level = this->data["log"]["level"].value<uint16_t>();
+    std::optional<uint32_t> parsed_log_output = this->data["log"]["output"].value<uint32_t>();
 
     /* Server Address */
     if (parsed_server_address) {
         this->server.address = *parsed_server_address;
         y_log_message(Y_LOG_LEVEL_DEBUG, "Server address found: %s", this->server.address.c_str());
-
     }
     else {
         y_log_message(Y_LOG_LEVEL_ERROR, "Server address missing");
@@ -79,6 +85,29 @@ bool WCSettings::parse() {
         return false;
     }
 
+    /* Log Level */
+    if (parsed_log_level) {
+        this->log.level = *parsed_log_level;
+        y_log_message(Y_LOG_LEVEL_DEBUG, "Server log level: %u", this->log.level);
+
+    }
+    else {
+        this->log.level = default_log_level;
+        y_log_message(Y_LOG_LEVEL_WARNING, "UI Default view missing");
+        return false;
+    }
+
+    if (parsed_log_output) {
+        this->log.output = *parsed_log_output;
+        y_log_message(Y_LOG_LEVEL_DEBUG, "Server log level: %u", this->log.output);
+
+    }
+    else {
+        this->log.output = default_log_output;
+        y_log_message(Y_LOG_LEVEL_WARNING, "UI Default view missing");
+        return false;
+    }
+
     return true;
 }
 
@@ -87,6 +116,8 @@ void WCSettings::set_default(){
     this->server.https_enabled = true;
     this->server.port = default_server_port;
     this->ui.default_view = default_view;
+    this->log.level = default_log_level;
+    this->log.output = default_log_output;
 }
 
 bool WCSettings::change_settings_file(const char *filename){
@@ -129,6 +160,14 @@ enum view_type WCSettings::get_default_view(){
     return this->ui.default_view;
 }
 
+uint16_t WCSettings::get_log_level(){
+    return this->log.level;
+}
+
+uint32_t WCSettings::get_log_output(){
+    return this->log.output;
+}
+
 ConfigFfi WCSettings::get_server_cfg(){
     size_t len = this->server.address.length();
     char *url = (char *)calloc(len + 1, sizeof(char));
@@ -161,6 +200,38 @@ void WCSettings::set_default_view(enum view_type view){
     this->ui.default_view = view;
 }
 
+void WCSettings::set_log_level(uint16_t level){
+    uint16_t setting;
+    switch(level) {
+        case Y_LOG_LEVEL_ERROR:
+        case Y_LOG_LEVEL_WARNING:
+        case Y_LOG_LEVEL_INFO:
+            [[fallthrough]];
+        case Y_LOG_LEVEL_DEBUG:
+            setting = level;
+            break;
+        default:
+            setting = default_log_level;
+    }
+    this->log.level = setting;
+}
+
+void WCSettings::set_log_output(uint32_t output){
+    uint16_t setting;
+    switch(output) {
+        case Y_LOG_MODE_CONSOLE:
+        case Y_LOG_MODE_SYSLOG:
+        case Y_LOG_MODE_FILE:
+            [[fallthrough]];
+        case Y_LOG_MODE_JOURNALD:
+            setting = output;
+            break;
+        default:
+            setting = default_log_output;
+    }
+    this->log.output = setting;
+}
+
 /* Private functions */
 
 /* Convert internal items to toml */
@@ -175,6 +246,12 @@ void WCSettings::to_toml(){
         {
             "ui", toml::table {
                 {"default_view", this->ui.default_view}
+            }
+        },
+        {
+            "log", toml::table {
+                {"level", this->log.level},
+                {"output", this->log.output}
             }
         }
         

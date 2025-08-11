@@ -17,6 +17,11 @@ struct UISettings {
     enum view_type default_view;
 };
 
+struct LogSettings {
+    uint16_t level;
+    uint32_t output;
+};
+
 class WCSettings {
 
     public:
@@ -43,11 +48,15 @@ class WCSettings {
         unsigned int get_server_port();
         bool get_server_https();
         enum view_type get_default_view();
+        uint16_t get_log_level();
+        uint32_t get_log_output();
 
         void set_server_name(char *addr);
         void set_server_port(unsigned int port);
         void set_server_https(bool en);
         void set_default_view(enum view_type view);
+        void set_log_level(uint16_t level);
+        void set_log_output(uint32_t output);
 
         ConfigFfi get_server_cfg();
 
@@ -61,6 +70,7 @@ class WCSettings {
         /* Various Settings */
         ServerSettings server;
         UISettings ui;
+        LogSettings log;
 
         /** Private functions **/
         void to_toml();
