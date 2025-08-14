@@ -21,10 +21,7 @@ static const char *part_status_str[(uint64_t)PartStatus::MaxStatus] = {
 };
 
 
-static void part_data_window(DataCache **cache, char* ptype);
 static void show_part_select_window(DataCache **cache );
-static void new_part_window( bool* show, DataCache** cache );
-static void edit_part_window( bool* show, DataCache** cache );
 static void display_parts( DataCache** cache, char* ptype, bool* clicked );
 static void part_analytic_tab(DataCache **cache, char *ptype);
 static void part_data_window(DataCache **cache );

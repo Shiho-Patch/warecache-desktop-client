@@ -32,7 +32,7 @@ class WCSettings {
         void set_default();
 
         /* Change file */
-        bool change_settings_file(const char *filename);
+        void change_settings_file(const char *filename);
 
         /* Read data from file to object */
         bool read();

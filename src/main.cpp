@@ -11,25 +11,19 @@
 
 #include <GLFW/glfw3.h>
 #include <atomic>
-#include <chrono>
 #include <cstddef>
 #include <ctime>
-#include <ctype.h>
 #include <memory>
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
 #include <implot.h>
-#include <iterator>
 #include <misc/cpp/imgui_stdlib.h>
-#include <mutex>
-#include <sstream>
 #include <stdio.h>
 #include <string>
 #include <thread>
 #include <time.h>
 #include <utils.h>
-#include <vector>
 #include <nfd.h>
 #include <yder.h>
 #include <filesystem>
@@ -62,10 +56,6 @@ static void glfw_error_callback(int error, const char *description) {
 	y_log_message(Y_LOG_LEVEL_ERROR, "GLFW Error %d: %s", error, description);
 }
 
-/* Pass structure of projects and number of projects inside of struct */
-
-/* All project view: will show projects that do or do not have a subproject */
-static bool show_all_projects = false;
 
 using namespace std::literals::chrono_literals;
 #define DB_REFRESH_SEC (2s)
@@ -110,7 +100,7 @@ static int thread_srv_update(std::shared_ptr<DataCache***> cache, std::shared_pt
 						y_log_message(Y_LOG_LEVEL_DEBUG, "Sever not connected");
 					}
 					y_log_message(Y_LOG_LEVEL_DEBUG, "Updating local cache: %x", **cache);
-					// cache_update_local(**cache);
+					cache_update_local(**cache);
 				}
 			}
 
@@ -168,7 +158,7 @@ static int thread_ui(std::shared_ptr<DataCache***> cache, std::shared_ptr<WCSett
 		/* Setup root window. Keep size dynamic to maximum area */
 		ImGui::SetNextWindowPos(
 		ImVec2(main_viewport->WorkPos.x, main_viewport->WorkPos.y));
-		ImGui::SetNextWindowSize(ImVec2(display_w, display_h));
+		ImGui::SetNextWindowSize(ImVec2((float)display_w, (float)display_h));
 		ImGui::Begin("Root", &bool_root_window, root_window_flags);
 
 		/* Calculate font size */
@@ -328,11 +318,9 @@ int main(int, char **) {
 	/* Flags setup */
 	ConfigFfi *cfg = cache_get_config(data_cache);
 
-	static wc_flags_t wc_flags_t {
-		.db_connected = api_check_server(cfg)
-	};
 	static std::shared_ptr<struct wc_flags_t> wc_flags_ptr = std::make_shared<struct wc_flags_t>();
-
+	wc_flags_ptr->db_connected = api_check_server(cfg);
+        
 	/* Initialize data cache */
 	if( !init_cache(**data_cache_ptr) ){
 		y_log_message(Y_LOG_LEVEL_WARNING, "Was not able to initialize the datacache. Check your internet connection, or server settings");

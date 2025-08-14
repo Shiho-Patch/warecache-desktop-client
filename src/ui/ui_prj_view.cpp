@@ -4,7 +4,6 @@
 #include <implot.h>
 #include <math.h>
 #include <misc/cpp/imgui_stdlib.h>
-#include <string>
 #include <time.h>
 #include <ui/ui_prj_view.h>
 #include <ui/ui_prjs.h>
@@ -207,7 +206,7 @@ static void prj_info_tab(DataCache **cache){
 	prj_get_pn(prj, &pn);
 	// char** prj_versions;
 	// char* prj_latest_version;
-	static size_t idx = -1;
+	static size_t idx = (size_t)-1;
 	static char *version = nullptr;
 	// size_t nprj_versions = prj_get_version_names(prj, &prj_versions);
 	// size_t prj_latest_version_len = prj_get_latest_version_name(prj, &prj_latest_version);
@@ -219,8 +218,8 @@ static void prj_info_tab(DataCache **cache){
 
 	static int last_nunits = 0;
 	static int nunits = 1;
-	static double normal_cost = 0.0f;
-	static double optimal_cost = 0.0f;
+	static double normal_cost = 0.0;
+	static double optimal_cost = 0.0;
 
 	static PartQuantity* missing_parts = nullptr;
 	static int64_t nmissing_parts = 0;
@@ -610,7 +609,7 @@ static void prj_bom_tab( DataCache **cache ){
 }
 
 static void display_prj_node(DataCache **cache, uint64_t ipn){
-	ImGuiTreeNodeFlags node_flags = ImGuiTreeNodeFlags_None;
+	ImGuiTreeNodeFlags node_flags = ImGuiTreeNodeFlags_None | ImGuiTreeNodeFlags_DrawLinesToNodes;
 
 	ImGui::TableNextRow();
 	ImGui::TableNextColumn();
@@ -619,12 +618,12 @@ static void display_prj_node(DataCache **cache, uint64_t ipn){
 
 	if( nullptr != prj) {
 		char *latest_version = nullptr;
-		size_t vname_len = prj_get_latest_version_name(prj, &latest_version);
+		prj_get_latest_version_name(prj, &latest_version);
 		bool is_selected = cache_is_selected_prj(cache, ipn);
 		char *prjname = nullptr;
-		size_t prjname_len = prj_get_name(prj, &prjname);
+		prj_get_name(prj, &prjname);
 		char *prj_pn = nullptr;
-		size_t prj_pn_len = prj_get_pn(prj, &prj_pn);
+		prj_get_pn(prj, &prj_pn);
 		// time_t time = prj_get_time_created(prj);
 		time_t time = prj_get_time_mod(prj);
 		// char *author = nullptr;
@@ -656,7 +655,7 @@ static void display_prj_node(DataCache **cache, uint64_t ipn){
 
 			node_flags |= ImGuiTreeNodeFlags_OpenOnArrow |
                             ImGuiTreeNodeFlags_OpenOnDoubleClick |
-                            ImGuiTreeNodeFlags_SpanFullWidth;
+                            ImGuiTreeNodeFlags_SpanFullWidth | ImGuiTreeNodeFlags_DrawLinesToNodes;
                     
 			/* Check if has been clicked or not */
 			bool open = ImGui::TreeNodeEx(prjname, node_flags);
@@ -683,7 +682,7 @@ static void display_prj_node(DataCache **cache, uint64_t ipn){
 			if (open) {
 				for( size_t i = 0; i < nsubprj; i++) {
 					char *subprj_version;
-					size_t subprjvers_len = prj_get_latest_version_name(subprj, &subprj_version);
+					prj_get_latest_version_name(subprj, &subprj_version);
 					subprj = cache_get_prj(cache, sub_ipns[i] );
 					/* Recurse into subsequent subproject */
 					if( nullptr != subprj ){
@@ -702,7 +701,7 @@ static void display_prj_node(DataCache **cache, uint64_t ipn){
 			/* Setup node_flags for leaf */
 			node_flags = ImGuiTreeNodeFlags_Leaf |
 						 ImGuiTreeNodeFlags_NoTreePushOnOpen |
-						 ImGuiTreeNodeFlags_SpanFullWidth;
+						 ImGuiTreeNodeFlags_SpanFullWidth | ImGuiTreeNodeFlags_DrawLinesToNodes;
 
 			ImGui::TreeNodeEx(prjname, node_flags);
 
@@ -749,14 +748,14 @@ static void display_prj_node_flat(DataCache **cache, uint64_t ipn){
 
 	if( nullptr != prj) {
 		char *latest_version = nullptr;
-		size_t vname_len = prj_get_latest_version_name(prj, &latest_version);
+		prj_get_latest_version_name(prj, &latest_version);
 		bool is_selected = cache_is_selected_prj(cache, ipn);
 		char *prjname = nullptr;
-		size_t prjname_len = prj_get_name(prj, &prjname);
+		prj_get_name(prj, &prjname);
 		char *prj_pn = nullptr;
-		size_t prj_pn_len = prj_get_pn(prj, &prj_pn);
+		prj_get_pn(prj, &prj_pn);
 		// time_t time = prj_get_time_created(prj);
-		time_t time = prj_get_time_mod(prj);
+		time_t time = (time_t)prj_get_time_mod(prj);
 		// char *author = nullptr;
 		// size_t author_len = 0;
 
@@ -823,7 +822,7 @@ static void display_unit_cost_plot(DataCache **cache, Prj **prj, char *version) 
 		old_prj = prj;
 		old_version = version;
 		for (size_t i = 0; i < array_len; i++){
-			costs[i] = cache_prj_get_unit_cost(cache, prj, version, quantities[i]);
+			costs[i] = cache_prj_get_unit_cost(cache, prj, version, (uint64_t)quantities[i]);
 		}
 	}
 

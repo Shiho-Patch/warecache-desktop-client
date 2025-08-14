@@ -2,7 +2,6 @@
 #include <toml++/toml.hpp>
 #include <yder.h>
 #include <fstream>
-#include <iostream>
 
 /* Default settings */
 const char *default_server_address = "app.warecache.com";
@@ -120,7 +119,7 @@ void WCSettings::set_default(){
     this->log.output = default_log_output;
 }
 
-bool WCSettings::change_settings_file(const char *filename){
+void WCSettings::change_settings_file(const char *filename){
     this->filename = filename;
 }
 
@@ -217,7 +216,7 @@ void WCSettings::set_log_level(uint16_t level){
 }
 
 void WCSettings::set_log_output(uint32_t output){
-    uint16_t setting;
+    uint32_t setting;
     switch(output) {
         case Y_LOG_MODE_CONSOLE:
         case Y_LOG_MODE_SYSLOG:

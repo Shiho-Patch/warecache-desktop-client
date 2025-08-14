@@ -126,6 +126,20 @@ bool show_menu_bar(enum view_type *view, DataCache ***cache, WCSettings* setting
             }
             else if (ImGui::MenuItem("Documentation")) {
 
+                #ifdef _WIN32
+                    const std::string command = "start ";
+                #elif __APPLE__
+                    const std::string command = "open ";
+                #elif __linux__
+                    const std::string command = "xdg-open ";
+                #else
+                    // Handle other operating systems or provide a fallback
+                    // For example, print a message indicating no support
+                    #error "OS Not handled!"; 
+                #endif
+                std::string full_command = command + "https://docs.warecache.com";
+                std::system(full_command.c_str());
+                
             }
             else if (ImGui::MenuItem("Contact Support")) {
 
