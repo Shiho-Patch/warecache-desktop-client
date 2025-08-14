@@ -24,7 +24,7 @@ bool WCSettings::parse() {
     try {
         this->data = toml::parse_file(this->filename);
         y_log_message(Y_LOG_LEVEL_INFO,
-                      "Parsing setY_LOG_LEVEL_INFOtings file %s",
+                      "Parsing settings file %s",
                       this->filename.c_str());
     }
     catch (const toml::parse_error& err) {

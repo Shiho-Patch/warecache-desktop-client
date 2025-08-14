@@ -399,7 +399,9 @@ static void prj_info_tab(DataCache **cache){
 		free_string(&pn);
 		free_string(&prj_name);
 		free(version);
+		version = nullptr;
 		free_prj(prj);
+		prj = nullptr;
 	}
 	
 }
@@ -817,27 +819,29 @@ static void display_unit_cost_plot(DataCache **cache, Prj **prj, char *version) 
 	static double costs[array_len];
 	// printf("Array length = %ld\n", array_len);
 
-	/* Calculate costs if not calculated before */
-	if( (old_prj != prj) && (old_version != version) ){
-		old_prj = prj;
-		old_version = version;
-		for (size_t i = 0; i < array_len; i++){
-			costs[i] = cache_prj_get_unit_cost(cache, prj, version, (uint64_t)quantities[i]);
+    if( prj != nullptr && cache != nullptr && version != nullptr) {
+		/* Calculate costs if not calculated before */
+		if( (old_prj != prj) && (old_version != version) ){
+			old_prj = prj;
+			old_version = version;
+			for (size_t i = 0; i < array_len; i++){
+				costs[i] = cache_prj_get_unit_cost(cache, prj, version, (uint64_t)quantities[i]);
+			}
 		}
-	}
 
-	static ImPlotFlags plot_flags = ImPlotFlags_NoMouseText |
-									ImPlotFlags_NoInputs |
-									ImPlotFlags_NoBoxSelect;
+		static ImPlotFlags plot_flags = ImPlotFlags_NoMouseText |
+										ImPlotFlags_NoInputs |
+										ImPlotFlags_NoBoxSelect;
 
-	if( ImPlot::BeginPlot("##unitprice_quantity", ImVec2(300,200), plot_flags)) {
-		ImPlot::SetupAxes("Quantity", "Unit Cost");
-		ImPlot::SetupAxisScale(ImAxis_X1, ImPlotScale_Log10);
-		ImPlot::SetupAxisLimits(ImAxis_X1, quantities[0], quantities[array_len-1], ImPlotCond_None);
-		ImPlot::PushStyleVar(ImPlotStyleVar_FillAlpha, 0.25f);
-		ImPlot::PlotShaded("##quantity", quantities, costs, array_len, -INFINITY, ImPlotShadedFlags_None);
-		ImPlot::PopStyleVar();
+		if( ImPlot::BeginPlot("##unitprice_quantity", ImVec2(300,200), plot_flags)) {
+			ImPlot::SetupAxes("Quantity", "Unit Cost");
+			ImPlot::SetupAxisScale(ImAxis_X1, ImPlotScale_Log10);
+			ImPlot::SetupAxisLimits(ImAxis_X1, quantities[0], quantities[array_len-1], ImPlotCond_None);
+			ImPlot::PushStyleVar(ImPlotStyleVar_FillAlpha, 0.25f);
+			ImPlot::PlotShaded("##quantity", quantities, costs, array_len, -INFINITY, ImPlotShadedFlags_None);
+			ImPlot::PopStyleVar();
 
-		ImPlot::EndPlot();
+			ImPlot::EndPlot();
+		}
 	}
 }

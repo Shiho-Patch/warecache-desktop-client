@@ -13,52 +13,52 @@
 #include <atomic>
 #include <cstddef>
 #include <ctime>
-#include <memory>
+#include <filesystem>
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
 #include <implot.h>
+#include <memory>
 #include <misc/cpp/imgui_stdlib.h>
+#include <nfd.h>
 #include <stdio.h>
 #include <string>
 #include <thread>
 #include <time.h>
 #include <utils.h>
-#include <nfd.h>
 #include <yder.h>
-#include <filesystem>
 
 // #include <plugin_api.h>
 
-#include <ui/ui_themes.h>
-#include <ui/ui_main.h>
 #include <settings/settings.h>
+#include <ui/ui_main.h>
+#include <ui/ui_themes.h>
 
 #include <wc-api/wc-api-cpp.h>
 
 
 #ifdef _WIN32
-#include <windows.h>
-#define sleep(x) Sleep(x)
+	#include <windows.h>
+	#define sleep(x) Sleep(x)
 #else
-#if defined(__APPLE__)
-#include <sysdir.h>
-#endif
-#include <unistd.h>
+	#if defined(__APPLE__)
+		#include <sysdir.h>
+	#endif
+	#include <unistd.h>
 #endif
 
 /* Font */
-#include <hack.h>
 #include <boxicons.h>
+#include <hack.h>
 
 
-static void glfw_error_callback(int error, const char *description) {
+static void glfw_error_callback(int error, const char* description) {
 	y_log_message(Y_LOG_LEVEL_ERROR, "GLFW Error %d: %s", error, description);
 }
 
 
 using namespace std::literals::chrono_literals;
-#define DB_REFRESH_SEC (2s)
+#define DB_REFRESH_SEC (1s)
 
 #define DEFAULT_ROOT_W 1280
 #define DEFAULT_ROOT_H 720
@@ -72,16 +72,18 @@ struct wc_flags_t {
 
 // static std::atomic<DataCache **> cache;
 
-static int thread_srv_update(std::shared_ptr<DataCache***> cache, std::shared_ptr<WCSettings*> settings, std::shared_ptr<struct wc_flags_t> flags) {
+static int thread_srv_update(std::shared_ptr<DataCache***>      cache,
+                             std::shared_ptr<WCSettings*>       settings,
+                             std::shared_ptr<struct wc_flags_t> flags) {
 
 	/* Check if database is connected */
-	while( run_flag ){
+	while ( run_flag ) {
 		/* Update part quantities */
-		
-		if (**cache != nullptr) {
+
+		if ( **cache != nullptr ) {
 			bool is_init = cache_get_status(**cache);
-			if( !is_init ) {
-				if( !init_cache(**cache) ) {
+			if ( !is_init ) {
+				if ( !init_cache(**cache) ) {
 					y_log_message(Y_LOG_LEVEL_WARNING, "Failed to reconnect to server");
 				}
 				else {
@@ -90,63 +92,82 @@ static int thread_srv_update(std::shared_ptr<DataCache***> cache, std::shared_pt
 			}
 			else {
 				y_log_message(Y_LOG_LEVEL_INFO, "Connected to server");
-				ConfigFfi *cfg = cache_get_config(**cache);
-				if( cfg != nullptr ){
+				ConfigFfi* cfg = cache_get_config(**cache);
+				if ( cfg != nullptr ) {
 					flags->db_connected = api_check_server(cfg);
-					if (flags->db_connected) {
-						y_log_message(Y_LOG_LEVEL_DEBUG, "Sever still connected");
+					if ( flags->db_connected ) {
+						time_t timestamp;
+						time(&timestamp);
+						y_log_message(Y_LOG_LEVEL_DEBUG,"Current time: %lu", timestamp);
+						/* Refresh intervals */
+						if ( timestamp % 5 == 0 ) {
+							y_log_message(Y_LOG_LEVEL_DEBUG, "Start cache inv update");
+							cache_update_inv(**cache);
+							y_log_message(Y_LOG_LEVEL_DEBUG, "End cache inv update");
+						}
+						if ( timestamp % 15 == 0 ) {
+							y_log_message(Y_LOG_LEVEL_DEBUG, "Start cache part update");
+							cache_update_parts(**cache);
+							y_log_message(Y_LOG_LEVEL_DEBUG, "End cache part update");
+						}
+						if ( timestamp % 60 == 0 ) {
+							y_log_message(Y_LOG_LEVEL_DEBUG, "Start cache project update");
+							cache_update_prjs(**cache);
+							y_log_message(Y_LOG_LEVEL_DEBUG, "End cache project update");
+						}
 					}
 					else {
-						y_log_message(Y_LOG_LEVEL_DEBUG, "Sever not connected");
+						y_log_message(Y_LOG_LEVEL_INFO, "First connect, full cache update");
+						y_log_message(Y_LOG_LEVEL_DEBUG, "Start full cache update");
+						cache_update_local(**cache);
+						y_log_message(Y_LOG_LEVEL_DEBUG, "End full cache update");
 					}
-					y_log_message(Y_LOG_LEVEL_DEBUG, "Updating local cache: %x", **cache);
-					cache_update_local(**cache);
 				}
 			}
-
 		}
 
-		std::this_thread::sleep_for(DB_REFRESH_SEC);
+		std::this_thread::sleep_for(1s);
 	}
 	return 0;
 }
 
-static int thread_ui(std::shared_ptr<DataCache***> cache, std::shared_ptr<WCSettings*> settings,  std::shared_ptr<struct fonts_t> fonts, GLFWwindow **win, std::shared_ptr<struct wc_flags_t> flags) {
+static int thread_ui(std::shared_ptr<DataCache***> cache, std::shared_ptr<WCSettings*> settings,
+                     std::shared_ptr<struct fonts_t> fonts, GLFWwindow** win,
+                     std::shared_ptr<struct wc_flags_t> flags) {
 
 	y_log_message(Y_LOG_LEVEL_INFO, "Start thread_ui");
 
-	GLFWwindow *window = *win;
+	GLFWwindow* window = *win;
 
 	/* Setup colors */
 	ImVec4 clear_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
 
 	/* Main viewport */
-	const ImGuiViewport *main_viewport = ImGui::GetMainViewport();
+	const ImGuiViewport* main_viewport = ImGui::GetMainViewport();
 
 	/* Getting display width and height */
 	int display_w = DEFAULT_ROOT_W, display_h = DEFAULT_ROOT_H;
 
-	bool bool_root_window = true;
-	ImGuiWindowFlags root_window_flags =
-		ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove |
-		ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
-		ImGuiWindowFlags_MenuBar;
+	bool             bool_root_window  = true;
+	ImGuiWindowFlags root_window_flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove
+	                                   | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse
+	                                   | ImGuiWindowFlags_MenuBar;
 
 	float font_size = 16.0f;
 
-	if( NFD_Init() != NFD_OKAY) {
+	if ( NFD_Init() != NFD_OKAY ) {
 		y_log_message(Y_LOG_LEVEL_ERROR, "Could not iniailize NFD: %s", NFD_GetError());
 		run_flag = false;
 		return -1;
 	}
 
 	/* Main application loop */
-	while (!glfwWindowShouldClose(window)) {
+	while ( !glfwWindowShouldClose(window) ) {
 
 		/* Poll and handle events */
 		glfwPollEvents();
 
-		if (!run_flag) {
+		if ( !run_flag ) {
 			y_log_message(Y_LOG_LEVEL_DEBUG, "Quit button pressed");
 			glfwSetWindowShouldClose(window, true);
 		}
@@ -156,8 +177,7 @@ static int thread_ui(std::shared_ptr<DataCache***> cache, std::shared_ptr<WCSett
 		ImGui::NewFrame();
 
 		/* Setup root window. Keep size dynamic to maximum area */
-		ImGui::SetNextWindowPos(
-		ImVec2(main_viewport->WorkPos.x, main_viewport->WorkPos.y));
+		ImGui::SetNextWindowPos(ImVec2(main_viewport->WorkPos.x, main_viewport->WorkPos.y));
 		ImGui::SetNextWindowSize(ImVec2((float)display_w, (float)display_h));
 		ImGui::Begin("Root", &bool_root_window, root_window_flags);
 
@@ -189,7 +209,7 @@ static int thread_ui(std::shared_ptr<DataCache***> cache, std::shared_ptr<WCSett
 		glfwGetFramebufferSize(window, &display_w, &display_h);
 		glViewport(0, 0, display_w, display_h);
 		glClearColor(clear_color.x * clear_color.w, clear_color.y * clear_color.w,
-					 clear_color.z * clear_color.w, clear_color.w);
+		             clear_color.z * clear_color.w, clear_color.w);
 		glClear(GL_COLOR_BUFFER_BIT);
 		ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 
@@ -215,89 +235,96 @@ static int thread_ui(std::shared_ptr<DataCache***> cache, std::shared_ptr<WCSett
 	return 0;
 }
 
-int main(int, char **) {
+int main(int, char**) {
 
 	/* Initialize logging */
 	// y_init_logs("warecache", Y_LOG_MODE_FILE, Y_LOG_LEVEL_DEBUG, "./warecache.log",
 	// 			"warecache Inventory Management");
 
-	y_init_logs("warecache", Y_LOG_MODE_CONSOLE, Y_LOG_LEVEL_DEBUG, NULL, "warecache Inventory Management: initialization");
+	y_init_logs("warecache", Y_LOG_MODE_CONSOLE, Y_LOG_LEVEL_DEBUG, NULL,
+	            "warecache Inventory Management: initialization");
 
 	/* Get configuration */
 	std::string settings_file = "/settings.toml";
 	std::string settings_path;
 #ifdef _WIN32
 	std::string appdata = getenv("APPDATA");
-	settings_file = appdata + "\\warecache\\";
+	settings_file       = appdata + "\\warecache\\";
 #else
-#if defined(__APPLE__)
+	#if defined(__APPLE__)
 	/* MACOS paths*/
 
 	/*TODO: Need to actually test this and integrate; no way to do so right now. Just placeholder */
-    char path[PATH_MAX];
-    auto state = sysdir_start_search_path_enumeration(SYSDIR_DIRECTORY_APPLICATION_SUPPORT,
-                                                      SYSDIR_DOMAIN_MASK_USER);
-    if ((state = sysdir_get_next_search_path_enumeration(state, path))) {
-        return expandTilde(path);
-    } else {
-        throw std::exception("Failed to get settings folder");
-    }
+	char path[PATH_MAX];
+	auto state = sysdir_start_search_path_enumeration(SYSDIR_DIRECTORY_APPLICATION_SUPPORT,
+	                                                  SYSDIR_DOMAIN_MASK_USER);
+	if ( (state = sysdir_get_next_search_path_enumeration(state, path)) ) {
+		return expandTilde(path);
+	}
+	else {
+		throw std::exception("Failed to get settings folder");
+	}
 
-#else
+	#else
 	/*Linux Paths*/
 	char* config_home = getenv("XDG_CONFIG_HOME");
-	if( config_home == nullptr ) {
+	if ( config_home == nullptr ) {
 		y_log_message(Y_LOG_LEVEL_WARNING, "XDG_CONFIG_HOME not found/unset");
 		/* Try again with $HOME/.config */
 		config_home = getenv("HOME");
-		if( config_home == nullptr){
+		if ( config_home == nullptr ) {
 			y_log_message(Y_LOG_LEVEL_ERROR, "Could not get configuration directory path. Exiting");
 			return -1;
 		}
 		else {
-			settings_path = config_home;
+			settings_path  = config_home;
 			settings_path += "/.config/warecache";
 		}
 	}
-	else{
-		settings_path = config_home;
+	else {
+		settings_path  = config_home;
 		settings_path += "/warecache";
 	}
 
+	#endif
 #endif
-#endif
-	bool settings_path_exists = std::filesystem::exists(settings_path);
-	std::string settings_full_path = settings_path + settings_file;
+	bool        settings_path_exists = std::filesystem::exists(settings_path);
+	std::string settings_full_path   = settings_path + settings_file;
 
-	WCSettings settings = WCSettings(settings_full_path.c_str());
+	WCSettings                   settings        = WCSettings(settings_full_path.c_str());
 	std::shared_ptr<WCSettings*> client_settings = std::make_shared<WCSettings*>();
-	*client_settings = &settings;
+	*client_settings                             = &settings;
 
-	if( !settings_path_exists && !std::filesystem::is_directory(settings_path)  ) {
+	if ( !settings_path_exists && !std::filesystem::is_directory(settings_path) ) {
 		std::filesystem::create_directories(settings_path);
-		y_log_message(Y_LOG_LEVEL_WARNING, "Settings path does not exist, creatin: %s", settings_path.c_str());
+		y_log_message(Y_LOG_LEVEL_WARNING, "Settings path does not exist, creatin: %s",
+		              settings_path.c_str());
 	}
 
-	if( !std::filesystem::exists(settings_full_path) ) {
+	if ( !std::filesystem::exists(settings_full_path) ) {
 		/* Settings file doesn't exist; create with defaults */
 		(*client_settings)->write_default();
-		y_log_message(Y_LOG_LEVEL_WARNING, "Settings file does not exist, writing file: %s", settings_full_path.c_str());
+		y_log_message(Y_LOG_LEVEL_WARNING, "Settings file does not exist, writing file: %s",
+		              settings_full_path.c_str());
 	}
 
-	if( !(*client_settings)->read() ){
+	if ( !(*client_settings)->read() ) {
 		y_log_message(Y_LOG_LEVEL_ERROR, "Could not read settings, using default");
 		(*client_settings)->set_default();
 	}
 
-	y_log_message(Y_LOG_LEVEL_INFO, "Server connection from settings: %s:%u", (*client_settings)->get_server_name().c_str(), (*client_settings)->get_server_port());
+	y_log_message(Y_LOG_LEVEL_INFO, "Server connection from settings: %s:%u",
+	              (*client_settings)->get_server_name().c_str(),
+	              (*client_settings)->get_server_port());
 	y_close_logs();
 
-	y_init_logs("warecache", (*client_settings)->get_log_output(), (*client_settings)->get_log_level(), NULL, "warecache Inventory Management");
+	y_init_logs("warecache", (*client_settings)->get_log_output(),
+	            (*client_settings)->get_log_level(), NULL, "warecache Inventory Management");
 
 	/* Create data cache; these settings provide preallocation for arrays */
-	const uint64_t maxprjs = 256;	// 32768;
-	const uint64_t maxboms = 256;	// 32768;
-	const uint64_t maxptypes = 256; // 32768;
+	const uint64_t maxprjs   = 256;    // 32768;
+	const uint64_t maxboms   = 256;    // 32768;
+	const uint64_t maxptypes = 256;    // 32768;
 
 	// static ConfigFfi server_cfg = {
 	// 	.https = true,
@@ -310,38 +337,38 @@ int main(int, char **) {
 
 
 	/* DataCache setup */
-	static DataCache **data_cache = new_cache( &server_cfg, maxprjs, maxboms, maxptypes);
-	static std::shared_ptr<DataCache ***> data_cache_ptr = std::make_shared<DataCache***>();
+	static DataCache** data_cache = new_cache(&server_cfg, maxprjs, maxboms, maxptypes);
+	static std::shared_ptr<DataCache***> data_cache_ptr = std::make_shared<DataCache***>();
 	// static DataCache ***data_cache_ptr = &data_cache;
-	*data_cache_ptr = &data_cache;
+	*data_cache_ptr                                     = &data_cache;
 
 	/* Flags setup */
-	ConfigFfi *cfg = cache_get_config(data_cache);
+	ConfigFfi* cfg = cache_get_config(data_cache);
 
 	static std::shared_ptr<struct wc_flags_t> wc_flags_ptr = std::make_shared<struct wc_flags_t>();
-	wc_flags_ptr->db_connected = api_check_server(cfg);
-        
+	wc_flags_ptr->db_connected                             = api_check_server(cfg);
+
 	/* Initialize data cache */
-	if( !init_cache(**data_cache_ptr) ){
-		y_log_message(Y_LOG_LEVEL_WARNING, "Was not able to initialize the datacache. Check your internet connection, or server settings");
+	if ( !init_cache(**data_cache_ptr) ) {
+		y_log_message(Y_LOG_LEVEL_WARNING, "Was not able to initialize the datacache. Check your "
+		                                   "internet connection, or server settings");
 	}
 
 	/* initialize GLFW/OpenGL */
 
 	/* Setup window */
 	glfwSetErrorCallback(glfw_error_callback);
-	if (!glfwInit())
-	{
+	if ( !glfwInit() ) {
 		return 1;
 	}
 
 	/* Determine GL+GLSL versions. For now, just force GL3.3 */
 #if defined(__APPLE__)
-	const char *glsl_version = "#version 150";
+	const char* glsl_version = "#version 150";
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 2);
 #else
-	const char *glsl_version = "#version 130";
+	const char* glsl_version = "#version 130";
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
 #endif
@@ -349,10 +376,9 @@ int main(int, char **) {
 	glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
 
 	/* Create window with graphics content */
-	GLFWwindow *window =
-		glfwCreateWindow(DEFAULT_ROOT_W, DEFAULT_ROOT_H, "warecache", nullptr, nullptr);
-	if (window == nullptr)
-	{
+	GLFWwindow* window
+		= glfwCreateWindow(DEFAULT_ROOT_W, DEFAULT_ROOT_H, "warecache", nullptr, nullptr);
+	if ( window == nullptr ) {
 		return 1;
 	}
 
@@ -368,12 +394,12 @@ int main(int, char **) {
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
 	ImPlot::CreateContext();
-	ImGuiIO &io = ImGui::GetIO();
+	ImGuiIO& io = ImGui::GetIO();
 	(void)io;
 	//	io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-	io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+	io.BackendFlags   |= ImGuiBackendFlags_RendererHasTextures;
 	/* Set ImGui color style */
-	ImGuiStyle* style = nullptr;
+	ImGuiStyle* style  = nullptr;
 	ImGui::StyleColorsLight(style);
 	StyleColorsSlantTech(style);
 	/* Dark colors */
@@ -388,15 +414,15 @@ int main(int, char **) {
 	y_log_message(Y_LOG_LEVEL_DEBUG, "Getting font file");
 	/* Load fonts if possible  */
 #if 0
-#ifndef _WIN32
-#if defined(__APPLE__)
+	#ifndef _WIN32
+		#if defined(__APPLE__)
 		ImFont* font_hack = io.Fonts->AddFontFromFileTTF( "/Users/dylanwadler/Library/Fonts/Hack-Regular.ttf", 14.0f );
-#else
+		#else
 		ImFont* font_hack = io.Fonts->AddFontFromFileTTF( "/usr/share/fonts/TTF/Hack-Regular.ttf", 14.0f);
-#endif
-#else
+		#endif
+	#else
 	ImFont* font_hack = io.Fonts->AddFontFromFileTTF( "Hack-Regular.ttf", 14.0f);
-#endif
+	#endif
 	IM_ASSERT( nullptr != font_hack );
 	if( nullptr == font_hack ){
 		y_log_message(Y_LOG_LEVEL_WARNING, "Could not find Hack-Regular.ttf font");
@@ -405,18 +431,18 @@ int main(int, char **) {
 	y_log_message(Y_LOG_LEVEL_DEBUG, "Found font file" );
 #endif
 
-	static struct fonts_t app_fonts = {nullptr, nullptr};
+	static struct fonts_t app_fonts = { nullptr, nullptr };
 
 
 	// io.Fonts->AddFontDefault();
-   	static ImWchar ranges[] = { 0xe900, 0xef5a, 0 };
+	static ImWchar      ranges[] = { 0xe900, 0xef5a, 0 };
 	static ImFontConfig font_cfg;
-	font_cfg.PixelSnapH = true;
+	font_cfg.PixelSnapH  = true;
 	font_cfg.OversampleH = 2;
 	font_cfg.OversampleV = 1;
-	font_cfg.MergeMode = true;
+	font_cfg.MergeMode   = true;
 
-	#if 0
+#if 0
  	app_fonts.main = io.Fonts->AddFontFromMemoryCompressedBase85TTF(
 		HackRegular_compressed_data_base85, 0, &font_cfg);
   	// font_cfg.GlyphExtraAdvanceX = 1.0f;
@@ -424,17 +450,19 @@ int main(int, char **) {
 	app_fonts.icons = io.Fonts->AddFontFromMemoryCompressedBase85TTF(
 		boxicons_compressed_data_base85, 0, &font_cfg, ranges
 	);
-	#endif
+#endif
 	font_cfg.MergeMode = false;
-	io.Fonts->AddFontFromMemoryCompressedBase85TTF(HackRegular_compressed_data_base85, 17.0f, &font_cfg);
+	io.Fonts->AddFontFromMemoryCompressedBase85TTF(HackRegular_compressed_data_base85, 17.0f,
+	                                               &font_cfg);
 	font_cfg.MergeMode = true;
-	io.Fonts->AddFontFromMemoryCompressedBase85TTF(boxicons_compressed_data_base85, 17.0f, &font_cfg, ranges);
+	io.Fonts->AddFontFromMemoryCompressedBase85TTF(boxicons_compressed_data_base85, 17.0f,
+	                                               &font_cfg, ranges);
 	io.Fonts->Build();
 
 
 	/* Make shared pointer for app_fonts */
 	static std::shared_ptr<struct fonts_t> app_font_ptr = std::make_shared<struct fonts_t>();
-	*app_font_ptr = app_fonts;
+	*app_font_ptr                                       = app_fonts;
 
 
 	/* Start database connection thread */
