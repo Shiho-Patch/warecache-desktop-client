@@ -453,9 +453,8 @@ static void display_bom_line(DataCache** cache, Item** item){
 		free_string(ptype_ptr);
 		free_part(part);
 	}
-
-
 }
+
 
 static void prj_bom_tab( DataCache **cache ){
 
@@ -463,12 +462,13 @@ static void prj_bom_tab( DataCache **cache ){
 												ImGuiTableFlags_Resizable | \
 												ImGuiTableFlags_NoSavedSettings | \
 												ImGuiTableFlags_BordersOuter | \
-												ImGuiTableFlags_Sortable | \
-												ImGuiTableFlags_SortMulti | \
 												ImGuiTableFlags_ScrollY | \
 												ImGuiTableFlags_BordersV | \
 												ImGuiTableFlags_Reorderable | \
 												ImGuiTableFlags_ContextMenuInBody;
+												// ImGuiTableFlags_Sortable | \
+												// ImGuiTableFlags_SortMulti | \
+
 
 	Prj **prj = cache_get_selected_prj(cache);
 

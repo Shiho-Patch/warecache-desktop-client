@@ -5,6 +5,7 @@
 #include <toml++/toml.hpp>
 #include <ui/ui_view_settings.h>
 #include <wc-api/wc-api-cpp.h>
+#include <filesystem>
 
 struct ServerSettings {
     std::string address;
@@ -25,7 +26,7 @@ struct LogSettings {
 class WCSettings {
 
     public:
-        WCSettings(const char* filename);
+	    WCSettings(std::filesystem::path filename);
         ~WCSettings();
 
         /* Set the default settings internally */
@@ -43,7 +44,7 @@ class WCSettings {
         /* Write default data to file */
         void write_default();
 
-        /** Accessor Functions **/
+		/** Accessor Functions **/
         std::string get_server_name();
         unsigned int get_server_port();
         bool get_server_https();
@@ -64,8 +65,8 @@ class WCSettings {
         /* Parsed data; easier to keep here, to write or read later */
         toml::table data;
 
-        /* File to read/write to */
-        std::string filename;
+		/* File to read/write to */
+		std::filesystem::path filename;
 
         /* Various Settings */
         ServerSettings server;

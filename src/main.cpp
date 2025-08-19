@@ -245,11 +245,11 @@ int main(int, char**) {
 	            "warecache Inventory Management: initialization");
 
 	/* Get configuration */
-	std::string settings_file = "/settings.toml";
+	std::string settings_file = "settings.toml";
 	std::string settings_path;
 #ifdef _WIN32
 	std::string appdata = getenv("APPDATA");
-	settings_file       = appdata + "\\warecache\\";
+	settings_path       = appdata + "\\warecache\\";
 #else
 	#if defined(__APPLE__)
 	/* MACOS paths*/
@@ -278,12 +278,12 @@ int main(int, char**) {
 		}
 		else {
 			settings_path  = config_home;
-			settings_path += "/.config/warecache";
+			settings_path += "/.config/warecache/";
 		}
 	}
 	else {
 		settings_path  = config_home;
-		settings_path += "/warecache";
+		settings_path += "/warecache/";
 	}
 
 	#endif

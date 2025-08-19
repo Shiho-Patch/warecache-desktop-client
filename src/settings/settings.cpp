@@ -1,3 +1,4 @@
+#include <filesystem>
 #include <settings/settings.h>
 #include <toml++/toml.hpp>
 #include <yder.h>
@@ -12,7 +13,7 @@ const uint16_t default_log_level = Y_LOG_LEVEL_INFO;
 const uint32_t default_log_output = Y_LOG_MODE_CONSOLE;
 
 
-WCSettings::WCSettings(const char* filename){
+WCSettings::WCSettings(std::filesystem::path filename) {
     this->filename = filename;
 }
 
@@ -22,7 +23,7 @@ WCSettings::~WCSettings() {
 
 bool WCSettings::parse() {
     try {
-        this->data = toml::parse_file(this->filename);
+        this->data = toml::parse_file(this->filename.string());
         y_log_message(Y_LOG_LEVEL_INFO,
                       "Parsing settings file %s",
                       this->filename.c_str());
