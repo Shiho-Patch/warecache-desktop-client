@@ -73,12 +73,12 @@ static bool prj_version_selection(Prj** prj, size_t* idx, char** selected_versio
 }
 
 
-void show_prj_view( DataCache** cache, ImGuiTableFlags table_flags ){
+void show_prj_view(DataCache** cache, ImGuiTableFlags table_flags, ImVec2 dimensions) {
+
 	if( ImGui::BeginTable("view_split", 2, table_flags) ){
 
-		ImGui::TableSetupColumn("##Search", ImGuiTableColumnFlags_WidthFixed, 100);
+		ImGui::TableSetupColumn("##Search", ImGuiTableColumnFlags_WidthFixed, 200);
 		ImGui::TableSetupColumn("##Info", ImGuiTableColumnFlags_WidthStretch);
-
 
 		imgui_LockTableLayoutWithMinColumnWidth(500);
 
@@ -87,7 +87,9 @@ void show_prj_view( DataCache** cache, ImGuiTableFlags table_flags ){
 		/* Project view on the left */
 		ImGui::TableSetColumnIndex(0);
 		/* Show project view */
-		ImGui::BeginChild("Project Selector", ImVec2(ImGui::GetContentRegionAvail().x * 0.95f, ImGui::GetContentRegionAvail().y * 0.95f ));
+		ImVec2 search_dimensions = ImVec2(ImGui::GetContentRegionAvail().x - ImGui::GetStyle().WindowPadding.x,
+		             					  dimensions.y - ImGui::GetStyle().WindowPadding.y);
+		ImGui::BeginChild("Project Selector", search_dimensions);
 		if( nullptr != cache ){
 			if( cache_prj_len( cache ) != 0 ){
 				show_prj_select_window(cache);
@@ -100,9 +102,12 @@ void show_prj_view( DataCache** cache, ImGuiTableFlags table_flags ){
 		}
 		ImGui::EndChild();
 
+
 		/* Info view on the right */
 		ImGui::TableSetColumnIndex(1);
-		ImGui::BeginChild("Project Information", ImVec2(ImGui::GetContentRegionAvail().x * 0.95f, ImGui::GetContentRegionAvail().y*0.95f));
+		ImVec2 info_dimensions = ImVec2(ImGui::GetContentRegionAvail().x - ImGui::GetStyle().WindowPadding.x,
+		             					  dimensions.y - ImGui::GetStyle().WindowPadding.y);
+		ImGui::BeginChild("Project Information", info_dimensions);
 
 		/* Get selected project */
 		if( nullptr != cache ){

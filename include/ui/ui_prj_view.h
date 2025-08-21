@@ -11,6 +11,6 @@
 #include <imgui.h>
 #include <wc-api/wc-api-cpp.h>
 
-void show_prj_view(DataCache **cache, ImGuiTableFlags table_flags);
+void show_prj_view(DataCache** cache, ImGuiTableFlags table_flags, ImVec2 dimensions);
 
 #endif /* UI_PROJVIEW_H */

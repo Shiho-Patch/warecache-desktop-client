@@ -1,3 +1,4 @@
+#include "ui/ui_view_settings.h"
 #include <ui/ui_menu_bar.h>
 #include <ui/ui_parts.h>
 #include <ui/ui_prjs.h>
@@ -13,6 +14,7 @@ bool show_menu_bar(enum view_type *view, DataCache ***cache, WCSettings* setting
     static bool show_import_bom_window = false;
     static bool show_server_settings = false;
 
+	static bool show_debug_windows = false;
 
 
     bool retval = true;
@@ -32,17 +34,20 @@ bool show_menu_bar(enum view_type *view, DataCache ***cache, WCSettings* setting
     }
     if (show_new_bom_window) {
         new_bom_window(&show_new_bom_window, *cache);
-    }
-    if (show_server_settings) {
-        int retval = server_settings_window(&show_server_settings, cache, settings);
-        if( retval < 0) {
-            y_log_message(Y_LOG_LEVEL_ERROR, "Could not connect to server with changed settings");
-        }
-        else if (retval > 0 ) {
-            y_log_message(Y_LOG_LEVEL_INFO, "Updated server connection string");
+	}
+	if (show_debug_windows) {
+		ImGui::ShowMetricsWindow(&show_debug_windows);
+	}
+    // if (show_server_settings) {
+    //     int retval = server_settings_window(&show_server_settings, cache, settings);
+    //     if( retval < 0) {
+    //         y_log_message(Y_LOG_LEVEL_ERROR, "Could not connect to server with changed settings");
+    //     }
+    //     else if (retval > 0 ) {
+    //         y_log_message(Y_LOG_LEVEL_INFO, "Updated server connection string");
 
-        }
-    }
+    //     }
+    // }
 
     if (ImGui::BeginMenuBar())
     {
@@ -52,10 +57,10 @@ bool show_menu_bar(enum view_type *view, DataCache ***cache, WCSettings* setting
                 y_log_message(Y_LOG_LEVEL_DEBUG, "New Part menu clicked");
                 show_new_part_window = true;
             }
-            else if (ImGui::MenuItem("New BOM")) {
-                y_log_message(Y_LOG_LEVEL_DEBUG, "New BOM menu clicked");
-                show_new_bom_window = true;
-            }
+            // else if (ImGui::MenuItem("New BOM")) {
+            //     y_log_message(Y_LOG_LEVEL_DEBUG, "New BOM menu clicked");
+            //     show_new_bom_window = true;
+            // }
             else if (ImGui::MenuItem("New Project")) {
                 y_log_message(Y_LOG_LEVEL_DEBUG, "New Project menu clicked");
                 show_new_prj_window = true;
@@ -79,21 +84,24 @@ bool show_menu_bar(enum view_type *view, DataCache ***cache, WCSettings* setting
         }
         /* Edit Menu */
         if (ImGui::BeginMenu("Edit")) {
-            if (ImGui::MenuItem("Edit Project")) {
+            // if (ImGui::MenuItem("Edit Project")) {
 
-            }
-            else if (ImGui::MenuItem("Edit Part")) {
-                y_log_message(Y_LOG_LEVEL_DEBUG, "Edit Part menu clicked");
-            }
-            else if (ImGui::MenuItem("Application Settings")) {
-
+            // }
+            // else if (ImGui::MenuItem("Edit Part")) {
+            //     y_log_message(Y_LOG_LEVEL_DEBUG, "Edit Part menu clicked");
+            // }
+            if (ImGui::MenuItem("Application Settings")) {
+                *view = settings_view;
             }
             ImGui::EndMenu();
         }
 
         /* View Menu */
-        if (ImGui::BeginMenu("View")) {
-            if (ImGui::MenuItem("Project View")) {
+		if ( ImGui::BeginMenu("View") ) {
+			// if ( ImGui::MenuItem("Dashboard View") ) {
+			// 	*view = dashboard_view;
+			// }
+			if (ImGui::MenuItem("Project View")) {
                 *view = project_view;
             }
             else if (ImGui::MenuItem("Part View")) {
@@ -101,23 +109,28 @@ bool show_menu_bar(enum view_type *view, DataCache ***cache, WCSettings* setting
             }
             else if (ImGui::MenuItem("Inventory View")) {
                 *view = inventory_view;
-            }
+			}
+			// else if ( ImGui::MenuItem("User View") ) {
+			// 	*view = user_view;
+			// }
+			/* Can't use default here, since it causes jittery operation.
+             * Don't add else clause!! */
             ImGui::EndMenu();
         }
 
         /* Network Menu */
-        if (ImGui::BeginMenu("Network")) {
-            if (ImGui::MenuItem("Connect")) {
-                y_log_message(Y_LOG_LEVEL_DEBUG, "Clicked Network->connect");
-            }
-            else if (ImGui::MenuItem("Server Settings")) {
-                show_server_settings = true;
-            }
-            // else if (ImGui::MenuItem("Server Status")) {
+        // if (ImGui::BeginMenu("Network")) {
+        //     if (ImGui::MenuItem("Connect")) {
+        //         y_log_message(Y_LOG_LEVEL_DEBUG, "Clicked Network->connect");
+        //     }
+        //     else if (ImGui::MenuItem("Server Settings")) {
+        //         show_server_settings = true;
+        //     }
+        //     // else if (ImGui::MenuItem("Server Status")) {
 
-            // }
-            ImGui::EndMenu();
-        }
+        //     // }
+        //     ImGui::EndMenu();
+        // }
 
         /* Help Menu */
         if (ImGui::BeginMenu("Help")) {
@@ -139,8 +152,10 @@ bool show_menu_bar(enum view_type *view, DataCache ***cache, WCSettings* setting
                 #endif
                 std::string full_command = command + "https://docs.warecache.com";
                 std::system(full_command.c_str());
-                
-            }
+			}
+			else if ( ImGui::MenuItem("Debug Logs") ) {
+				show_debug_windows = !show_debug_windows;
+			}
             else if (ImGui::MenuItem("Contact Support")) {
 
             }

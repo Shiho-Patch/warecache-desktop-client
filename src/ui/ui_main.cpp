@@ -5,8 +5,9 @@
 #include <ui/ui_prj_view.h>
 #include <ui/ui_inv_view.h>
 #include <ui/ui_dashboard_view.h>
-#include <ui/ui_settings_view.h>
+#include <ui/ui_settings.h>
 #include <utils.h>
+#include <ui/ui_users.h>
 
 bool root_view(DataCache*** cache, WCSettings* settings, struct fonts_t fonts, bool db_connected){
     static enum view_type current_view = project_view;
@@ -15,31 +16,46 @@ bool root_view(DataCache*** cache, WCSettings* settings, struct fonts_t fonts, b
 
     /* Put the different items into columns*/
     static ImGuiTableFlags table_flags =
-        ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_Resizable |
+        ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingFixedSame |
         ImGuiTableFlags_BordersOuter | ImGuiTableFlags_BordersV |
         ImGuiTableFlags_Reorderable | ImGuiTableFlags_ContextMenuInBody;
 
+	float window_height = ImGui::GetWindowSize().y - (ImGui::GetStyle().WindowPadding.y*6);
+	float status_height = ImGui::GetStyle().WindowPadding.y + (ImGui::GetFontSize() * 2.5f);
+	float window_width  = ImGui::GetWindowSize().x - (ImGui::GetStyle().WindowPadding.x * 2);
+	float table_height = window_height - status_height;
+	ImVec2 view_dimensions = ImVec2(window_width, table_height);
+	ImVec2 status_dimensions = ImVec2(window_width, status_height);
+	
     switch (current_view) {
         case part_view:
-            show_part_view(*cache, table_flags);
+            show_part_view(*cache, table_flags, view_dimensions);
             break;
         case inventory_view:
-            show_inv_view(*cache, table_flags);
-            break;
+			show_inv_view(*cache, table_flags, view_dimensions);
+			break;
         case project_view:
-            show_prj_view(*cache, table_flags);
-            break;
+			show_prj_view(*cache, table_flags, view_dimensions);
+			break;
         case user_view:
-            // show_user_view();
-            break;
+			// show_users_view(*cache, settings, view_dimensions);
+			break;
         case dashboard_view:
-            // show_dashboard_view(*cache, table_flags);
-        default:
-            // show_dashboard_view(*cache, table_flags);
-            break;
+			// show_dashboard_view(*cache, settings, view_dimensions);
+			break;
+		case settings_view:
+			show_settings_view(cache, settings, view_dimensions);
+			break;
     }
 
-    ImGui::Dummy(ImVec2(0.0f, 8.0f));
+	// ImGui::Dummy(ImVec2(0, ImGui::GetStyle().WindowPadding.y));
+	ImGuiWindowFlags flags
+		= ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse;
+
+	// float bottom_pos = ImGui::GetWindowSize().y - ImGui::GetFrameHeightWithSpacing() - (ImGui::GetStyle().WindowPadding.y * 2);
+    // ImGui::SetCursorPosY(bottom_pos);
+	ImGui::BeginChild("##status_bar", status_dimensions, 0, flags );
+    ImGui::SeparatorText("Status");
 
     /* Check status of database connection */
     if( db_connected ){
@@ -48,6 +64,7 @@ bool root_view(DataCache*** cache, WCSettings* settings, struct fonts_t fonts, b
     else {
         ImGui::Text("\uec80 | Server Disconnected");
     }
+    ImGui::EndChild();
 
-    return quit;
+	return quit;
 }

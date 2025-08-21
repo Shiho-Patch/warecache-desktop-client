@@ -6,7 +6,8 @@ enum view_type {
   project_view,
   part_view,
   inventory_view,
-  user_view
+  user_view,
+	settings_view,
 };
 
 #endif

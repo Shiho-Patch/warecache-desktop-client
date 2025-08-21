@@ -21,9 +21,7 @@ static void sensor_register_window(bool* show, DataCache **cache, Sensor **senso
 
 
 
-
-
-void show_inv_view(DataCache **cache, ImGuiTableFlags table_flags) {
+void show_inv_view(DataCache** cache, ImGuiTableFlags table_flags, ImVec2 dimensions) {
 	ImGuiTabBarFlags tabbar_flags = ImGuiTabBarFlags_None;
 
     if( ImGui::BeginTable("view_split", 2, table_flags)) {
@@ -42,19 +40,6 @@ void show_inv_view(DataCache **cache, ImGuiTableFlags table_flags) {
 
         /* View all Containers on the left */
         ImGui::TableSetColumnIndex(0);
-        #if 0
-        ImGui::BeginChild("Container Selector", ImVec2(ImGui::GetContentRegionAvail().x * 0.95f, ImGui::GetContentRegionAvail().y * 0.95f));
-        if( nullptr != cache ) {
-            /* Get all containers available to display */
-            if (0 != cache_get_num_container(cache)) {
-                show_container_select_window(cache);
-            }
-            else {
-                ImGui::Text("No containers have been found. Ensure the container is powered on and connected.");
-            }
-        }
-        ImGui::EndChild();
-        #endif
         if( ImGui::BeginTabBar("Inventory Selectors", tabbar_flags)) {
         	if(ImGui::BeginTabItem("\ue9b0 Containers")) {
 		        if( nullptr != cache ) {
@@ -81,9 +66,11 @@ void show_inv_view(DataCache **cache, ImGuiTableFlags table_flags) {
  			ImGui::EndTabBar();
         }
 
-        ImGui::TableSetColumnIndex(1);
-        ImGui::BeginChild("Container Inventory",ImVec2(ImGui::GetContentRegionAvail().x * 0.95f, ImGui::GetContentRegionAvail().y*0.95f));
-        /* Sensor display for the containers */
+		ImGui::TableSetColumnIndex(1);
+        ImVec2 info_dimensions = ImVec2(ImGui::GetContentRegionAvail().x - ImGui::GetStyle().WindowPadding.x,
+                                    dimensions.y - ImGui::GetStyle().WindowPadding.y);
+		ImGui::BeginChild("Container Inventory", info_dimensions);
+		/* Sensor display for the containers */
         if( nullptr != cache ) {
             if( __builtin_expect( cache_get_num_container( cache ) > 0, 1 ) &&  (nullptr != cache_get_selected_container( cache ) ) ){
                 sensor_info_window(cache);
@@ -389,7 +376,6 @@ static void sensor_context_window(DataCache **cache, Sensor **sensor, uint16_t x
         snprintf(context_id, 63, "context_window_%d_%d", x, y);
 
         if (ImGui::BeginPopupContextItem(context_id) ){
-            printf("popup Context id: %s\n", context_id);
 
             if( ImGui::Button("Assign Part") ) {
                 // printf("Assigning part to sensor: %s\n", sn);

@@ -29,7 +29,7 @@ static void part_info_tab(DataCache **cache, char *ptype);
 void partinfo_window(DataCache **cache);
 
 
-void show_part_view( DataCache** cache, ImGuiTableFlags table_flags ){
+void show_part_view( DataCache** cache, ImGuiTableFlags table_flags, ImVec2 dimensions ){
 
 	if( ImGui::BeginTable("view_split", 2, table_flags) ){
 
@@ -40,8 +40,10 @@ void show_part_view( DataCache** cache, ImGuiTableFlags table_flags ){
 		ImGui::TableNextRow();
 
 		ImGui::TableSetColumnIndex(0);
+		ImVec2 search_dimensions = ImVec2(ImGui::GetContentRegionAvail().x - ImGui::GetStyle().WindowPadding.x,
+									dimensions.y - ImGui::GetStyle().WindowPadding.y);
 		/* Show project view */
-		ImGui::BeginChild("Part Type Selector", ImVec2(ImGui::GetContentRegionAvail().x * 0.95f, ImGui::GetContentRegionAvail().y * 0.95f ));
+		ImGui::BeginChild("Part Type Selector", search_dimensions);
 		if( nullptr != cache ){
 			show_part_select_window(cache );
 		}
@@ -50,8 +52,9 @@ void show_part_view( DataCache** cache, ImGuiTableFlags table_flags ){
 
 		/* Info view on the right */
 		ImGui::TableSetColumnIndex(1);
-
-		ImGui::BeginChild("Part Type Information", ImVec2(ImGui::GetContentRegionAvail().x * 0.95f, ImGui::GetContentRegionAvail().y*0.95f));
+		ImVec2 info_dimensions = ImVec2(ImGui::GetContentRegionAvail().x - ImGui::GetStyle().WindowPadding.x,
+		             					  dimensions.y - ImGui::GetStyle().WindowPadding.y);
+		ImGui::BeginChild("Part Type Information", info_dimensions);
 
 		/* Get selected part type cache info */
 		if( nullptr != cache ){
@@ -550,12 +553,13 @@ static void part_info_tab(DataCache **cache, char *ptype){
 
 
 						if( selected ){
-							/* Open popup for part info */
-							ImGui::OpenPopup("PartInfo");
+
 							y_log_message(Y_LOG_LEVEL_DEBUG, "%s was selected", mpn);
 							cache_unselect_part(cache);
 							printf("Selected: %s:%lu\n", ptype, ipn);
-							cache_select_part(cache, ptype, ipn );
+							cache_select_part(cache, ptype, ipn);
+							/* Open popup for part info */
+							ImGui::OpenPopup("PartInfo");
 							selected = false;
 						}
 

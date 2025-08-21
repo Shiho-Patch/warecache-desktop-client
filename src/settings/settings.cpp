@@ -10,7 +10,8 @@ const unsigned int default_server_port = 443;
 const enum view_type default_view = project_view;
 const char *api_version = "v1";
 const uint16_t default_log_level = Y_LOG_LEVEL_INFO;
-const uint32_t default_log_output = Y_LOG_MODE_CONSOLE;
+const uint32_t       default_log_output     = Y_LOG_MODE_CONSOLE;
+const char* default_username = "";
 
 
 WCSettings::WCSettings(std::filesystem::path filename) {
@@ -40,7 +41,9 @@ bool WCSettings::parse() {
     std::optional<bool> parsed_server_https = this->data["server"]["https"].value<bool>();
     std::optional<enum view_type> parsed_ui_default_view = this->data["ui"]["default_view"].value<enum view_type>();
     std::optional<uint16_t> parsed_log_level = this->data["log"]["level"].value<uint16_t>();
-    std::optional<uint32_t> parsed_log_output = this->data["log"]["output"].value<uint32_t>();
+	std::optional<uint32_t> parsed_log_output = this->data["log"]["output"].value<uint32_t>();
+    std::optional<std::string> parsed_user_username = this->data["user"]["username"].value<std::string>();
+
 
     /* Server Address */
     if (parsed_server_address) {
@@ -106,9 +109,19 @@ bool WCSettings::parse() {
         this->log.output = default_log_output;
         y_log_message(Y_LOG_LEVEL_WARNING, "UI Default view missing");
         return false;
-    }
+	}
 
-    return true;
+	/* User */
+	if ( parsed_user_username ) {
+		this->user.username = *parsed_user_username;
+		y_log_message(Y_LOG_LEVEL_DEBUG, "Saved username: %s", this->user.username.c_str());
+	}
+	else {
+		this->user.username = default_username;
+		y_log_message(Y_LOG_LEVEL_DEBUG, "No saved username");
+	}
+
+	return true;
 }
 
 void WCSettings::set_default(){
@@ -117,8 +130,16 @@ void WCSettings::set_default(){
     this->server.port = default_server_port;
     this->ui.default_view = default_view;
     this->log.level = default_log_level;
-    this->log.output = default_log_output;
+	this->log.output           = default_log_output;
+	this->user.username        = default_username;
 }
+
+WCSettings get_default_settings() {
+	WCSettings defaults = WCSettings("");
+	defaults.set_default();
+	return defaults;
+}
+
 
 void WCSettings::change_settings_file(const char *filename){
     this->filename = filename;
@@ -180,6 +201,15 @@ ConfigFfi WCSettings::get_server_cfg(){
     return cfg;
 }
 
+std::string WCSettings::get_user_username() {
+	return this->user.username;
+}
+
+std::string WCSettings::get_user_token() {
+	return this->user.token;
+}
+
+
 void WCSettings::set_server_name(char *addr){
     this->server.address = addr;
 }
@@ -232,6 +262,14 @@ void WCSettings::set_log_output(uint32_t output){
     this->log.output = setting;
 }
 
+void WCSettings::set_user_username(std::string username) {
+	this->user.username = username;
+}
+
+void WCSettings::set_user_token(std::string token) {
+	this->user.token = token;
+}
+
 /* Private functions */
 
 /* Convert internal items to toml */
@@ -252,6 +290,11 @@ void WCSettings::to_toml(){
             "log", toml::table {
                 {"level", this->log.level},
                 {"output", this->log.output}
+            }
+        },
+        {
+			"user", toml::table {
+				{"username", this->user.username}
             }
         }
         

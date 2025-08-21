@@ -151,7 +151,10 @@ static int thread_ui(std::shared_ptr<DataCache***> cache, std::shared_ptr<WCSett
 	bool             bool_root_window  = true;
 	ImGuiWindowFlags root_window_flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove
 	                                   | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse
-	                                   | ImGuiWindowFlags_MenuBar;
+	                                   | ImGuiWindowFlags_MenuBar
+	                                   | ImGuiWindowFlags_NoScrollbar
+	                                   | ImGuiWindowFlags_NoScrollWithMouse
+	                                   | ImGuiWindowFlags_NoBringToFrontOnFocus;
 
 	float font_size = 16.0f;
 
@@ -396,6 +399,7 @@ int main(int, char**) {
 	ImPlot::CreateContext();
 	ImGuiIO& io = ImGui::GetIO();
 	(void)io;
+	io.IniFilename = nullptr;
 	//	io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 	io.BackendFlags   |= ImGuiBackendFlags_RendererHasTextures;
 	/* Set ImGui color style */
