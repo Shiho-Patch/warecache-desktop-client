@@ -20,16 +20,26 @@ static const char *part_status_str[(uint64_t)PartStatus::MaxStatus] = {
 	"Obsolete"
 };
 
+/* Info for part tab to show for open views*/
+struct PartTabObj {
+	Part** part; /* Part to display */
+	bool   open;	/* Whether tab is open*/
+	bool   edit_flag;   /* Whether part is being edited */
+};
+
+static std::vector<PartTabObj> part_tab_items;
+
 
 static void show_part_select_window(DataCache **cache );
 static void display_parts( DataCache** cache, char* ptype, bool* clicked );
 static void part_analytic_tab(DataCache **cache, char *ptype);
 static void part_data_window(DataCache **cache );
 static void part_info_tab(DataCache **cache, char *ptype);
-void partinfo_window(DataCache **cache);
+void        partinfo_window(DataCache** cache);
+static void partinfo_tab(DataCache** cache, Part** selected_item);
 
 
-void show_part_view( DataCache** cache, ImGuiTableFlags table_flags, ImVec2 dimensions ){
+void show_part_view(DataCache** cache, ImGuiTableFlags table_flags, ImVec2 dimensions) {
 
 	if( ImGui::BeginTable("view_split", 2, table_flags) ){
 
@@ -65,7 +75,6 @@ void show_part_view( DataCache** cache, ImGuiTableFlags table_flags, ImVec2 dime
 		ImGui::EndTable();
 
 	}
-
 }
 
 static void show_part_select_window(DataCache** cache ){
@@ -267,7 +276,7 @@ void DisplayNode( DataCache** cache, char* ptype, Part** part ){
 
 static void part_data_window(DataCache** cache ){
 	/* Show BOM/Information View */
-	ImGuiTabBarFlags tabbar_flags = ImGuiTabBarFlags_None;
+	ImGuiTabBarFlags tabbar_flags = ImGuiTabBarFlags_FittingPolicyScroll;
 
 	char** ptype = cache_get_selected_part_type(cache);
 
@@ -281,6 +290,30 @@ static void part_data_window(DataCache** cache ){
 			if( ImGui::BeginTabItem("Info") ){
 				part_info_tab( cache, *ptype );
 				ImGui::EndTabItem();
+			}
+			for (auto p = part_tab_items.begin(); p != part_tab_items.end();) {
+				ImGuiTabItemFlags f = ImGuiTabItemFlags_NoCloseWithMiddleMouseButton;
+				if ( p->edit_flag ) {
+					f |= ImGuiTabItemFlags_UnsavedDocument;
+				}
+				char** name = part_get_mpn(p->part);
+				// printf("Part tab items: %ld\n", part_tab_items.size());
+
+				if ( ImGui::BeginTabItem(*name, &p->open, f) ) {
+					partinfo_tab(cache, p->part);
+					ImGui::EndTabItem();
+				}
+				if ( !p->open ) {
+					y_log_message(Y_LOG_LEVEL_DEBUG, "Closing part tab item: %s", *name);
+					while ( p != part_tab_items.end() ) {
+						free_part(p->part);
+						p = part_tab_items.erase(p);
+					}
+				}
+				else {
+					++p;
+				}
+				free(*name);
 			}
 
 			ImGui::EndTabBar();
@@ -560,6 +593,14 @@ static void part_info_tab(DataCache **cache, char *ptype){
 							cache_select_part(cache, ptype, ipn);
 							/* Open popup for part info */
 							ImGui::OpenPopup("PartInfo");
+							/* Add to tab items */
+							PartTabObj new_tab = {
+								.part = cache_get_part(cache, ptype, ipn),
+								.open = true,
+								.edit_flag = false
+							};
+							part_tab_items.push_back(new_tab);
+
 							selected = false;
 						}
 
@@ -577,7 +618,7 @@ static void part_info_tab(DataCache **cache, char *ptype){
 				}
 			}
 			/* Popup window for Part info */
-			partinfo_window( cache );
+			// partinfo_window( cache );
 			free(part_ipns);
 		}
 		else{
@@ -740,4 +781,227 @@ void partinfo_window( DataCache** cache ){
 		ImGui::EndPopup();
 	}
 
+}
+
+static void partinfo_tab(DataCache** cache, Part** selected_item) {
+
+
+	ImGui::BeginChild("PartInfo", ImGui::GetContentRegionAvail(), ImGuiChildFlags_None,
+	                  ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse);
+	ImGui::SeparatorText("Part Info");
+
+	if ( NULL != selected_item ) {
+
+		uint64_t   ipn     = part_get_ipn(selected_item);
+		uint64_t   q       = 0;    // = part_get_q( selected_item );
+		PartStatus status  = part_get_status(selected_item);
+		char**     mfg_ptr = part_get_mfg(selected_item);
+		char**     mpn_ptr = part_get_mpn(selected_item);
+		char**     ptype   = part_get_ptype(selected_item);
+		char*      mfg     = *mfg_ptr;
+		char*      mpn     = *mpn_ptr;
+
+		if ( !cache_get_part_all_sensor_quantity(cache, *ptype, ipn, &q) ) {
+			y_log_message(Y_LOG_LEVEL_ERROR, "Could not get quantity for %s:%u", ptype, ipn);
+		}
+		std::string table_name_id = "Part Info for ";
+		table_name_id += *ptype;
+		table_name_id += "|";
+		table_name_id +=  mpn;
+		if ( ImGui::BeginTable(table_name_id.c_str(), 2, ImGuiTableFlags_BordersInner) ) {
+			ImGui::TableSetupColumn("##Name", ImGuiTableColumnFlags_NoHide|ImGuiTableColumnFlags_WidthFixed);
+			ImGui::TableSetupColumn("##Info", ImGuiTableColumnFlags_NoHide
+			                                      | ImGuiTableColumnFlags_WidthStretch);
+			ImGui::TableNextRow();
+			ImGui::TableSetColumnIndex(0);
+
+			ImGui::Text("Part Type");
+
+			ImGui::TableSetColumnIndex(1);
+
+			ImGui::Text("%s", *ptype);
+			ImGui::TableNextRow();
+
+			ImGui::TableSetColumnIndex(0);
+			ImGui::Text("Part Number");
+			ImGui::TableSetColumnIndex(1);
+
+			ImGui::Text("%s", mpn);
+			free_string(mpn_ptr);
+			ImGui::TableNextRow();
+
+			ImGui::TableSetColumnIndex(0);
+			ImGui::Text("Manufacturer");
+			ImGui::TableSetColumnIndex(1);
+			ImGui::Text("%s", mfg);
+			free_string(mfg_ptr);
+			ImGui::TableNextRow();
+
+
+			ImGui::TableSetColumnIndex(0);
+			ImGui::Text("Lifecycle Status");
+			ImGui::TableSetColumnIndex(1);
+
+			switch ( status ) {
+				case PartStatus::Prod:
+					ImGui::Text("Production");
+					break;
+				case PartStatus::Nrnd:
+					ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),
+					                   "Not Recommended for New Designs");
+					break;
+				case PartStatus::LastTimeBuy:
+					ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "Last Time Buy");
+					break;
+				case PartStatus::Obsolete:
+					ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "Obsolete");
+					break;
+				case PartStatus::Unknown:
+				default:
+					/* FALLTHRU */
+					ImGui::TextColored(ImVec4(1.0f, 0.8117647f, 0.0f, 1.0f), "Unknown");
+					break;
+			}
+
+			// ImGui::TableNextRow();
+
+
+			// ImGui::TableSetColumnIndex(0);
+			// ImGui::TableSetColumnIndex(1);
+			// ImGui::TableNextRow();
+
+			ImGui::EndTable();
+		}
+
+
+		ImGui::SeparatorText("Part Fields");
+		if ( ImGui::BeginTable((table_name_id + "pfields").c_str(), 2, ImGuiTableFlags_BordersInner) ) {
+			ImGui::TableSetupColumn("##Name", ImGuiTableColumnFlags_NoHide|ImGuiTableColumnFlags_WidthFixed);
+			ImGui::TableSetupColumn("##Info", ImGuiTableColumnFlags_NoHide
+			                                      | ImGuiTableColumnFlags_WidthStretch);
+
+			size_t ninfo = part_info_get_len(selected_item);
+			char** info_fields;
+			part_get_info_keys(selected_item, &info_fields);
+			for ( unsigned int i = 0; i < ninfo; i++ ) {
+				char** val = part_get_info_val(selected_item, info_fields[i]);
+				ImGui::TableNextRow();
+				ImGui::TableSetColumnIndex(0);
+
+				ImGui::Text("%s", info_fields[i]);
+				ImGui::TableSetColumnIndex(1);
+				ImGui::Text("%s", *val);
+
+				free_string(val);
+			}
+
+			if ( ninfo ) {
+				free_string_vec(&info_fields, ninfo);
+			}
+
+			ImGui::EndTable();
+		}
+
+
+		/* Get all sensors related to part */
+		ImGui::SeparatorText("Sensors");
+		Sensor** sensors;
+		size_t   nsensors = cache_part_get_all_sensor(cache, *ptype, ipn, &sensors);
+		if( nsensors > 0 ) {
+			if ( ImGui::BeginTable((table_name_id + "sensors").c_str(), 2, ImGuiTableFlags_BordersInner) ) {
+				ImGui::TableSetupColumn("Serial Number", ImGuiTableColumnFlags_NoHide|ImGuiTableColumnFlags_WidthFixed);
+				ImGui::TableSetupColumn("Quantity", ImGuiTableColumnFlags_NoHide
+				                                        | ImGuiTableColumnFlags_WidthStretch);
+				ImGui::TableHeadersRow();
+				ImGui::TableNextRow();
+				ImGui::TableSetColumnIndex(0);
+
+				char**   sensor_serial;
+				uint64_t quantity;
+				for ( size_t i = 0; i < nsensors; i++ ) {
+					sensor_serial = sensor_get_serial(&sensors[i]);
+					quantity = sensor_get_quantity(&sensors[i]);
+
+					ImGui::TableNextRow();
+					ImGui::TableSetColumnIndex(0);
+					ImGui::Text("%s", *sensor_serial);
+					ImGui::TableSetColumnIndex(1);
+					ImGui::Text("%lu", quantity);
+
+					free(*sensor_serial);
+					free_sensor( &sensors[i] );
+				}
+				ImGui::EndTable();
+			}
+		}
+		else {
+			ImGui::Text("No Sensors Found");
+		}
+
+		ImGui::SeparatorText("Distributors");
+		size_t ndist = part_dist_get_len(selected_item);
+		char** dist_names;
+		dist_names = part_dist_get_names(selected_item);
+		if ( ndist > 0 ) {
+			if ( ImGui::BeginTable((table_name_id + "distrubutors").c_str(), 2, ImGuiTableFlags_BordersInner) ) {
+				ImGui::TableSetupColumn("Distributor Name", ImGuiTableColumnFlags_NoHide|ImGuiTableColumnFlags_WidthFixed);
+				ImGui::TableSetupColumn("Price Breaks", ImGuiTableColumnFlags_NoHide
+				                                        | ImGuiTableColumnFlags_WidthStretch);
+				ImGui::TableHeadersRow();
+
+				for ( unsigned int i = 0; i < ndist; i++ ) {
+					char** dist_pn = part_get_dist_pn(selected_item, dist_names[i]);
+
+					ImGui::TableNextRow();
+					ImGui::TableSetColumnIndex(0);
+
+					ImGui::Text("%s", dist_names[i]);
+					ImGui::TableSetColumnIndex(1);
+
+					ImGui::Text("%s", *dist_pn);
+
+					// ImGui::TableNextRow();
+					// ImGui::TableSetColumnIndex(1);
+					ImGui::SeparatorText("Price Breaks");
+					ImGui::Indent();
+
+					uint64_t* pbreaks;
+					size_t    nbreaks = part_dist_get_pb_quantities(selected_item, dist_names[i], &pbreaks);
+
+					if ( ImGui::BeginTable((table_name_id + "distrubutors").c_str(), 2, ImGuiTableFlags_BordersInner) ) {
+						ImGui::TableSetupColumn("Distributor Name", ImGuiTableColumnFlags_NoHide|ImGuiTableColumnFlags_WidthFixed);
+						ImGui::TableSetupColumn("Price Breaks", ImGuiTableColumnFlags_NoHide
+																| ImGuiTableColumnFlags_WidthStretch);
+						ImGui::TableHeadersRow();
+
+						for ( unsigned int j = 0; j < nbreaks; j++ ) {
+							ImGui::TableNextRow();
+							ImGui::TableSetColumnIndex(0);
+							ImGui::Text("Quantity: %ld:", pbreaks[j]);
+							ImGui::TableSetColumnIndex(1);
+							ImGui::Text("Price: $%0.6lf", part_dist_get_pb(selected_item, dist_names[i], pbreaks[j]));
+						}
+						ImGui::EndTable();
+					}
+					ImGui::Unindent();
+					// ImGui::Spacing();
+
+					free_u64_vec(pbreaks, nbreaks);
+					free_string(dist_pn);
+				}
+				free_string_vec(&dist_names, ndist);
+
+				ImGui::EndTable();
+			}
+		}
+		else {
+			ImGui::Text("No Distributor Information Found");
+		}
+
+	}
+	else {
+		ImGui::Text("Part Number not found");
+	}
+
+	ImGui::EndChild();
 }
