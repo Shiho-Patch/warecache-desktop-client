@@ -297,18 +297,15 @@ static void part_data_window(DataCache** cache ){
 					f |= ImGuiTabItemFlags_UnsavedDocument;
 				}
 				char** name = part_get_mpn(p->part);
-				// printf("Part tab items: %ld\n", part_tab_items.size());
 
 				if ( ImGui::BeginTabItem(*name, &p->open, f) ) {
 					partinfo_tab(cache, p->part);
 					ImGui::EndTabItem();
 				}
 				if ( !p->open ) {
-					y_log_message(Y_LOG_LEVEL_DEBUG, "Closing part tab item: %s", *name);
-					while ( p != part_tab_items.end() ) {
-						free_part(p->part);
-						p = part_tab_items.erase(p);
-					}
+					y_log_message(Y_LOG_LEVEL_INFO, "Closing part tab item: %s", *name);
+					free_part(p->part);
+					p = part_tab_items.erase(p);
 				}
 				else {
 					++p;
@@ -426,7 +423,7 @@ static void part_analytic_tab(DataCache **cache, char *ptype){
 			if( ImGui::BeginTable("LowStockParts", 4, table_flags) ){
 				ImGui::TableSetupColumn("Manufacturer", ImGuiTableColumnFlags_PreferSortAscending);
 				ImGui::TableSetupColumn("MPN", ImGuiTableColumnFlags_PreferSortAscending);
-				ImGui::TableSetupColumn("Lifecycle", ImGuiTableColumnFlags_PreferSortAscending);
+				//ImGui::TableSetupColumn("Lifecycle", ImGuiTableColumnFlags_PreferSortAscending);
 				ImGui::TableSetupColumn("Quantitiy", ImGuiTableColumnFlags_PreferSortAscending);
 				ImGui::TableHeadersRow();
 
@@ -784,12 +781,6 @@ void partinfo_window( DataCache** cache ){
 }
 
 static void partinfo_tab(DataCache** cache, Part** selected_item) {
-
-
-	ImGui::BeginChild("PartInfo", ImGui::GetContentRegionAvail(), ImGuiChildFlags_None,
-	                  ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse);
-	ImGui::SeparatorText("Part Info");
-
 	if ( NULL != selected_item ) {
 
 		uint64_t   ipn     = part_get_ipn(selected_item);
@@ -800,6 +791,17 @@ static void partinfo_tab(DataCache** cache, Part** selected_item) {
 		char**     ptype   = part_get_ptype(selected_item);
 		char*      mfg     = *mfg_ptr;
 		char*      mpn     = *mpn_ptr;
+
+
+		std::string id = "Part Info";
+		id += *ptype;
+		id += mfg;
+		id += mpn;
+
+		ImGui::BeginChild(id.c_str(), ImGui::GetContentRegionAvail(), ImGuiChildFlags_None,
+						ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse);
+		ImGui::SeparatorText("Part Info");
+
 
 		if ( !cache_get_part_all_sensor_quantity(cache, *ptype, ipn, &q) ) {
 			y_log_message(Y_LOG_LEVEL_ERROR, "Could not get quantity for %s:%u", ptype, ipn);
@@ -905,7 +907,7 @@ static void partinfo_tab(DataCache** cache, Part** selected_item) {
 
 		/* Get all sensors related to part */
 		ImGui::SeparatorText("Sensors");
-		Sensor** sensors;
+		Sensor*** sensors;
 		size_t   nsensors = cache_part_get_all_sensor(cache, *ptype, ipn, &sensors);
 		if( nsensors > 0 ) {
 			if ( ImGui::BeginTable((table_name_id + "sensors").c_str(), 2, ImGuiTableFlags_BordersInner) ) {
@@ -919,8 +921,8 @@ static void partinfo_tab(DataCache** cache, Part** selected_item) {
 				char**   sensor_serial;
 				uint64_t quantity;
 				for ( size_t i = 0; i < nsensors; i++ ) {
-					sensor_serial = sensor_get_serial(&sensors[i]);
-					quantity = sensor_get_quantity(&sensors[i]);
+					sensor_serial = sensor_get_serial(sensors[i]);
+					quantity = sensor_get_quantity(sensors[i]);
 
 					ImGui::TableNextRow();
 					ImGui::TableSetColumnIndex(0);
@@ -929,7 +931,7 @@ static void partinfo_tab(DataCache** cache, Part** selected_item) {
 					ImGui::Text("%lu", quantity);
 
 					free(*sensor_serial);
-					free_sensor( &sensors[i] );
+					free_sensor( sensors[i] );
 				}
 				ImGui::EndTable();
 			}
@@ -998,10 +1000,10 @@ static void partinfo_tab(DataCache** cache, Part** selected_item) {
 			ImGui::Text("No Distributor Information Found");
 		}
 
+		ImGui::EndChild();
 	}
 	else {
 		ImGui::Text("Part Number not found");
 	}
 
-	ImGui::EndChild();
 }
