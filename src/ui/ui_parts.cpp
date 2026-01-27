@@ -14,9 +14,9 @@
 #include <yder.h>
 
 #define NEWPART_SPACING 250
-
+const ImGuiComboFlags comboflags = ImGuiComboFlags_HeightRegular | ImGuiComboFlags_WidthFitPreview;
 void new_part_window(bool *show, DataCache **cache){
-
+	static bool first_run = true;
     static Part **part = nullptr;
     /* For entering in dynamic fields */
     static unsigned int ninfo = 0;
@@ -48,11 +48,12 @@ void new_part_window(bool *show, DataCache **cache){
 			"Last Time Buy",
 			"Obsolete"
 	};
-	static const char* status_sel_string = NULL;
+    static const char* status_sel_string = NULL;
+
 
     /* Reset the status selection index */
 	if( !(status_sel_idx >= 0 && status_sel_idx < ((uint64_t)PartStatus::MaxStatus)) ){
-		status_sel_idx = 0;
+		status_sel_idx = 1;
 	}
 
 	/* Get the status string */
@@ -69,7 +70,9 @@ void new_part_window(bool *show, DataCache **cache){
                              | ImGuiWindowFlags_NoCollapse;
 	if( ImGui::Begin("New Part Popup", show, flags ) ){
 
-		ImGui::SetWindowFocus("New Part Popup");
+		if (!ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel)) {
+			ImGui::SetWindowFocus("New Part Popup");
+		}
 
 		ImGui::Text("Enter part details below");
 		ImGui::Separator();
@@ -94,8 +97,8 @@ void new_part_window(bool *show, DataCache **cache){
 
 		ImGui::Text("Part Status");
 		ImGui::SameLine(NEWPART_SPACING);
-		if( ImGui::BeginCombo("##new-part-status", status_sel_string, 0 ) ){
-			for( int i = 0; i < IM_ARRAYSIZE( status_options ); i++){
+        if ( ImGui::BeginCombo("##new-part-status", status_sel_string, comboflags) ) {
+            for( int i = 0; i < IM_ARRAYSIZE( status_options ); i++){
 				const bool is_selected = ( status_sel_idx == i );
 				if( ImGui::Selectable(status_options[i], is_selected ) ){
 					status_sel_idx = i;
@@ -105,7 +108,7 @@ void new_part_window(bool *show, DataCache **cache){
 				}
 			}
 			ImGui::EndCombo();
-		}
+        }
 
         /* Inputs for fields */
         ImGui::Text("Number of custom part fields");
@@ -358,7 +361,9 @@ void edit_part_window(bool *show, DataCache **cache) {
                              | ImGuiWindowFlags_NoCollapse;
 	if( ImGui::Begin("Edit Part Popup", show, flags ) ){
 
-		ImGui::SetWindowFocus("EDit Part Popup");
+		if (!ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel)) {
+			ImGui::SetWindowFocus("Edit Part Popup");
+		}
 
 		ImGui::Text("Enter part details below");
 		ImGui::Separator();
