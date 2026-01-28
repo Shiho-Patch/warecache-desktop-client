@@ -58,7 +58,7 @@ static void login_display(WCSettings* settings) {
 		ImGui::InputText("##UsernameEntry", &username, ImGuiInputTextFlags_None);
 
 		ImGui::TableSetColumnIndex(1);
-		ImGui::InputText("##PasswordEntry", &username, ImGuiInputTextFlags_Password);
+		ImGui::InputText("##PasswordEntry", &password, ImGuiInputTextFlags_Password);
 
 
 		ImGui::EndTable();

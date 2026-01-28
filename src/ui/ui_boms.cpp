@@ -723,8 +723,6 @@ uint64_t new_bom_window_with_prj(bool* show_window, DataCache** cache, Prj** prj
 			line_q_ident = "##line_q" + std::to_string(i);
 
 			ImGui::Text("#%d", i+1);
-
-			ImGui::Text("#%d", i+1);
 			ImGui::Text("Part Type");
 			ImGui::SameLine();
 			ImGui::InputText(line_ptype_ident.c_str(), &(*line_ptype_itr), ImGuiInputTextFlags_CharsNoBlank  );
@@ -793,7 +791,6 @@ uint64_t new_bom_window_with_prj(bool* show_window, DataCache** cache, Prj** prj
             nparts = 0;
             y_log_message(Y_LOG_LEVEL_DEBUG, "Cleared out BOM, exiting window");
             *show_window = false;
-            ImGui::End();
             bom_ipn = 0;
         }
 		ImGui::End();

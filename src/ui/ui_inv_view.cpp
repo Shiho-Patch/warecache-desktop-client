@@ -55,7 +55,7 @@ void show_inv_view(DataCache** cache, ImGuiTableFlags table_flags, ImVec2 dimens
          	}
           	if( ImGui::BeginTabItem("Sensors")) {
            		// ImGui::Text("Implementing sensor view...");
-             	if( cache_get_num_sensor(cache) >= 0) {
+             	if( cache_get_num_sensor(cache) > 0) {
              		show_sensor_select_window(cache);
               	}
                	else {
@@ -91,10 +91,7 @@ static void show_container_select_window(DataCache **cache){
 								   ImGuiTableFlags_BordersOuterH | \
 								   ImGuiTableFlags_Resizable | \
 								   ImGuiTableFlags_RowBg | \
-								   ImGuiTableFlags_NoBordersInBody | \
-								   ImGuiTreeNodeFlags_OpenOnArrow | \
-								   ImGuiTreeNodeFlags_OpenOnDoubleClick | \
-								   ImGuiTreeNodeFlags_SpanFullWidth;
+								   ImGuiTableFlags_NoBordersInBody;
 
     /* Table for displaying all containers, selecting between them */
     ImGui::Text("Containers");
@@ -143,10 +140,7 @@ static void show_sensor_select_window(DataCache **cache) {
 								   ImGuiTableFlags_BordersOuterH | \
 								   ImGuiTableFlags_Resizable | \
 								   ImGuiTableFlags_RowBg | \
-								   ImGuiTableFlags_NoBordersInBody | \
-								   ImGuiTreeNodeFlags_OpenOnArrow | \
-								   ImGuiTreeNodeFlags_OpenOnDoubleClick | \
-								   ImGuiTreeNodeFlags_SpanFullWidth;
+								   ImGuiTableFlags_NoBordersInBody;
 
     /* Table for displaying all containers, selecting between them */
     ImGui::Text("Sensors");
@@ -252,24 +246,14 @@ static void sensor_info_window(DataCache **cache){
             memset(last_container_sn, '\0', 256);
             strncpy(last_container_sn, sn, 256);
             printf("Resetting show_context_menu\n");
-            if(show_context_menu != nullptr) {
-                /* Free everything else */
-                for( uint16_t i = 0; i < ydim; i++) {
-                    if( show_context_menu[i] != nullptr) {
-                        free(show_context_menu[i]);
-                    }
-                }
-                free(show_context_menu);
-            }
+            free(show_context_menu);
 
-            show_context_menu = (bool **)calloc(ydim, sizeof(bool *));
-
-            if( show_context_menu != nullptr){
-                for( uint16_t i = 0; i < ydim; i++) {
-                    show_context_menu[i] = (bool *)calloc(xdim, sizeof(bool));
-                    for( uint16_t j = 0; j < xdim; j++){
-                        show_context_menu[i][j] = false;
-                    }
+            /* Single allocation: row pointers followed by contiguous bool data */
+            show_context_menu = (bool **)calloc(1, ydim * sizeof(bool*) + (size_t)ydim * xdim * sizeof(bool));
+            if( show_context_menu != nullptr ){
+                bool *data = (bool*)(show_context_menu + ydim);
+                for( uint16_t i = 0; i < ydim; i++ ){
+                    show_context_menu[i] = data + i * xdim;
                 }
             }
         }
@@ -430,18 +414,18 @@ static void sensor_register_window(bool* show, DataCache **cache, Sensor **senso
     static uint64_t ipn = 0;
 
     char**  ptypes;
-    static size_t ptype_sel_idx = -1;
+    static int ptype_sel_idx = -1;
     static const char *ptype_sel_string = NULL;
     size_t nptypes = cache_get_part_type_names(cache, &ptypes);
 
     char**  mpns;
-    static size_t mpn_sel_idx = -1;
+    static int mpn_sel_idx = -1;
     static const char *mpn_sel_string = NULL;
     static size_t nmpns = 0;
 
 
     /* Reset the selection index */
-    if( !(ptype_sel_idx >= 0 && ptype_sel_idx < nptypes ) ){
+    if( !(ptype_sel_idx >= 0 && ptype_sel_idx < (int)nptypes ) ){
         ptype_sel_idx = 0;
     }
 
@@ -452,7 +436,7 @@ static void sensor_register_window(bool* show, DataCache **cache, Sensor **senso
     if ( ptype_sel_string != nullptr) {
         nmpns = cache_get_part_mpns(cache, ptype_sel_string, & mpns);
 
-        if (!(mpn_sel_idx >= 0 && mpn_sel_idx < nmpns)) {
+        if (!(mpn_sel_idx >= 0 && mpn_sel_idx < (int)nmpns)) {
             mpn_sel_idx = 0;
         }
 
@@ -476,7 +460,7 @@ static void sensor_register_window(bool* show, DataCache **cache, Sensor **senso
         ImGui::Text("Part Type");
         ImGui::SameLine(INVINFO_SPACING);
         if( ImGui::BeginCombo("##register-sensor-ptype", ptype_sel_string, 0 ) ){
-            for( size_t i = 0; i < nptypes; i++){
+            for( int i = 0; i < (int)nptypes; i++){
                 const bool is_selected = ( ptype_sel_idx == i );
                 if( ImGui::Selectable(ptypes[i], is_selected ) ){
                     ptype_sel_idx = i;
@@ -491,7 +475,7 @@ static void sensor_register_window(bool* show, DataCache **cache, Sensor **senso
         ImGui::Text("Part Number");
         ImGui::SameLine(INVINFO_SPACING);
         if( ImGui::BeginCombo("##register-sensor-mpn", mpn_sel_string, 0 ) ){
-            for( size_t i = 0; i < nmpns; i++){
+            for( int i = 0; i < (int)nmpns; i++){
                 const bool is_selected = ( mpn_sel_idx == i );
                 if( ImGui::Selectable(mpns[i], is_selected ) ){
                     mpn_sel_idx = i;
@@ -525,12 +509,16 @@ static void sensor_register_window(bool* show, DataCache **cache, Sensor **senso
         ImGui::SameLine();
 
         if( ImGui::Button("Cancel") ){
-            mpn_sel_idx= -1;
-            ptype_sel_idx = -1;
-            ptype_sel_string = nullptr;
-            mpn_sel_string = nullptr;
             *show = false;
         }
         ImGui::End();
+    }
+
+    /* Reset state when window closes (Apply, Cancel, or X button) */
+    if( !(*show) ){
+        mpn_sel_idx = -1;
+        ptype_sel_idx = -1;
+        ptype_sel_string = nullptr;
+        mpn_sel_string = nullptr;
     }
 }
