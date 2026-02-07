@@ -243,7 +243,7 @@ void DisplayNode( DataCache** cache, char* ptype, Part** part ){
 
 	/* Get text strings for part status */
 	switch ( status ) {
-		case Lifecycle::Prod:
+		case Lifecycle::Production:
 			ImGui::Text("Production");
 			break;
 		// case pstat_low_stock:
@@ -556,7 +556,7 @@ static void part_info_tab(DataCache **cache, char *ptype){
 						/* Status */
 						ImGui::TableSetColumnIndex(4);
 						switch ( status ) {
-							case Lifecycle::Prod:
+							case Lifecycle::Production:
 								ImGui::Text("Production");
 								break;
 							// case pstat_low_stock:
@@ -657,7 +657,7 @@ void partinfo_window( DataCache** cache ){
 			ImGui::Text("Part Status:");
 			ImGui::SameLine(PARTINFO_SPACING);
 			switch ( status ) {
-				case Lifecycle::Prod:
+				case Lifecycle::Production:
 					ImGui::Text("Production");
 					break;
 				// case pstat_low_stock:
@@ -845,7 +845,7 @@ static void partinfo_tab(DataCache** cache, Part** selected_item) {
 			ImGui::TableSetColumnIndex(1);
 
 			switch ( status ) {
-				case Lifecycle::Prod:
+				case Lifecycle::Production:
 					ImGui::Text("Production");
 					break;
 				case Lifecycle::Nrnd:
