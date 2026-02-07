@@ -12,7 +12,7 @@
 
 #define PARTINFO_SPACING	300
 
-static const char *part_status_str[(uint64_t)PartStatus::MaxStatus] = {
+static const char *part_status_str[(uint64_t)Lifecycle::MaxStatus] = {
 	"Unknown",
 	"Production",
 	"NRND",
@@ -213,7 +213,7 @@ void DisplayNode( DataCache** cache, char* ptype, Part** part ){
     /* Part fields, information gathering */
 	uint64_t ipn = part_get_ipn( part );
     uint64_t q = part_get_q( part );
-    PartStatus status = part_get_status( part );
+    Lifecycle status = part_get_status( part );
 	char** mfg_ptr = part_get_mfg( part );
 	char** mpn_ptr = part_get_mpn( part );
 
@@ -243,7 +243,7 @@ void DisplayNode( DataCache** cache, char* ptype, Part** part ){
 
 	/* Get text strings for part status */
 	switch ( status ) {
-		case PartStatus::Prod:
+		case Lifecycle::Prod:
 			ImGui::Text("Production");
 			break;
 		// case pstat_low_stock:
@@ -252,16 +252,16 @@ void DisplayNode( DataCache** cache, char* ptype, Part** part ){
 		// case pstat_unavailable:
 		// 	ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Unavailable");
 		// 	break;
-		case PartStatus::Nrnd:
+		case Lifecycle::Nrnd:
 			ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Not Recommended for New Designs");
 			break;
-		case PartStatus::LastTimeBuy:
+		case Lifecycle::LastTimeBuy:
 			ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Last Time Buy");
 			break;
-		case PartStatus::Obsolete:
+		case Lifecycle::Obsolete:
 			ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Obsolete");
 			break;
-		case PartStatus::Unknown:
+		case Lifecycle::Unknown:
 		default:
 			/* FALLTHRU */
 			ImGui::TextColored(ImVec4(1.0f, 0.8117647f, 0.0f, 1.0f),"Unknown");
@@ -340,7 +340,7 @@ static void part_analytic_tab(DataCache **cache, char *ptype){
 
 	static std::string last_type = "";
 	static size_t nparts = 0;
-	static int parts_count_lifecycle[(uint64_t)PartStatus::MaxStatus] = {0};
+	static int parts_count_lifecycle[(uint64_t)Lifecycle::MaxStatus] = {0};
 	std::vector<Part**> lowstock_parts;
 	static Part ***parts = nullptr;
 	/* Check if cache is valid */
@@ -354,8 +354,8 @@ static void part_analytic_tab(DataCache **cache, char *ptype){
 			/* Grab new data */
 			
 			/* Calculate number of parts for each lifecycle status */
-			for( uint64_t i = 0; i < (uint64_t)PartStatus::MaxStatus; i++) {
-				int64_t tmp = get_ptype_parts_lifecycle(cache, ptype, nullptr, (PartStatus)i);
+			for( uint64_t i = 0; i < (uint64_t)Lifecycle::MaxStatus; i++) {
+				int64_t tmp = get_ptype_parts_lifecycle(cache, ptype, nullptr, (Lifecycle)i);
 				// printf("Part lifecycle[%u] = %ld\n", i, tmp);
 				parts_count_lifecycle[i] = (int)tmp;
 			}
@@ -399,7 +399,7 @@ static void part_analytic_tab(DataCache **cache, char *ptype){
 			ImPlot::SetupAxes( nullptr, nullptr, ImPlotAxisFlags_AutoFit|ImPlotAxisFlags_NoDecorations, ImPlotAxisFlags_AutoFit|ImPlotAxisFlags_NoDecorations);
 			ImPlot::SetupLegend(ImPlotLocation_West, ImPlotLegendFlags_Outside);
 			ImPlot::SetupAxesLimits(0, 1, 0, 1);
-			ImPlot::PlotPieChart(part_status_str, parts_count_lifecycle, (int)PartStatus::MaxStatus, 0.5, 0.5, 0.4, "%.0f", 90, pie_flags);
+			ImPlot::PlotPieChart(part_status_str, parts_count_lifecycle, (int)Lifecycle::MaxStatus, 0.5, 0.5, 0.4, "%.0f", 90, pie_flags);
 			ImPlot::EndPlot();
 		}
 
@@ -431,7 +431,7 @@ static void part_analytic_tab(DataCache **cache, char *ptype){
 				for (lowstock_itr = lowstock_parts.begin(); lowstock_itr != lowstock_parts.end(); lowstock_itr++) {
 					Part** part = *lowstock_itr;
 					uint64_t q  = part_get_q(part);
-					PartStatus lifecycle = part_get_status(part);
+					Lifecycle lifecycle = part_get_status(part);
 
 					char** mfg_ptr   = part_get_mfg(part);
 					char** mpn_ptr   = part_get_mpn(part);
@@ -520,7 +520,7 @@ static void part_info_tab(DataCache **cache, char *ptype){
 						/* Part fields, information gathering */
 						uint64_t ipn = part_get_ipn( part );
 						uint64_t q = 0;
-						PartStatus status = part_get_status( part );
+						Lifecycle status = part_get_status( part );
 						char** mfg_ptr = part_get_mfg( part );
 						char** mpn_ptr = part_get_mpn( part );
 
@@ -556,7 +556,7 @@ static void part_info_tab(DataCache **cache, char *ptype){
 						/* Status */
 						ImGui::TableSetColumnIndex(4);
 						switch ( status ) {
-							case PartStatus::Prod:
+							case Lifecycle::Prod:
 								ImGui::Text("Production");
 								break;
 							// case pstat_low_stock:
@@ -565,16 +565,16 @@ static void part_info_tab(DataCache **cache, char *ptype){
 							// case pstat_unavailable:
 							// 	ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Unavailable");
 							// 	break;
-							case PartStatus::Nrnd:
+							case Lifecycle::Nrnd:
 								ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Not Recommended for New Designs");
 								break;
-							case PartStatus::LastTimeBuy:
+							case Lifecycle::LastTimeBuy:
 								ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Last Time Buy");
 								break;
-							case PartStatus::Obsolete:
+							case Lifecycle::Obsolete:
 								ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Obsolete");
 								break;
-							case PartStatus::Unknown:
+							case Lifecycle::Unknown:
 							default:
 								/* FALLTHRU */
 								ImGui::TextColored(ImVec4(1.0f, 0.8117647f, 0.0f, 1.0f),"Unknown");
@@ -638,7 +638,7 @@ void partinfo_window( DataCache** cache ){
 
 			uint64_t ipn = part_get_ipn( selected_item );
 			uint64_t q = 0;// = part_get_q( selected_item );
-			PartStatus status = part_get_status( selected_item );
+			Lifecycle status = part_get_status( selected_item );
 			char** mfg_ptr = part_get_mfg( selected_item );
 			char** mpn_ptr = part_get_mpn( selected_item );
 			char** ptype = part_get_ptype( selected_item );
@@ -657,7 +657,7 @@ void partinfo_window( DataCache** cache ){
 			ImGui::Text("Part Status:");
 			ImGui::SameLine(PARTINFO_SPACING);
 			switch ( status ) {
-				case PartStatus::Prod:
+				case Lifecycle::Prod:
 					ImGui::Text("Production");
 					break;
 				// case pstat_low_stock:
@@ -666,16 +666,16 @@ void partinfo_window( DataCache** cache ){
 				// case pstat_unavailable:
 				// 	ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Unavailable");
 				// 	break;
-				case PartStatus::Nrnd:
+				case Lifecycle::Nrnd:
 					ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Not Recommended for New Designs");
 					break;
-				case PartStatus::LastTimeBuy:
+				case Lifecycle::LastTimeBuy:
 					ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Last Time Buy");
 					break;
-				case PartStatus::Obsolete:
+				case Lifecycle::Obsolete:
 					ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Obsolete");
 					break;
-				case PartStatus::Unknown:
+				case Lifecycle::Unknown:
 				default:
 					/* FALLTHRU */
 					ImGui::TextColored(ImVec4(1.0f, 0.8117647f, 0.0f, 1.0f),"Unknown");
@@ -785,7 +785,7 @@ static void partinfo_tab(DataCache** cache, Part** selected_item) {
 
 		uint64_t   ipn     = part_get_ipn(selected_item);
 		uint64_t   q       = 0;    // = part_get_q( selected_item );
-		PartStatus status  = part_get_status(selected_item);
+		Lifecycle status  = part_get_status(selected_item);
 		char**     mfg_ptr = part_get_mfg(selected_item);
 		char**     mpn_ptr = part_get_mpn(selected_item);
 		char**     ptype   = part_get_ptype(selected_item);
@@ -845,20 +845,20 @@ static void partinfo_tab(DataCache** cache, Part** selected_item) {
 			ImGui::TableSetColumnIndex(1);
 
 			switch ( status ) {
-				case PartStatus::Prod:
+				case Lifecycle::Prod:
 					ImGui::Text("Production");
 					break;
-				case PartStatus::Nrnd:
+				case Lifecycle::Nrnd:
 					ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),
 					                   "Not Recommended for New Designs");
 					break;
-				case PartStatus::LastTimeBuy:
+				case Lifecycle::LastTimeBuy:
 					ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "Last Time Buy");
 					break;
-				case PartStatus::Obsolete:
+				case Lifecycle::Obsolete:
 					ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "Obsolete");
 					break;
-				case PartStatus::Unknown:
+				case Lifecycle::Unknown:
 				default:
 					/* FALLTHRU */
 					ImGui::TextColored(ImVec4(1.0f, 0.8117647f, 0.0f, 1.0f), "Unknown");

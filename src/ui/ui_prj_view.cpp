@@ -13,7 +13,7 @@
 
 #define PRJINFO_SPACING 200
 
-static const char *part_status_str[(uint64_t)PartStatus::MaxStatus] = {
+static const char *part_status_str[(uint64_t)Lifecycle::MaxStatus] = {
 	"Unknown",
 	"Production",
 	"NRND",
@@ -229,7 +229,7 @@ static void prj_info_tab(DataCache **cache){
 	static PartQuantity* missing_parts = nullptr;
 	static int64_t nmissing_parts = 0;
 
-	static int parts_count_lifecycle[(uint64_t)PartStatus::MaxStatus] = {0};
+	static int parts_count_lifecycle[(uint64_t)Lifecycle::MaxStatus] = {0};
 
 	/* Show information about project with selections for versions etc */
 	ImGui::Text("Project Information Tab");
@@ -280,8 +280,8 @@ static void prj_info_tab(DataCache **cache){
 		}
 
 		/* Calculate number of parts for each lifecycle status */
-		for( uint64_t i = 0; i < (uint64_t)PartStatus::MaxStatus; i++) {
-			int64_t tmp = cache_get_prj_part_for_lifecycle(cache, prj, version, nullptr, (PartStatus)i);
+		for( uint64_t i = 0; i < (uint64_t)Lifecycle::MaxStatus; i++) {
+			int64_t tmp = cache_get_prj_part_for_lifecycle(cache, prj, version, nullptr, (Lifecycle)i);
 			// printf("Part lifecycle[%u] = %ld\n", i, tmp);
 			parts_count_lifecycle[i] = (int)tmp;
 		}
@@ -314,7 +314,7 @@ static void prj_info_tab(DataCache **cache){
 				ImPlot::SetupAxes( nullptr, nullptr, ImPlotAxisFlags_AutoFit|ImPlotAxisFlags_NoDecorations, ImPlotAxisFlags_AutoFit|ImPlotAxisFlags_NoDecorations);
 				ImPlot::SetupLegend(ImPlotLocation_West, ImPlotLegendFlags_Outside);
 				ImPlot::SetupAxesLimits(0, 1, 0, 1);
-				ImPlot::PlotPieChart(part_status_str, parts_count_lifecycle, (int)PartStatus::MaxStatus, 0.5, 0.5, 0.4, "%.0f", 90, pie_flags);
+				ImPlot::PlotPieChart(part_status_str, parts_count_lifecycle, (int)Lifecycle::MaxStatus, 0.5, 0.5, 0.4, "%.0f", 90, pie_flags);
 				ImPlot::EndPlot();
 			}
 

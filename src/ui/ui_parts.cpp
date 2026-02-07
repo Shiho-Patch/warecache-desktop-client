@@ -52,7 +52,7 @@ void new_part_window(bool *show, DataCache **cache){
 
 
     /* Reset the status selection index */
-	if( !(status_sel_idx >= 0 && status_sel_idx < ((uint64_t)PartStatus::MaxStatus)) ){
+	if( !(status_sel_idx >= 0 && status_sel_idx < ((uint64_t)Lifecycle::MaxStatus)) ){
 		status_sel_idx = 1;
 	}
 
@@ -320,7 +320,7 @@ void edit_part_window(bool *show, DataCache **cache) {
 	static const char* status_sel_string = NULL;
 
     /* Reset the status selection index */
-	if( !(status_sel_idx >= 0 && status_sel_idx < ((int)PartStatus::MaxStatus)) ){
+	if( !(status_sel_idx >= 0 && status_sel_idx < ((int)Lifecycle::MaxStatus)) ){
 		status_sel_idx = 0;
 	}
 
