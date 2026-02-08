@@ -386,9 +386,9 @@ static void prj_info_tab(DataCache **cache){
 					ImGui::TableSetColumnIndex(4);
 					ImGui::Text("%u", q);
 
-					free_string(ptype_ptr);
-					free_string(mfg_ptr);
-					free_string(mpn_ptr);
+					free_string_boxed(ptype_ptr);
+					free_string_boxed(mfg_ptr);
+					free_string_boxed(mpn_ptr);
 				}
 				ImGui::EndTable();
 			}
@@ -403,7 +403,7 @@ static void prj_info_tab(DataCache **cache){
 
 		free_string(&pn);
 		free_string(&prj_name);
-		free(version);
+		free_string(&version);
 		version = nullptr;
 		free_prj(prj);
 		prj = nullptr;
@@ -452,10 +452,10 @@ static void display_bom_line(DataCache** cache, Item** item){
 		ImGui::TableSetColumnIndex(4);
 		ImGui::Text(ptype);
 
-		free_string(mfg_ptr);
-		free_string(mpn_ptr);
+		free_string_boxed(mfg_ptr);
+		free_string_boxed(mpn_ptr);
 		// free(mpn);
-		free_string(ptype_ptr);
+		free_string_boxed(ptype_ptr);
 		free_part(part);
 	}
 }
@@ -738,9 +738,9 @@ static void display_prj_node(DataCache **cache, uint64_t ipn){
 
 		/* cleanup */
 		// free(author);
-		free(prj_pn);
-		free(prjname);
-		free(latest_version);
+		free_string(&prj_pn);
+		free_string(&prjname);
+		free_string(&latest_version);
 		free_prj(prj);
 	}
 }
@@ -809,9 +809,9 @@ static void display_prj_node_flat(DataCache **cache, uint64_t ipn){
 
 		/* cleanup */
 		// free(author);
-		free(prj_pn);
-		free(prjname);
-		free(latest_version);
+		free_string(&prj_pn);
+		free_string(&prjname);
+		free_string(&latest_version);
 		free_prj(prj);
 	}
 }

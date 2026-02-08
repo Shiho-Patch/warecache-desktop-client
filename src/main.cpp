@@ -91,29 +91,20 @@ static int thread_srv_update(std::shared_ptr<DataCache***>      cache,
 				}
 			}
 			else {
-				y_log_message(Y_LOG_LEVEL_INFO, "Connected to server");
+				y_log_message(Y_LOG_LEVEL_DEBUG, "Connected to server");
 				ConfigFfi* cfg = cache_get_config(**cache);
 				if ( cfg != nullptr ) {
 					flags->db_connected = api_check_server(cfg);
 					if ( flags->db_connected ) {
-						time_t timestamp;
-						time(&timestamp);
-						y_log_message(Y_LOG_LEVEL_DEBUG,"Current time: %lu", timestamp);
-						/* Refresh intervals */
-						if ( timestamp % 5 == 0 ) {
-							y_log_message(Y_LOG_LEVEL_DEBUG, "Start cache inv update");
-							cache_update_inv(**cache);
-							y_log_message(Y_LOG_LEVEL_DEBUG, "End cache inv update");
-						}
-						if ( timestamp % 15 == 0 ) {
-							y_log_message(Y_LOG_LEVEL_DEBUG, "Start cache part update");
-							cache_update_parts(**cache);
-							y_log_message(Y_LOG_LEVEL_DEBUG, "End cache part update");
-						}
-						if ( timestamp % 60 == 0 ) {
-							y_log_message(Y_LOG_LEVEL_DEBUG, "Start cache project update");
-							cache_update_prjs(**cache);
-							y_log_message(Y_LOG_LEVEL_DEBUG, "End cache project update");
+						/* Use incremental changelog sync instead of full cache refreshes.
+						 * This holds the write lock only briefly to apply diffs,
+						 * avoiding contention with the UI thread. */
+						if ( cache_check_sync_needed(**cache) ) {
+							y_log_message(Y_LOG_LEVEL_DEBUG, "Start incremental sync");
+							if ( !cache_sync_incremental(**cache) ) {
+								y_log_message(Y_LOG_LEVEL_WARNING, "Incremental sync failed");
+							}
+							y_log_message(Y_LOG_LEVEL_DEBUG, "End incremental sync");
 						}
 					}
 					else {

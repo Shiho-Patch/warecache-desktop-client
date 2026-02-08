@@ -38,7 +38,7 @@ bool root_view(DataCache*** cache, WCSettings* settings, struct fonts_t fonts, b
 			show_prj_view(*cache, table_flags, view_dimensions);
 			break;
         case user_view:
-			// show_users_view(*cache, settings, view_dimensions);
+			show_users_view(*cache, settings, view_dimensions);
 			break;
         case dashboard_view:
 			// show_dashboard_view(*cache, settings, view_dimensions);

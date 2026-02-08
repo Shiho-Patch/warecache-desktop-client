@@ -17,19 +17,19 @@ const ImGuiChildFlags childflags = ImGuiChildFlags_Borders \
 
 static bool login_state = false;
 
-static void login_display(WCSettings* settings);
+static void login_display(DataCache** cache, WCSettings* settings);
 
 void show_users_view(DataCache** cache, WCSettings* settings, ImVec2 dimensions) {
 
 	ImGui::BeginChild("Users", dimensions, childflags, flags);
 	if ( !login_state ) {
-		login_display(settings);
+		login_display(cache, settings);
     }
     ImGui::EndChild();
 }
 
 
-static void login_display(WCSettings* settings) {
+static void login_display(DataCache** cache, WCSettings* settings) {
     static bool first_run = true;
 	static std::string username;
 	static std::string password = "";
@@ -66,9 +66,16 @@ static void login_display(WCSettings* settings) {
 
 	if ( ImGui::Button("Login") ) {
 		/* Not really anything to do right now, but can save the username at least */
+		if (cache_login( cache, username.c_str(), password.c_str() ) ) {
+			y_log_message(Y_LOG_LEVEL_INFO, "Login succeeded for username: %s", username.c_str());
+		}
+		else {
+			y_log_message(Y_LOG_LEVEL_INFO, "Login failed for username: %s", username.c_str());
+			/* Clear out password, no longer needed since was wrong */
+			password = "";
+		}
 
-		/* Clear out password */
-        password = "";
+
 		
 		/* Save username */
 		settings->set_user_username(username);
