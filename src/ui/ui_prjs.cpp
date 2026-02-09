@@ -363,7 +363,7 @@ void new_prjversion_window(bool* show, DataCache** cache, Prj** prj){
 
 			/* Add new subproject */
 			static std::string subprj_name = ""; /* Search string for bom name */
-			static std::string old_subprj_name = ""; /* Used for checking if need to update */
+			static std::string old_subprj_name = "\x01"; /* Used for checking if need to update */
 			static std::string subprj_selection; /* Selection string for dropdown */
 			static unsigned int subprj_selection_idx = 0; /* Selection index */
 			static unsigned int nsubprj_strs = 0; /* Number of subprojects used */
@@ -377,10 +377,7 @@ void new_prjversion_window(bool* show, DataCache** cache, Prj** prj){
 			if( subprj_name != old_subprj_name ){
 				/* Free strings if already allocated */
 				if( nullptr != subprjs ){
-					for( unsigned int i = 0; i < nsubprj_strs; i++ ){
-						free( subprjs[i] );
-						subprjs[i] = nullptr;
-					}
+					free_string_vec(subprjs, nsubprj_strs);
 					nsubprj_strs = 0;
 					subprjs = nullptr;
 				}
@@ -451,11 +448,7 @@ void new_prjversion_window(bool* show, DataCache** cache, Prj** prj){
 				}
 				/* Free strings if already allocated */
 				if( nsubprj_strs > 0 && nullptr != subprjs ){
-					for( unsigned int i = 0; i < nsubprj_strs; i++ ){
-						free( subprjs[i] );
-						subprjs[i] = nullptr;
-					}
-					free( subprjs );
+					free_string_vec(subprjs, nsubprj_strs);
 					nsubprj_strs = 0;
 					subprjs = nullptr;
 				}

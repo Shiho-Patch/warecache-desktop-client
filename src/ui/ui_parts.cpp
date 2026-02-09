@@ -550,7 +550,8 @@ void edit_part_window(bool *show, DataCache **cache) {
             memset(mpn, 0, 512);
             y_log_message(Y_LOG_LEVEL_DEBUG, "Cleared out part, finished writing");
             *show = false;
-            first_run = true;
+			first_run = true;
+			free_part(part);
         }
         // else {
         //     y_log_message(Y_LOG_LEVEL_ERROR, "Could not write new part to database");

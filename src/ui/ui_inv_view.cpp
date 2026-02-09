@@ -124,7 +124,7 @@ static void show_container_select_window(DataCache **cache){
                     cache_select_container(cache, containers[i]);
                 }
             }
-            free(containers);
+            free_u64_vec(containers, ncontainers);
         }
         ImGui::EndTable();
     }
@@ -171,6 +171,7 @@ static void show_sensor_select_window(DataCache **cache) {
 	            char** serial_number = sensor_get_serial(&sensors[i]);
 
 	            ImGui::Text(*serial_number);
+	            free_string(serial_number);
 
                 ImGui::TableNextColumn();
 
@@ -187,7 +188,7 @@ static void show_sensor_select_window(DataCache **cache) {
                 std::string time_delta_string = formatTimeDuration(time_delta);
                 ImGui::Text(time_delta_string.c_str());
             }
-            free(sensors);
+            free_sensor_vec(sensors, nsensors);
         }
         ImGui::EndTable();
     }

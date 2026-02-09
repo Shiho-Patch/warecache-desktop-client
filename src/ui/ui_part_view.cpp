@@ -143,7 +143,7 @@ static void show_part_select_window(DataCache** cache ){
 					}
 				}
 			}
-			free_string_vec(&ptypes, npart_types);
+			free_string_vec(ptypes, npart_types);
 		}
 		ImGui::EndTable();
 	}
@@ -696,7 +696,7 @@ void partinfo_window( DataCache** cache ){
 			}
 
 			if( ninfo ){
-            	free_string_vec(&info_fields, ninfo);
+            	free_string_vec(info_fields, ninfo);
             }
 
 			ImGui::Unindent();
@@ -751,7 +751,7 @@ void partinfo_window( DataCache** cache ){
 				free_string_boxed(dist_pn);
 			}
 			if( ndist ) {
-				free_string_vec(&dist_names, ndist);
+				free_string_vec(dist_names, ndist);
 			}
 
 			ImGui::Unindent();
@@ -898,7 +898,7 @@ static void partinfo_tab(DataCache** cache, Part** selected_item) {
 			}
 
 			if ( ninfo ) {
-				free_string_vec(&info_fields, ninfo);
+				free_string_vec(info_fields, ninfo);
 			}
 
 			ImGui::EndTable();
@@ -991,7 +991,7 @@ static void partinfo_tab(DataCache** cache, Part** selected_item) {
 					free_u64_vec(pbreaks, nbreaks);
 					free_string_boxed(dist_pn);
 				}
-				free_string_vec(&dist_names, ndist);
+				free_string_vec(dist_names, ndist);
 
 				ImGui::EndTable();
 			}

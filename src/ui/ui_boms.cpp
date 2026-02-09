@@ -7,9 +7,9 @@
 #include <yder.h>
 
 /* Dropdown that returns selection */
-static void prj_search_dropdown(DataCache** cache, Prj*** selection ) {
+void prj_search_dropdown(DataCache** cache, Prj*** selection ) {
     static std::string prj_name = "";
-    static std::string old_prj_name = "";
+    static std::string old_prj_name = "\x01";
     static std::string prj_selection;
     static size_t prj_selection_idx = 0;
     static char **prjs = nullptr;
@@ -20,10 +20,7 @@ static void prj_search_dropdown(DataCache** cache, Prj*** selection ) {
     if( prj_name != old_prj_name ){
         /* Free strings if already allocated */
         if( nullptr != prjs ){
-            for( unsigned int i = 0; i < nprjs; i++ ){
-                free( prjs[i] );
-                prjs[i] = nullptr;
-            }
+            free_string_vec(prjs, nprjs);
             nprjs = 0;
             prjs = nullptr;
         }
@@ -176,24 +173,24 @@ void new_bom_window(bool* show_window, DataCache** cache) {
                 y_log_message(Y_LOG_LEVEL_DEBUG, "Creating BOM: name='%s', version='%s' for project '%s' version '%s'",
                              bom_name, bom_version, selected_project_name, project_version);
 
-                // Create new BOM
-                Bom** bom = new_bom(bom_name);
-                if (nullptr != bom) {
-                    y_log_message(Y_LOG_LEVEL_DEBUG, "BOM created successfully");
+                // Get the selected project first (needed for BOM creation)
+                Prj** selected_prj = cache_get_prj(cache, selected_project_ipn);
+                if (selected_prj && *selected_prj) {
+                    y_log_message(Y_LOG_LEVEL_DEBUG, "Retrieved project with IPN %lu", selected_project_ipn);
 
-                    // Create BOM version
-                    if (bom_new_version(bom, bom_version)) {
-                        y_log_message(Y_LOG_LEVEL_DEBUG, "BOM version '%s' created successfully", bom_version);
+                    // Create new BOM with project IPN
+                    Bom** bom = new_bom(bom_name, (int32_t)selected_project_ipn);
+                    if (nullptr != bom) {
+                        y_log_message(Y_LOG_LEVEL_DEBUG, "BOM created successfully");
 
-                        // Add BOM to cache
-                        if (cache_add_bom(cache, bom)) {
-                            uint64_t bom_ipn = bom_get_ipn(bom);
-                            y_log_message(Y_LOG_LEVEL_DEBUG, "BOM added to cache with IPN %lu", bom_ipn);
+                        // Create BOM version
+                        if (bom_new_version(bom, bom_version)) {
+                            y_log_message(Y_LOG_LEVEL_DEBUG, "BOM version '%s' created successfully", bom_version);
 
-                            // Get the selected project
-                            Prj** selected_prj = cache_get_prj(cache, selected_project_ipn);
-                            if (selected_prj && *selected_prj) {
-                                y_log_message(Y_LOG_LEVEL_DEBUG, "Retrieved project with IPN %lu", selected_project_ipn);
+                            // Add BOM to cache
+                            if (cache_add_bom(cache, bom)) {
+                                uint64_t bom_ipn = bom_get_ipn(bom);
+                                y_log_message(Y_LOG_LEVEL_DEBUG, "BOM added to cache with IPN %lu", bom_ipn);
 
                                 // Add version to project if it doesn't exist
                                 prj_add_version(selected_prj, project_version, "BOM Import");
@@ -220,23 +217,23 @@ void new_bom_window(bool* show_window, DataCache** cache) {
                                     status_color = ImVec4(1.0f, 0.0f, 0.0f, 1.0f);
                                 }
                             } else {
-                                y_log_message(Y_LOG_LEVEL_DEBUG, "Failed to retrieve selected project with IPN %lu", selected_project_ipn);
-                                snprintf(status_message, sizeof(status_message), "Failed to get selected project");
+                                y_log_message(Y_LOG_LEVEL_DEBUG, "Failed to add BOM to cache");
+                                snprintf(status_message, sizeof(status_message), "Failed to add BOM to cache");
                                 status_color = ImVec4(1.0f, 0.0f, 0.0f, 1.0f);
                             }
                         } else {
-                            y_log_message(Y_LOG_LEVEL_DEBUG, "Failed to add BOM to cache");
-                            snprintf(status_message, sizeof(status_message), "Failed to add BOM to cache");
+                            y_log_message(Y_LOG_LEVEL_DEBUG, "Failed to create BOM version '%s'", bom_version);
+                            snprintf(status_message, sizeof(status_message), "Failed to create BOM version");
                             status_color = ImVec4(1.0f, 0.0f, 0.0f, 1.0f);
                         }
                     } else {
-                        y_log_message(Y_LOG_LEVEL_DEBUG, "Failed to create BOM version '%s'", bom_version);
-                        snprintf(status_message, sizeof(status_message), "Failed to create BOM version");
+                        y_log_message(Y_LOG_LEVEL_DEBUG, "Failed to create BOM with name '%s'", bom_name);
+                        snprintf(status_message, sizeof(status_message), "Failed to create BOM");
                         status_color = ImVec4(1.0f, 0.0f, 0.0f, 1.0f);
                     }
                 } else {
-                    y_log_message(Y_LOG_LEVEL_DEBUG, "Failed to create BOM with name '%s'", bom_name);
-                    snprintf(status_message, sizeof(status_message), "Failed to create BOM");
+                    y_log_message(Y_LOG_LEVEL_DEBUG, "Failed to retrieve selected project with IPN %lu", selected_project_ipn);
+                    snprintf(status_message, sizeof(status_message), "Failed to get selected project");
                     status_color = ImVec4(1.0f, 0.0f, 0.0f, 1.0f);
                 }
                 show_status = true;
@@ -743,7 +740,8 @@ uint64_t new_bom_window_with_prj(bool* show_window, DataCache** cache, Prj** prj
 
         /* Save and cancel buttons */
         if( ImGui::Button("Save", ImVec2(0,0)) ){
-            bom = new_bom(name);
+            int32_t prj_ipn = prj_get_ipn(prj);
+            bom = new_bom(name, prj_ipn);
 
             /* Add new version to BOM */
             bom_new_version(bom, version);

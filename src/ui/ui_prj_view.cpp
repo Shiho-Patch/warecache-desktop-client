@@ -63,7 +63,7 @@ static bool prj_version_selection(Prj** prj, size_t* idx, char** selected_versio
 			ImGui::EndCombo();
 		}
 
-		free_string_vec(&prj_versions, nprj_versions);
+		free_string_vec(prj_versions, nprj_versions);
 		free_string(&prj_latest_version);
 		return true;
 	}
@@ -600,7 +600,7 @@ static void prj_bom_tab( DataCache **cache ){
 
 				ImGui::EndTable();
 			}
-			free_string_vec(&prj_versions, nprj_versions);
+			free_string_vec(prj_versions, nprj_versions);
 			free_string(&prj_latest_version);
 			free_prj(prj);
 		}
@@ -688,11 +688,11 @@ static void display_prj_node(DataCache **cache, uint64_t ipn){
 			Prj **subprj = nullptr;
 			if (open) {
 				for( size_t i = 0; i < nsubprj; i++) {
-					char *subprj_version;
-					prj_get_latest_version_name(subprj, &subprj_version);
+					// char *subprj_version;
 					subprj = cache_get_prj(cache, sub_ipns[i] );
 					/* Recurse into subsequent subproject */
 					if( nullptr != subprj ){
+						// prj_get_latest_version_name(subprj, &subprj_version);
 						display_prj_node(cache, sub_ipns[i]);
 					}
 					/* Free the project, no longer needed */
