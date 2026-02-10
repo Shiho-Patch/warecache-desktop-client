@@ -36,7 +36,7 @@ void prj_search_dropdown(DataCache** cache, Prj*** selection ) {
             const bool is_selected = ( prj_selection_idx == i );
             if (ImGui::Selectable(prjs[i], is_selected)) {
               prj_selection_idx = i;
-              uint64_t ipn = cache_get_prj_ipn_from_name(cache, prj_name.c_str());
+              uint64_t ipn = cache_get_prj_ipn_from_name(cache, prjs[i]);
               *selection = cache_get_prj(cache, ipn);
             }
             if( is_selected ){

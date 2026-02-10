@@ -327,7 +327,7 @@ void new_prjversion_window(bool* show, DataCache** cache, Prj** prj){
 				new_bom_ipn = new_bom_window_with_prj(&show_new_bom, cache, prj);
 			}
 			else if( show_import_bom ) {
-				new_bom_ipn = import_bom_window(&show_import_bom, cache);
+				new_bom_ipn = import_bom_window(&show_import_bom, cache, prj);
 			}
 			else {
 				new_bom_ipn = 0;

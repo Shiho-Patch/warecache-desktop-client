@@ -646,7 +646,7 @@ void partinfo_window( DataCache** cache ){
 			char* mpn = *mpn_ptr;
 
 			if( !cache_get_part_all_sensor_quantity( cache, *ptype, ipn, &q ) ){
-				y_log_message(Y_LOG_LEVEL_ERROR, "Could not get quantity for %s:%u", ptype, ipn);
+				y_log_message(Y_LOG_LEVEL_ERROR, "Could not get quantity for %s:%u", *ptype, ipn);
 			}
 
 			ImGui::Text("Part Number:");
@@ -804,7 +804,7 @@ static void partinfo_tab(DataCache** cache, Part** selected_item) {
 
 
 		if ( !cache_get_part_all_sensor_quantity(cache, *ptype, ipn, &q) ) {
-			y_log_message(Y_LOG_LEVEL_ERROR, "Could not get quantity for %s:%u", ptype, ipn);
+			y_log_message(Y_LOG_LEVEL_ERROR, "Could not get quantity for %s:%u", *ptype, ipn);
 		}
 		std::string table_name_id = "Part Info for ";
 		table_name_id += *ptype;

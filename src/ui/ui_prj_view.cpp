@@ -419,7 +419,7 @@ static void display_bom_line(DataCache** cache, Item** item){
 // 			ImGui::TableSetupColumn("Type", ImGuiTableColumnFlags_PreferSortAscending);
 
 
-	uint64_t item_q = bom_item_get_ipn(item);
+	uint64_t item_q = bom_item_get_q(item);
 
 	Part** part = nullptr;
 
