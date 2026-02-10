@@ -245,7 +245,7 @@ static void sensor_info_window(DataCache **cache){
 
         if( strncmp(sn, last_container_sn, 256) ){
             memset(last_container_sn, '\0', 256);
-            strncpy(last_container_sn, sn, 256);
+            strncpy(last_container_sn, sn, 255);
             printf("Resetting show_context_menu\n");
             free(show_context_menu);
 
@@ -284,7 +284,9 @@ static void sensor_info_window(DataCache **cache){
 				    drawSensorWidget(sensor_location_name, cache, sensor, ImVec2(250, 150));
 				    // ImGui::EndChild();
 
-				    sensor_context_window(cache, sensor, x, y, &(show_context_menu[y][x]) );
+				    if( show_context_menu != nullptr ){
+				        sensor_context_window(cache, sensor, x, y, &(show_context_menu[y][x]) );
+				    }
 
 				    free_sensor(sensor);
 				}

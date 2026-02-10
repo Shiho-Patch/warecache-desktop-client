@@ -26,7 +26,7 @@ static void prj_data_window(DataCache **cache);
 static void prj_info_tab( DataCache** cache );
 static void prj_bom_tab( DataCache **cache );
 static void display_prj(DataCache **cache, bool show_all);
-static void display_prj_node(DataCache **cache, uint64_t ipn);
+static void display_prj_node(DataCache **cache, uint64_t ipn, const char* pinned_version = nullptr);
 static void display_prj_node_flat(DataCache **cache, uint64_t ipn);
 static void display_unit_cost_plot(DataCache **cache, Prj **prj, char *version);
 
@@ -615,7 +615,7 @@ static void prj_bom_tab( DataCache **cache ){
 	}
 }
 
-static void display_prj_node(DataCache **cache, uint64_t ipn){
+static void display_prj_node(DataCache **cache, uint64_t ipn, const char* pinned_version){
 	ImGuiTreeNodeFlags node_flags = ImGuiTreeNodeFlags_None | ImGuiTreeNodeFlags_DrawLinesToNodes;
 
 	ImGui::TableNextRow();
@@ -675,30 +675,30 @@ static void display_prj_node(DataCache **cache, uint64_t ipn){
 			ImGui::TableNextColumn();
 			ImGui::Text( asctime( localtime(&time)) );
 			ImGui::TableNextColumn();
-			ImGui::Text(latest_version);
-			// ImGui::TableNextColumn();
-			// if ( author_len != 0) {
-			// 	ImGui::TextUnformatted(author);
-			// }
-			// else {
-			// 	ImGui::TextUnformatted("No author found");
-			// }
+			/* Show pinned version if provided by parent, otherwise show latest */
+			ImGui::Text(pinned_version != nullptr ? pinned_version : latest_version);
+
+			/* Get subproject version strings for passing to children */
+			char **sub_versions = nullptr;
+			size_t nsub_versions = prj_get_version_subprjs_versions(prj, latest_version, &sub_versions);
 
 			/* Subproject pointer to use in loop */
 			Prj **subprj = nullptr;
 			if (open) {
 				for( size_t i = 0; i < nsubprj; i++) {
-					// char *subprj_version;
 					subprj = cache_get_prj(cache, sub_ipns[i] );
 					/* Recurse into subsequent subproject */
 					if( nullptr != subprj ){
-						// prj_get_latest_version_name(subprj, &subprj_version);
-						display_prj_node(cache, sub_ipns[i]);
+						const char* sub_ver = (sub_versions != nullptr && i < nsub_versions) ? sub_versions[i] : nullptr;
+						display_prj_node(cache, sub_ipns[i], sub_ver);
 					}
 					/* Free the project, no longer needed */
 					free_prj(subprj);
 				}
 				ImGui::TreePop();
+			}
+			if( sub_versions != nullptr ){
+				free_string_vec(sub_versions, nsub_versions);
 			}
 			free_u64_vec(sub_ipns, nsubprj);
 		}
