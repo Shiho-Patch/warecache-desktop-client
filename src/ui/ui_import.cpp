@@ -1,6 +1,8 @@
 
 #include <ui/ui_import.h>
+#include <ui/ui_boms.h>
 #include <nfd.h>
+#include <cstdlib>
 
 void import_part_window(bool *show, DataCache **cache){
 	static char filepath [1024] = {'\0'};
@@ -66,12 +68,13 @@ void import_part_window(bool *show, DataCache **cache){
 	}
 }
 
-uint64_t import_bom_window(bool *show, DataCache **cache){
+uint64_t import_bom_window(bool *show, DataCache **cache, Prj** prj_in){
 	static char filepath [1024] = {'\0'};
 	static nfdu8char_t* file_dialog_buffer = nullptr;
 
 	static char bom_name[256] = {'\0'};
 	static char bom_version[256] = {'\0'};
+	static Prj** prj_dropdown = nullptr;
 
 
 	/* Ensure popup is in the center */
@@ -83,13 +86,18 @@ uint64_t import_bom_window(bool *show, DataCache **cache){
 
 	uint64_t bom_ipn = 0;
 
-	if( ImGui::Begin("Import Parts", show, flags) ) {
+	if( ImGui::Begin("Import BOM", show, flags) ) {
 
 		ImGui::Text("Select parts file to import");
 		ImGui::Separator();
 
 		ImGui::InputText("Bom Name", bom_name, sizeof( bom_name ));
 		ImGui::InputText("Bom Version", bom_version, sizeof( bom_version ));
+
+		/* Show project dropdown only if no project was provided */
+		if( prj_in == nullptr ) {
+			prj_search_dropdown(cache, &prj_dropdown);
+		}
 
 		ImGui::InputText("File Path", filepath, sizeof( filepath ));
 		ImGui::SameLine();
@@ -116,12 +124,17 @@ uint64_t import_bom_window(bool *show, DataCache **cache){
 		/* Button to start import */
 		if( ImGui::Button("Import") ) {
 			y_log_message(Y_LOG_LEVEL_DEBUG, "Path received: %s", filepath);
-			bom_ipn = import_bom_csv(cache, bom_name, bom_version, filepath);
+			Prj** prj = (prj_in != nullptr) ? prj_in : prj_dropdown;
+			int32_t project_ipn = (prj != nullptr) ? (int32_t)prj_get_ipn(prj) : 0;
+			y_log_message(Y_LOG_LEVEL_DEBUG, "Project IPN: %d", project_ipn);
+			char* err_msg = nullptr;
+			bom_ipn = import_bom_csv(cache, bom_name, bom_version, filepath, project_ipn, &err_msg);
 			if ( bom_ipn != 0 ){
 				y_log_message(Y_LOG_LEVEL_INFO, "Imported bom file succesfully: %s", filepath);
 			}
 			else {
-				y_log_message(Y_LOG_LEVEL_ERROR, "Imported bom file failed: %s", filepath);
+				y_log_message(Y_LOG_LEVEL_ERROR, "Imported bom file failed: %s, error: %s", filepath, err_msg ? err_msg : "unknown");
+				if (err_msg) free(err_msg);
 			}
 			*show = false;
 		}

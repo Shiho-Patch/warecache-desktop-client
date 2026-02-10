@@ -12,7 +12,7 @@
 
 #define PARTINFO_SPACING	300
 
-static const char *part_status_str[(uint64_t)PartStatus::MaxStatus] = {
+static const char *part_status_str[(uint64_t)Lifecycle::MaxStatus] = {
 	"Unknown",
 	"Production",
 	"NRND",
@@ -143,7 +143,7 @@ static void show_part_select_window(DataCache** cache ){
 					}
 				}
 			}
-			free_string_vec(&ptypes, npart_types);
+			free_string_vec(ptypes, npart_types);
 		}
 		ImGui::EndTable();
 	}
@@ -213,7 +213,7 @@ void DisplayNode( DataCache** cache, char* ptype, Part** part ){
     /* Part fields, information gathering */
 	uint64_t ipn = part_get_ipn( part );
     uint64_t q = part_get_q( part );
-    PartStatus status = part_get_status( part );
+    Lifecycle status = part_get_status( part );
 	char** mfg_ptr = part_get_mfg( part );
 	char** mpn_ptr = part_get_mpn( part );
 
@@ -243,7 +243,7 @@ void DisplayNode( DataCache** cache, char* ptype, Part** part ){
 
 	/* Get text strings for part status */
 	switch ( status ) {
-		case PartStatus::Prod:
+		case Lifecycle::Production:
 			ImGui::Text("Production");
 			break;
 		// case pstat_low_stock:
@@ -252,16 +252,16 @@ void DisplayNode( DataCache** cache, char* ptype, Part** part ){
 		// case pstat_unavailable:
 		// 	ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Unavailable");
 		// 	break;
-		case PartStatus::Nrnd:
+		case Lifecycle::Nrnd:
 			ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Not Recommended for New Designs");
 			break;
-		case PartStatus::LastTimeBuy:
+		case Lifecycle::LastTimeBuy:
 			ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Last Time Buy");
 			break;
-		case PartStatus::Obsolete:
+		case Lifecycle::Obsolete:
 			ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Obsolete");
 			break;
-		case PartStatus::Unknown:
+		case Lifecycle::Unknown:
 		default:
 			/* FALLTHRU */
 			ImGui::TextColored(ImVec4(1.0f, 0.8117647f, 0.0f, 1.0f),"Unknown");
@@ -310,14 +310,14 @@ static void part_data_window(DataCache** cache ){
 				else {
 					++p;
 				}
-				free(*name);
+				free_string_boxed(name);
 			}
 
 			ImGui::EndTabBar();
 		}
 
 		if( ptype != nullptr ){
-			free_string(ptype);
+			free_string_boxed(ptype);
 		}
 	}
 	else {
@@ -340,7 +340,7 @@ static void part_analytic_tab(DataCache **cache, char *ptype){
 
 	static std::string last_type = "";
 	static size_t nparts = 0;
-	static int parts_count_lifecycle[(uint64_t)PartStatus::MaxStatus] = {0};
+	static int parts_count_lifecycle[(uint64_t)Lifecycle::MaxStatus] = {0};
 	std::vector<Part**> lowstock_parts;
 	static Part ***parts = nullptr;
 	/* Check if cache is valid */
@@ -354,8 +354,8 @@ static void part_analytic_tab(DataCache **cache, char *ptype){
 			/* Grab new data */
 			
 			/* Calculate number of parts for each lifecycle status */
-			for( uint64_t i = 0; i < (uint64_t)PartStatus::MaxStatus; i++) {
-				int64_t tmp = get_ptype_parts_lifecycle(cache, ptype, nullptr, (PartStatus)i);
+			for( uint64_t i = 0; i < (uint64_t)Lifecycle::MaxStatus; i++) {
+				int64_t tmp = get_ptype_parts_lifecycle(cache, ptype, nullptr, (Lifecycle)i);
 				// printf("Part lifecycle[%u] = %ld\n", i, tmp);
 				parts_count_lifecycle[i] = (int)tmp;
 			}
@@ -399,7 +399,7 @@ static void part_analytic_tab(DataCache **cache, char *ptype){
 			ImPlot::SetupAxes( nullptr, nullptr, ImPlotAxisFlags_AutoFit|ImPlotAxisFlags_NoDecorations, ImPlotAxisFlags_AutoFit|ImPlotAxisFlags_NoDecorations);
 			ImPlot::SetupLegend(ImPlotLocation_West, ImPlotLegendFlags_Outside);
 			ImPlot::SetupAxesLimits(0, 1, 0, 1);
-			ImPlot::PlotPieChart(part_status_str, parts_count_lifecycle, (int)PartStatus::MaxStatus, 0.5, 0.5, 0.4, "%.0f", 90, pie_flags);
+			ImPlot::PlotPieChart(part_status_str, parts_count_lifecycle, (int)Lifecycle::MaxStatus, 0.5, 0.5, 0.4, "%.0f", 90, pie_flags);
 			ImPlot::EndPlot();
 		}
 
@@ -431,7 +431,7 @@ static void part_analytic_tab(DataCache **cache, char *ptype){
 				for (lowstock_itr = lowstock_parts.begin(); lowstock_itr != lowstock_parts.end(); lowstock_itr++) {
 					Part** part = *lowstock_itr;
 					uint64_t q  = part_get_q(part);
-					PartStatus lifecycle = part_get_status(part);
+					Lifecycle lifecycle = part_get_status(part);
 
 					char** mfg_ptr   = part_get_mfg(part);
 					char** mpn_ptr   = part_get_mpn(part);
@@ -451,8 +451,8 @@ static void part_analytic_tab(DataCache **cache, char *ptype){
 					ImGui::TableNextColumn();
 					ImGui::Text("%u", q);
 
-					free_string(mfg_ptr);
-					free_string(mpn_ptr);
+					free_string_boxed(mfg_ptr);
+					free_string_boxed(mpn_ptr);
 					// free_part(part);
 				}
 				lowstock_parts.clear();
@@ -520,7 +520,7 @@ static void part_info_tab(DataCache **cache, char *ptype){
 						/* Part fields, information gathering */
 						uint64_t ipn = part_get_ipn( part );
 						uint64_t q = 0;
-						PartStatus status = part_get_status( part );
+						Lifecycle status = part_get_status( part );
 						char** mfg_ptr = part_get_mfg( part );
 						char** mpn_ptr = part_get_mpn( part );
 
@@ -556,7 +556,7 @@ static void part_info_tab(DataCache **cache, char *ptype){
 						/* Status */
 						ImGui::TableSetColumnIndex(4);
 						switch ( status ) {
-							case PartStatus::Prod:
+							case Lifecycle::Production:
 								ImGui::Text("Production");
 								break;
 							// case pstat_low_stock:
@@ -565,16 +565,16 @@ static void part_info_tab(DataCache **cache, char *ptype){
 							// case pstat_unavailable:
 							// 	ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Unavailable");
 							// 	break;
-							case PartStatus::Nrnd:
+							case Lifecycle::Nrnd:
 								ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Not Recommended for New Designs");
 								break;
-							case PartStatus::LastTimeBuy:
+							case Lifecycle::LastTimeBuy:
 								ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Last Time Buy");
 								break;
-							case PartStatus::Obsolete:
+							case Lifecycle::Obsolete:
 								ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Obsolete");
 								break;
-							case PartStatus::Unknown:
+							case Lifecycle::Unknown:
 							default:
 								/* FALLTHRU */
 								ImGui::TextColored(ImVec4(1.0f, 0.8117647f, 0.0f, 1.0f),"Unknown");
@@ -605,8 +605,8 @@ static void part_info_tab(DataCache **cache, char *ptype){
 		//					free_part_t( part );
 		//					part = nullptr;
 		//				}
-						free_string(mfg_ptr);
-						free_string(mpn_ptr);
+						free_string_boxed(mfg_ptr);
+						free_string_boxed(mpn_ptr);
 						free_part(part);
 					}
 					else {
@@ -616,7 +616,7 @@ static void part_info_tab(DataCache **cache, char *ptype){
 			}
 			/* Popup window for Part info */
 			// partinfo_window( cache );
-			free(part_ipns);
+			free_u64_vec(part_ipns, nparts);
 		}
 		else{
 			y_log_message(Y_LOG_LEVEL_ERROR, "Issue getting selected item for part type info tab");
@@ -638,7 +638,7 @@ void partinfo_window( DataCache** cache ){
 
 			uint64_t ipn = part_get_ipn( selected_item );
 			uint64_t q = 0;// = part_get_q( selected_item );
-			PartStatus status = part_get_status( selected_item );
+			Lifecycle status = part_get_status( selected_item );
 			char** mfg_ptr = part_get_mfg( selected_item );
 			char** mpn_ptr = part_get_mpn( selected_item );
 			char** ptype = part_get_ptype( selected_item );
@@ -646,18 +646,18 @@ void partinfo_window( DataCache** cache ){
 			char* mpn = *mpn_ptr;
 
 			if( !cache_get_part_all_sensor_quantity( cache, *ptype, ipn, &q ) ){
-				y_log_message(Y_LOG_LEVEL_ERROR, "Could not get quantity for %s:%u", ptype, ipn);
+				y_log_message(Y_LOG_LEVEL_ERROR, "Could not get quantity for %s:%u", *ptype, ipn);
 			}
 
 			ImGui::Text("Part Number:");
 			ImGui::SameLine(PARTINFO_SPACING);
 			ImGui::Text("%s", mpn);
-			free_string(mpn_ptr);
+			free_string_boxed(mpn_ptr);
 
 			ImGui::Text("Part Status:");
 			ImGui::SameLine(PARTINFO_SPACING);
 			switch ( status ) {
-				case PartStatus::Prod:
+				case Lifecycle::Production:
 					ImGui::Text("Production");
 					break;
 				// case pstat_low_stock:
@@ -666,16 +666,16 @@ void partinfo_window( DataCache** cache ){
 				// case pstat_unavailable:
 				// 	ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Unavailable");
 				// 	break;
-				case PartStatus::Nrnd:
+				case Lifecycle::Nrnd:
 					ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Not Recommended for New Designs");
 					break;
-				case PartStatus::LastTimeBuy:
+				case Lifecycle::LastTimeBuy:
 					ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Last Time Buy");
 					break;
-				case PartStatus::Obsolete:
+				case Lifecycle::Obsolete:
 					ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),"Obsolete");
 					break;
-				case PartStatus::Unknown:
+				case Lifecycle::Unknown:
 				default:
 					/* FALLTHRU */
 					ImGui::TextColored(ImVec4(1.0f, 0.8117647f, 0.0f, 1.0f),"Unknown");
@@ -692,11 +692,11 @@ void partinfo_window( DataCache** cache ){
 				ImGui::SameLine(PARTINFO_SPACING);
 				ImGui::Text("%s", *val);
 
-				free_string(val);
+				free_string_boxed(val);
 			}
 
 			if( ninfo ){
-            	free_string_vec(&info_fields, ninfo);
+            	free_string_vec(info_fields, ninfo);
             }
 
 			ImGui::Unindent();
@@ -748,10 +748,10 @@ void partinfo_window( DataCache** cache ){
 				ImGui::Spacing();
 
 				free_u64_vec(pbreaks, nbreaks);
-				free_string(dist_pn);
+				free_string_boxed(dist_pn);
 			}
 			if( ndist ) {
-				free_string_vec(&dist_names, ndist);
+				free_string_vec(dist_names, ndist);
 			}
 
 			ImGui::Unindent();
@@ -785,7 +785,7 @@ static void partinfo_tab(DataCache** cache, Part** selected_item) {
 
 		uint64_t   ipn     = part_get_ipn(selected_item);
 		uint64_t   q       = 0;    // = part_get_q( selected_item );
-		PartStatus status  = part_get_status(selected_item);
+		Lifecycle status  = part_get_status(selected_item);
 		char**     mfg_ptr = part_get_mfg(selected_item);
 		char**     mpn_ptr = part_get_mpn(selected_item);
 		char**     ptype   = part_get_ptype(selected_item);
@@ -804,7 +804,7 @@ static void partinfo_tab(DataCache** cache, Part** selected_item) {
 
 
 		if ( !cache_get_part_all_sensor_quantity(cache, *ptype, ipn, &q) ) {
-			y_log_message(Y_LOG_LEVEL_ERROR, "Could not get quantity for %s:%u", ptype, ipn);
+			y_log_message(Y_LOG_LEVEL_ERROR, "Could not get quantity for %s:%u", *ptype, ipn);
 		}
 		std::string table_name_id = "Part Info for ";
 		table_name_id += *ptype;
@@ -829,14 +829,14 @@ static void partinfo_tab(DataCache** cache, Part** selected_item) {
 			ImGui::TableSetColumnIndex(1);
 
 			ImGui::Text("%s", mpn);
-			free_string(mpn_ptr);
+			free_string_boxed(mpn_ptr);
 			ImGui::TableNextRow();
 
 			ImGui::TableSetColumnIndex(0);
 			ImGui::Text("Manufacturer");
 			ImGui::TableSetColumnIndex(1);
 			ImGui::Text("%s", mfg);
-			free_string(mfg_ptr);
+			free_string_boxed(mfg_ptr);
 			ImGui::TableNextRow();
 
 
@@ -845,20 +845,20 @@ static void partinfo_tab(DataCache** cache, Part** selected_item) {
 			ImGui::TableSetColumnIndex(1);
 
 			switch ( status ) {
-				case PartStatus::Prod:
+				case Lifecycle::Production:
 					ImGui::Text("Production");
 					break;
-				case PartStatus::Nrnd:
+				case Lifecycle::Nrnd:
 					ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),
 					                   "Not Recommended for New Designs");
 					break;
-				case PartStatus::LastTimeBuy:
+				case Lifecycle::LastTimeBuy:
 					ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "Last Time Buy");
 					break;
-				case PartStatus::Obsolete:
+				case Lifecycle::Obsolete:
 					ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "Obsolete");
 					break;
-				case PartStatus::Unknown:
+				case Lifecycle::Unknown:
 				default:
 					/* FALLTHRU */
 					ImGui::TextColored(ImVec4(1.0f, 0.8117647f, 0.0f, 1.0f), "Unknown");
@@ -894,11 +894,11 @@ static void partinfo_tab(DataCache** cache, Part** selected_item) {
 				ImGui::TableSetColumnIndex(1);
 				ImGui::Text("%s", *val);
 
-				free_string(val);
+				free_string_boxed(val);
 			}
 
 			if ( ninfo ) {
-				free_string_vec(&info_fields, ninfo);
+				free_string_vec(info_fields, ninfo);
 			}
 
 			ImGui::EndTable();
@@ -930,7 +930,7 @@ static void partinfo_tab(DataCache** cache, Part** selected_item) {
 					ImGui::TableSetColumnIndex(1);
 					ImGui::Text("%lu", quantity);
 
-					free(*sensor_serial);
+					free_string_boxed(sensor_serial);
 					free_sensor( sensors[i] );
 				}
 				ImGui::EndTable();
@@ -989,9 +989,9 @@ static void partinfo_tab(DataCache** cache, Part** selected_item) {
 					// ImGui::Spacing();
 
 					free_u64_vec(pbreaks, nbreaks);
-					free_string(dist_pn);
+					free_string_boxed(dist_pn);
 				}
-				free_string_vec(&dist_names, ndist);
+				free_string_vec(dist_names, ndist);
 
 				ImGui::EndTable();
 			}

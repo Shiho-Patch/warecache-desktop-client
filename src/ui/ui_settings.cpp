@@ -334,7 +334,7 @@ static void ui_settings(WCSettings* settings) {
 
     if ( ImGui::Button("Save") ) {
 		/* Convert back and save*/
-
+		settings->set_default_view(view_selection);
 		first_run = true;
 	}
 	ImGui::EndChild();

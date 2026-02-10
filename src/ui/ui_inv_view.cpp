@@ -124,7 +124,7 @@ static void show_container_select_window(DataCache **cache){
                     cache_select_container(cache, containers[i]);
                 }
             }
-            free(containers);
+            free_u64_vec(containers, ncontainers);
         }
         ImGui::EndTable();
     }
@@ -171,6 +171,7 @@ static void show_sensor_select_window(DataCache **cache) {
 	            char** serial_number = sensor_get_serial(&sensors[i]);
 
 	            ImGui::Text(*serial_number);
+	            free_string(serial_number);
 
                 ImGui::TableNextColumn();
 
@@ -187,7 +188,7 @@ static void show_sensor_select_window(DataCache **cache) {
                 std::string time_delta_string = formatTimeDuration(time_delta);
                 ImGui::Text(time_delta_string.c_str());
             }
-            free(sensors);
+            free_sensor_vec(sensors, nsensors);
         }
         ImGui::EndTable();
     }
@@ -244,7 +245,7 @@ static void sensor_info_window(DataCache **cache){
 
         if( strncmp(sn, last_container_sn, 256) ){
             memset(last_container_sn, '\0', 256);
-            strncpy(last_container_sn, sn, 256);
+            strncpy(last_container_sn, sn, 255);
             printf("Resetting show_context_menu\n");
             free(show_context_menu);
 
@@ -283,7 +284,9 @@ static void sensor_info_window(DataCache **cache){
 				    drawSensorWidget(sensor_location_name, cache, sensor, ImVec2(250, 150));
 				    // ImGui::EndChild();
 
-				    sensor_context_window(cache, sensor, x, y, &(show_context_menu[y][x]) );
+				    if( show_context_menu != nullptr ){
+				        sensor_context_window(cache, sensor, x, y, &(show_context_menu[y][x]) );
+				    }
 
 				    free_sensor(sensor);
 				}
@@ -324,9 +327,9 @@ static void display_sensor(DataCache** cache, Sensor **sensor){
 
             // printf("Found part for sensor: %s\n", sn);
 
-            free_string(ptype);
-            free_string(mpn);
-            free_string(mfg);
+            free_string_boxed(ptype);
+            free_string_boxed(mpn);
+            free_string_boxed(mfg);
             free_part(part);
         }
         /* Sensor has not been registered */

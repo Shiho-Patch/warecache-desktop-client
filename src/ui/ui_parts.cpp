@@ -52,7 +52,7 @@ void new_part_window(bool *show, DataCache **cache){
 
 
     /* Reset the status selection index */
-	if( !(status_sel_idx >= 0 && status_sel_idx < ((uint64_t)PartStatus::MaxStatus)) ){
+	if( !(status_sel_idx >= 0 && status_sel_idx < ((uint64_t)Lifecycle::MaxStatus)) ){
 		status_sel_idx = 1;
 	}
 
@@ -320,7 +320,7 @@ void edit_part_window(bool *show, DataCache **cache) {
 	static const char* status_sel_string = NULL;
 
     /* Reset the status selection index */
-	if( !(status_sel_idx >= 0 && status_sel_idx < ((int)PartStatus::MaxStatus)) ){
+	if( !(status_sel_idx >= 0 && status_sel_idx < ((int)Lifecycle::MaxStatus)) ){
 		status_sel_idx = 0;
 	}
 
@@ -331,18 +331,30 @@ void edit_part_window(bool *show, DataCache **cache) {
 			return;
 		}
 		/* Populate all the required fields from the part */
-		strncpy(mfg, *part_get_mfg(part), 511);
-		strncpy(mpn, *part_get_mpn(part), 511);
-		strncpy(ptype, *part_get_ptype(part), 255);
+		char** tmp_mfg = part_get_mfg(part);
+		strncpy(mfg, *tmp_mfg, 511);
+		free_string_boxed(tmp_mfg);
+
+		char** tmp_mpn = part_get_mpn(part);
+		strncpy(mpn, *tmp_mpn, 511);
+		free_string_boxed(tmp_mpn);
+
+		char** tmp_ptype = part_get_ptype(part);
+		strncpy(ptype, *tmp_ptype, 255);
+		free_string_boxed(tmp_ptype);
 		status_sel_idx = (int)part_get_status(part);
 
         /* Setup info fields */
+		ninfo = part_info_get_len(part);
 		char** keys = nullptr;
 		part_get_info_keys(part, &keys);
-		for( unsigned int i = 0 ; i < ninfo; i++ ){
-			char** field = part_get_info_val( part, keys[i] );
-			info_val.push_back(*field);
-			info_key.push_back(keys[i]);
+		if( keys != nullptr ){
+			for( unsigned int i = 0 ; i < ninfo; i++ ){
+				char** field = part_get_info_val( part, keys[i] );
+				info_val.push_back(*field);
+				info_key.push_back(keys[i]);
+				free_string_boxed(field);
+			}
 		}
 		first_run = false;
     }
@@ -515,6 +527,8 @@ void edit_part_window(bool *show, DataCache **cache) {
 
         /* Save and cancel buttons */
 		if( ImGui::Button("Save", ImVec2(0,0)) ){
+            /* Free the part retrieved from cache before creating new one */
+            free_part(part);
             /* Initialize part */
             part = new_part( 0, (uint64_t)status_sel_idx, mpn, mfg, ptype );
 
@@ -528,17 +542,10 @@ void edit_part_window(bool *show, DataCache **cache) {
                 part_add_dist(part, sanitize_redis_string((char*)  dist_name[i].c_str()), sanitize_redis_string( (char*) dist_pn[i].c_str()));
             }
 
-            // /* Add Inventory information */
-            // for (size_t i = 0; i < ndist; i++ ){
-            //     part_add_inv(part, inv);
-            // }
-
             /* Part is ready, adding to data cache */
             if ( !cache_edit_part(cache, ptype, part) ){
                 y_log_message(Y_LOG_LEVEL_ERROR, "Could not add part to data storage");
             }
-
-            //free_part(part);
 
             info_key.clear();
             info_val.clear();
@@ -550,17 +557,15 @@ void edit_part_window(bool *show, DataCache **cache) {
             memset(mpn, 0, 512);
             y_log_message(Y_LOG_LEVEL_DEBUG, "Cleared out part, finished writing");
             *show = false;
-            first_run = true;
+			first_run = true;
+			free_part(part);
         }
-        // else {
-        //     y_log_message(Y_LOG_LEVEL_ERROR, "Could not write new part to database");
-        //     *show = false;
-        // }
 
         ImGui::SetItemDefaultFocus();
         ImGui::SameLine();
 
         if (ImGui::Button("Cancel", ImVec2(0, 0))) {
+          free_part(part);
           info_key.clear();
           info_val.clear();
           dist_name.clear();

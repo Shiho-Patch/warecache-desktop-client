@@ -13,7 +13,7 @@
 
 #define PRJINFO_SPACING 200
 
-static const char *part_status_str[(uint64_t)PartStatus::MaxStatus] = {
+static const char *part_status_str[(uint64_t)Lifecycle::MaxStatus] = {
 	"Unknown",
 	"Production",
 	"NRND",
@@ -26,7 +26,7 @@ static void prj_data_window(DataCache **cache);
 static void prj_info_tab( DataCache** cache );
 static void prj_bom_tab( DataCache **cache );
 static void display_prj(DataCache **cache, bool show_all);
-static void display_prj_node(DataCache **cache, uint64_t ipn);
+static void display_prj_node(DataCache **cache, uint64_t ipn, const char* pinned_version = nullptr);
 static void display_prj_node_flat(DataCache **cache, uint64_t ipn);
 static void display_unit_cost_plot(DataCache **cache, Prj **prj, char *version);
 
@@ -63,7 +63,7 @@ static bool prj_version_selection(Prj** prj, size_t* idx, char** selected_versio
 			ImGui::EndCombo();
 		}
 
-		free_string_vec(&prj_versions, nprj_versions);
+		free_string_vec(prj_versions, nprj_versions);
 		free_string(&prj_latest_version);
 		return true;
 	}
@@ -229,7 +229,7 @@ static void prj_info_tab(DataCache **cache){
 	static PartQuantity* missing_parts = nullptr;
 	static int64_t nmissing_parts = 0;
 
-	static int parts_count_lifecycle[(uint64_t)PartStatus::MaxStatus] = {0};
+	static int parts_count_lifecycle[(uint64_t)Lifecycle::MaxStatus] = {0};
 
 	/* Show information about project with selections for versions etc */
 	ImGui::Text("Project Information Tab");
@@ -280,8 +280,8 @@ static void prj_info_tab(DataCache **cache){
 		}
 
 		/* Calculate number of parts for each lifecycle status */
-		for( uint64_t i = 0; i < (uint64_t)PartStatus::MaxStatus; i++) {
-			int64_t tmp = cache_get_prj_part_for_lifecycle(cache, prj, version, nullptr, (PartStatus)i);
+		for( uint64_t i = 0; i < (uint64_t)Lifecycle::MaxStatus; i++) {
+			int64_t tmp = cache_get_prj_part_for_lifecycle(cache, prj, version, nullptr, (Lifecycle)i);
 			// printf("Part lifecycle[%u] = %ld\n", i, tmp);
 			parts_count_lifecycle[i] = (int)tmp;
 		}
@@ -314,7 +314,7 @@ static void prj_info_tab(DataCache **cache){
 				ImPlot::SetupAxes( nullptr, nullptr, ImPlotAxisFlags_AutoFit|ImPlotAxisFlags_NoDecorations, ImPlotAxisFlags_AutoFit|ImPlotAxisFlags_NoDecorations);
 				ImPlot::SetupLegend(ImPlotLocation_West, ImPlotLegendFlags_Outside);
 				ImPlot::SetupAxesLimits(0, 1, 0, 1);
-				ImPlot::PlotPieChart(part_status_str, parts_count_lifecycle, (int)PartStatus::MaxStatus, 0.5, 0.5, 0.4, "%.0f", 90, pie_flags);
+				ImPlot::PlotPieChart(part_status_str, parts_count_lifecycle, (int)Lifecycle::MaxStatus, 0.5, 0.5, 0.4, "%.0f", 90, pie_flags);
 				ImPlot::EndPlot();
 			}
 
@@ -386,9 +386,9 @@ static void prj_info_tab(DataCache **cache){
 					ImGui::TableSetColumnIndex(4);
 					ImGui::Text("%u", q);
 
-					free_string(ptype_ptr);
-					free_string(mfg_ptr);
-					free_string(mpn_ptr);
+					free_string_boxed(ptype_ptr);
+					free_string_boxed(mfg_ptr);
+					free_string_boxed(mpn_ptr);
 				}
 				ImGui::EndTable();
 			}
@@ -403,7 +403,7 @@ static void prj_info_tab(DataCache **cache){
 
 		free_string(&pn);
 		free_string(&prj_name);
-		free(version);
+		free_string(&version);
 		version = nullptr;
 		free_prj(prj);
 		prj = nullptr;
@@ -419,7 +419,7 @@ static void display_bom_line(DataCache** cache, Item** item){
 // 			ImGui::TableSetupColumn("Type", ImGuiTableColumnFlags_PreferSortAscending);
 
 
-	uint64_t item_q = bom_item_get_ipn(item);
+	uint64_t item_q = bom_item_get_q(item);
 
 	Part** part = nullptr;
 
@@ -452,10 +452,10 @@ static void display_bom_line(DataCache** cache, Item** item){
 		ImGui::TableSetColumnIndex(4);
 		ImGui::Text(ptype);
 
-		free_string(mfg_ptr);
-		free_string(mpn_ptr);
+		free_string_boxed(mfg_ptr);
+		free_string_boxed(mpn_ptr);
 		// free(mpn);
-		free_string(ptype_ptr);
+		free_string_boxed(ptype_ptr);
 		free_part(part);
 	}
 }
@@ -600,7 +600,7 @@ static void prj_bom_tab( DataCache **cache ){
 
 				ImGui::EndTable();
 			}
-			free_string_vec(&prj_versions, nprj_versions);
+			free_string_vec(prj_versions, nprj_versions);
 			free_string(&prj_latest_version);
 			free_prj(prj);
 		}
@@ -615,7 +615,7 @@ static void prj_bom_tab( DataCache **cache ){
 	}
 }
 
-static void display_prj_node(DataCache **cache, uint64_t ipn){
+static void display_prj_node(DataCache **cache, uint64_t ipn, const char* pinned_version){
 	ImGuiTreeNodeFlags node_flags = ImGuiTreeNodeFlags_None | ImGuiTreeNodeFlags_DrawLinesToNodes;
 
 	ImGui::TableNextRow();
@@ -675,30 +675,30 @@ static void display_prj_node(DataCache **cache, uint64_t ipn){
 			ImGui::TableNextColumn();
 			ImGui::Text( asctime( localtime(&time)) );
 			ImGui::TableNextColumn();
-			ImGui::Text(latest_version);
-			// ImGui::TableNextColumn();
-			// if ( author_len != 0) {
-			// 	ImGui::TextUnformatted(author);
-			// }
-			// else {
-			// 	ImGui::TextUnformatted("No author found");
-			// }
+			/* Show pinned version if provided by parent, otherwise show latest */
+			ImGui::Text(pinned_version != nullptr ? pinned_version : latest_version);
+
+			/* Get subproject version strings for passing to children */
+			char **sub_versions = nullptr;
+			size_t nsub_versions = prj_get_version_subprjs_versions(prj, latest_version, &sub_versions);
 
 			/* Subproject pointer to use in loop */
 			Prj **subprj = nullptr;
 			if (open) {
 				for( size_t i = 0; i < nsubprj; i++) {
-					char *subprj_version;
-					prj_get_latest_version_name(subprj, &subprj_version);
 					subprj = cache_get_prj(cache, sub_ipns[i] );
 					/* Recurse into subsequent subproject */
 					if( nullptr != subprj ){
-						display_prj_node(cache, sub_ipns[i]);
+						const char* sub_ver = (sub_versions != nullptr && i < nsub_versions) ? sub_versions[i] : nullptr;
+						display_prj_node(cache, sub_ipns[i], sub_ver);
 					}
 					/* Free the project, no longer needed */
 					free_prj(subprj);
 				}
 				ImGui::TreePop();
+			}
+			if( sub_versions != nullptr ){
+				free_string_vec(sub_versions, nsub_versions);
 			}
 			free_u64_vec(sub_ipns, nsubprj);
 		}
@@ -738,9 +738,9 @@ static void display_prj_node(DataCache **cache, uint64_t ipn){
 
 		/* cleanup */
 		// free(author);
-		free(prj_pn);
-		free(prjname);
-		free(latest_version);
+		free_string(&prj_pn);
+		free_string(&prjname);
+		free_string(&latest_version);
 		free_prj(prj);
 	}
 }
@@ -809,9 +809,9 @@ static void display_prj_node_flat(DataCache **cache, uint64_t ipn){
 
 		/* cleanup */
 		// free(author);
-		free(prj_pn);
-		free(prjname);
-		free(latest_version);
+		free_string(&prj_pn);
+		free_string(&prjname);
+		free_string(&latest_version);
 		free_prj(prj);
 	}
 }
