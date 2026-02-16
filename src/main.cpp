@@ -17,7 +17,7 @@
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
-#include <implot.h>
+#include <imchart.h>
 #include <memory>
 #include <misc/cpp/imgui_stdlib.h>
 #include <nfd.h>
@@ -398,7 +398,7 @@ int main(int, char**) {
 	/* Setup ImGui Context */
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
-	ImPlot::CreateContext();
+	ImChart::CreateContext();
 	ImGuiIO& io = ImGui::GetIO();
 	(void)io;
 	io.IniFilename = nullptr;

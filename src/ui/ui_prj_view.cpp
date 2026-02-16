@@ -1,7 +1,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <imgui.h>
-#include <implot.h>
+#include <imchart.h>
 #include <math.h>
 #include <misc/cpp/imgui_stdlib.h>
 #include <time.h>
@@ -229,7 +229,7 @@ static void prj_info_tab(DataCache **cache){
 	static PartQuantity* missing_parts = nullptr;
 	static int64_t nmissing_parts = 0;
 
-	static int parts_count_lifecycle[(uint64_t)Lifecycle::MaxStatus] = {0};
+	static double parts_count_lifecycle[(uint64_t)Lifecycle::MaxStatus] = {0};
 
 	/* Show information about project with selections for versions etc */
 	ImGui::Text("Project Information Tab");
@@ -283,7 +283,7 @@ static void prj_info_tab(DataCache **cache){
 		for( uint64_t i = 0; i < (uint64_t)Lifecycle::MaxStatus; i++) {
 			int64_t tmp = cache_get_prj_part_for_lifecycle(cache, prj, version, nullptr, (Lifecycle)i);
 			// printf("Part lifecycle[%u] = %ld\n", i, tmp);
-			parts_count_lifecycle[i] = (int)tmp;
+			parts_count_lifecycle[i] = (double)tmp;
 		}
 
 		/* Plots */
@@ -303,19 +303,10 @@ static void prj_info_tab(DataCache **cache){
 			ImGui::TableNextColumn();
 
 			/* Part lifecycle Display */
-			static ImPlotFlags plot_flags = ImPlotFlags_NoMouseText |
-								ImPlotFlags_NoInputs |
-								ImPlotFlags_NoBoxSelect;
-											
-			if( ImPlot::BeginPlot("##part_status_pichart", ImVec2(300,150),  plot_flags)) {
-				static ImPlotPieChartFlags pie_flags = ImPlotPieChartFlags_IgnoreHidden |
-													ImPlotPieChartFlags_Normalize;
-
-				ImPlot::SetupAxes( nullptr, nullptr, ImPlotAxisFlags_AutoFit|ImPlotAxisFlags_NoDecorations, ImPlotAxisFlags_AutoFit|ImPlotAxisFlags_NoDecorations);
-				ImPlot::SetupLegend(ImPlotLocation_West, ImPlotLegendFlags_Outside);
-				ImPlot::SetupAxesLimits(0, 1, 0, 1);
-				ImPlot::PlotPieChart(part_status_str, parts_count_lifecycle, (int)Lifecycle::MaxStatus, 0.5, 0.5, 0.4, "%.0f", 90, pie_flags);
-				ImPlot::EndPlot();
+			if (ImChart::BeginChart("##part_status_pichart", ImVec2(300, 150), ImChartFlags_NoAxes | ImChartFlags_NoGrid)) {
+				ImChart::SetupLegend(ImChartLocation_West, ImChartLegendFlags_Outside);
+				ImChart::PlotPie(part_status_str, parts_count_lifecycle, (int)Lifecycle::MaxStatus, 0.5, 0.5, 0.4);
+				ImChart::EndChart();
 			}
 
 			ImGui::TableNextColumn();
@@ -834,19 +825,15 @@ static void display_unit_cost_plot(DataCache **cache, Prj **prj, char *version) 
 			}
 		}
 
-		static ImPlotFlags plot_flags = ImPlotFlags_NoMouseText |
-										ImPlotFlags_NoInputs |
-										ImPlotFlags_NoBoxSelect;
-
-		if( ImPlot::BeginPlot("##unitprice_quantity", ImVec2(300,200), plot_flags)) {
-			ImPlot::SetupAxes("Quantity", "Unit Cost");
-			ImPlot::SetupAxisScale(ImAxis_X1, ImPlotScale_Log10);
-			ImPlot::SetupAxisLimits(ImAxis_X1, quantities[0], quantities[array_len-1], ImPlotCond_None);
-			ImPlot::PushStyleVar(ImPlotStyleVar_FillAlpha, 0.25f);
-			ImPlot::PlotShaded("##quantity", quantities, costs, array_len, -INFINITY, ImPlotShadedFlags_None);
-			ImPlot::PopStyleVar();
-
-			ImPlot::EndPlot();
+		// TODO: ImChart does not support logarithmic axis scaling (ImPlotScale_Log10).
+		// The X axis will render linearly. Consider adding log scale support to ImChart.
+		if (ImChart::BeginChart("##unitprice_quantity", ImVec2(300, 200))) {
+			ImChart::SetupAxisX("Quantity", quantities[0], quantities[array_len - 1]);
+			ImChart::SetupAxisY("Unit Cost");
+			ImChart::PushStyleVar(ImChartStyleVar_FillAlpha, 0.25f);
+			ImChart::PlotArea("##quantity", quantities, costs, array_len);
+			ImChart::PopStyleVar();
+			ImChart::EndChart();
 		}
 	}
 }

@@ -2,7 +2,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <imgui.h>
-#include <implot.h>
+#include <imchart.h>
 #include <string>
 #include <ui/ui_part_view.h>
 #include <ui/ui_utils.h>
@@ -340,7 +340,7 @@ static void part_analytic_tab(DataCache **cache, char *ptype){
 
 	static std::string last_type = "";
 	static size_t nparts = 0;
-	static int parts_count_lifecycle[(uint64_t)Lifecycle::MaxStatus] = {0};
+	static double parts_count_lifecycle[(uint64_t)Lifecycle::MaxStatus] = {0};
 	std::vector<Part**> lowstock_parts;
 	static Part ***parts = nullptr;
 	/* Check if cache is valid */
@@ -357,7 +357,7 @@ static void part_analytic_tab(DataCache **cache, char *ptype){
 			for( uint64_t i = 0; i < (uint64_t)Lifecycle::MaxStatus; i++) {
 				int64_t tmp = get_ptype_parts_lifecycle(cache, ptype, nullptr, (Lifecycle)i);
 				// printf("Part lifecycle[%u] = %ld\n", i, tmp);
-				parts_count_lifecycle[i] = (int)tmp;
+				parts_count_lifecycle[i] = (double)tmp;
 			}
 
 			/* Save last ipn */
@@ -388,19 +388,10 @@ static void part_analytic_tab(DataCache **cache, char *ptype){
 
 
 		/* Part lifecycle Display */
-		static ImPlotFlags plot_flags = ImPlotFlags_NoMouseText |
-							ImPlotFlags_NoInputs |
-							ImPlotFlags_NoBoxSelect;
-										
-		if( ImPlot::BeginPlot("##part_status_pichart", ImVec2(300,150),  plot_flags)) {
-			static ImPlotPieChartFlags pie_flags = ImPlotPieChartFlags_IgnoreHidden |
-												ImPlotPieChartFlags_Normalize;
-
-			ImPlot::SetupAxes( nullptr, nullptr, ImPlotAxisFlags_AutoFit|ImPlotAxisFlags_NoDecorations, ImPlotAxisFlags_AutoFit|ImPlotAxisFlags_NoDecorations);
-			ImPlot::SetupLegend(ImPlotLocation_West, ImPlotLegendFlags_Outside);
-			ImPlot::SetupAxesLimits(0, 1, 0, 1);
-			ImPlot::PlotPieChart(part_status_str, parts_count_lifecycle, (int)Lifecycle::MaxStatus, 0.5, 0.5, 0.4, "%.0f", 90, pie_flags);
-			ImPlot::EndPlot();
+		if (ImChart::BeginChart("##part_status_pichart", ImVec2(300, 150), ImChartFlags_NoAxes | ImChartFlags_NoGrid)) {
+			ImChart::SetupLegend(ImChartLocation_West, ImChartLegendFlags_Outside);
+			ImChart::PlotPie(part_status_str, parts_count_lifecycle, (int)Lifecycle::MaxStatus, 0.5, 0.5, 0.4);
+			ImChart::EndChart();
 		}
 
 		ImGui::Separator();
