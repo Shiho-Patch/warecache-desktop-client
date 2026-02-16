@@ -19,3 +19,6 @@
 [submodule "libs/tomlplusplus"]
 	path = libs/tomlplusplus
 	url = https://github.com/marzer/tomlplusplus.git
+[submodule "imchart"]
+	path = imchart
+	url = git@gitlab.slant.tech:open-source/imchart.git

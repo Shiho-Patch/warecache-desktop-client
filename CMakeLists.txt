@@ -146,6 +146,8 @@ find_package(OpenSSL REQUIRED)
 add_subdirectory(cmake/imgui)
 add_subdirectory(cmake/implot)
 # add_subdirectory(cmake/imgui-filedialog)
+set(IMCHART_BUILD_DEMO OFF CACHE BOOL "Don't build ImChart standalone demo")
+add_subdirectory(imchart)
 add_subdirectory(libs/nativefiledialog-extended)
 
 # find_package(orcania REQUIRED)
@@ -201,6 +203,7 @@ add_dependencies(${CMAKE_PROJECT_NAME} wcapi)
 add_dependencies(${CMAKE_PROJECT_NAME} imgui)
 add_dependencies(${CMAKE_PROJECT_NAME} implot)
 add_dependencies(${CMAKE_PROJECT_NAME} nfd)
+add_dependencies(${CMAKE_PROJECT_NAME} imchart)
 
 
 if(BUILD_TOMLPP)
@@ -237,6 +240,7 @@ endif(WIN32)
 # get_target_property( WCAPI_INC wcapi INTERFACE_INCLUDE_DIRECTORIES)
 get_target_property( IMGUI_INC imgui INTERFACE_INCLUDE_DIRECTORIES)
 get_target_property( IMPLOT_INC implot INTERFACE_INCLUDE_DIRECTORIES)
+get_target_property( IMCHART_INC imchart INTERFACE_INCLUDE_DIRECTORIES)
 
 # get_target_property( FILEDIALOG_INC imgui-filedialog INTERFACE_INCLUDE_DIRECTORIES)
 if(WIN32)
@@ -246,6 +250,7 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_BINARY_DIR}
     ${IMGUI_INC}
     ${IMPLOT_INC}
+    ${IMCHART_INC}
 )
 
 set_target_properties(orcania PROPERTIES BUILD_SHARED_LIBS OFF)
@@ -281,6 +286,7 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     imgui
     implot
     nfd
+    imchart
     # imgui-filedialog
     yder_static
     orcania_static
@@ -297,6 +303,7 @@ include_directories(${CMAKE_PROJECT_NAME}
     ${CMAKE_CURRENT_BINARY_DIR}
     ${IMGUI_INC}
     ${IMPLOT_INC}
+    ${IMCHART_INC}
     ${TOMLPP_INC}
 )
 
@@ -305,6 +312,7 @@ target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE
     glfw
     imgui
     implot
+    imchart
     nfd
     ${CMAKE_CURRENT_BINARY_DIR}/wc-api/libwc_api.a
 )
