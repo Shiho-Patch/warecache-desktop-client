@@ -352,13 +352,16 @@ static void part_analytic_tab(DataCache **cache, char *ptype){
 		/* Check if already retrieved data from this project */
 		if( last_type != ptype ){
 			/* Grab new data */
-			
+
 			/* Calculate number of parts for each lifecycle status */
 			for( uint64_t i = 0; i < (uint64_t)Lifecycle::MaxStatus; i++) {
 				int64_t tmp = get_ptype_parts_lifecycle(cache, ptype, nullptr, (Lifecycle)i);
 				// printf("Part lifecycle[%u] = %ld\n", i, tmp);
 				parts_count_lifecycle[i] = (double)tmp;
 			}
+
+			/* Replay chart animations for new part type */
+			ImChart::ResetAnimations();
 
 			/* Save last ipn */
 			last_type = ptype;
@@ -388,9 +391,10 @@ static void part_analytic_tab(DataCache **cache, char *ptype){
 
 
 		/* Part lifecycle Display */
-		if (ImChart::BeginChart("##part_status_pichart", ImVec2(300, 150), ImChartFlags_NoAxes | ImChartFlags_NoGrid)) {
+		float chart_width = ImGui::GetContentRegionAvail().x;
+		if (ImChart::BeginChart("##part_status_pichart", ImVec2(chart_width, 300), ImChartFlags_NoAxes | ImChartFlags_NoGrid)) {
 			ImChart::SetupLegend(ImChartLocation_West, ImChartLegendFlags_Outside);
-			ImChart::PlotPie(part_status_str, parts_count_lifecycle, (int)Lifecycle::MaxStatus, 0.5, 0.5, 0.4);
+			ImChart::PlotPie(part_status_str, parts_count_lifecycle, (int)Lifecycle::MaxStatus, 0.5, 0.5, 0.4, ImChartPieFlags_NoLabels);
 			ImChart::EndChart();
 		}
 

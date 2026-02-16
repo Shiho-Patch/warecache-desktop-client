@@ -289,8 +289,8 @@ static void prj_info_tab(DataCache **cache){
 		/* Plots */
 		if( ImGui::BeginTable("#PrjAnalyticsPlots", 2)) {
 
-			ImGuiTableColumnFlags column_flags = ImGuiTableColumnFlags_NoHide 
-											   | ImGuiTableColumnFlags_NoClip 
+			ImGuiTableColumnFlags column_flags = ImGuiTableColumnFlags_NoHide
+											   | ImGuiTableColumnFlags_NoClip
 											   | ImGuiTableColumnFlags_NoSort
 											   | ImGuiTableColumnFlags_NoResize
 											   | ImGuiTableColumnFlags_NoReorder;
@@ -303,9 +303,10 @@ static void prj_info_tab(DataCache **cache){
 			ImGui::TableNextColumn();
 
 			/* Part lifecycle Display */
-			if (ImChart::BeginChart("##part_status_pichart", ImVec2(300, 150), ImChartFlags_NoAxes | ImChartFlags_NoGrid)) {
+			float pie_width = ImGui::GetContentRegionAvail().x;
+			if (ImChart::BeginChart("##part_status_pichart", ImVec2(pie_width, 300), ImChartFlags_NoAxes | ImChartFlags_NoGrid)) {
 				ImChart::SetupLegend(ImChartLocation_West, ImChartLegendFlags_Outside);
-				ImChart::PlotPie(part_status_str, parts_count_lifecycle, (int)Lifecycle::MaxStatus, 0.5, 0.5, 0.4);
+				ImChart::PlotPie(part_status_str, parts_count_lifecycle, (int)Lifecycle::MaxStatus, 0.5, 0.5, 0.4, ImChartPieFlags_NoLabels);
 				ImChart::EndChart();
 			}
 
@@ -399,7 +400,7 @@ static void prj_info_tab(DataCache **cache){
 		free_prj(prj);
 		prj = nullptr;
 	}
-	
+
 }
 
 static void display_bom_line(DataCache** cache, Item** item){
@@ -654,7 +655,7 @@ static void display_prj_node(DataCache **cache, uint64_t ipn, const char* pinned
 			node_flags |= ImGuiTreeNodeFlags_OpenOnArrow |
                             ImGuiTreeNodeFlags_OpenOnDoubleClick |
                             ImGuiTreeNodeFlags_SpanFullWidth | ImGuiTreeNodeFlags_DrawLinesToNodes;
-                    
+
 			/* Check if has been clicked or not */
 			bool open = ImGui::TreeNodeEx(prjname, node_flags);
 			if( ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen()) {
@@ -825,14 +826,14 @@ static void display_unit_cost_plot(DataCache **cache, Prj **prj, char *version) 
 			}
 		}
 
-		// TODO: ImChart does not support logarithmic axis scaling (ImPlotScale_Log10).
-		// The X axis will render linearly. Consider adding log scale support to ImChart.
-		if (ImChart::BeginChart("##unitprice_quantity", ImVec2(300, 200))) {
+		float cost_width = ImGui::GetContentRegionAvail().x;
+		if (ImChart::BeginChart("##unitprice_quantity", ImVec2(cost_width, 300), ImChartFlags_NoLegend)) {
 			ImChart::SetupAxisX("Quantity", quantities[0], quantities[array_len - 1]);
+			ImChart::SetupAxisScaleX(ImChartScale_Log10, ImChartAxisFlags_Engineering);
+			ImChart::SetupAxisTicksX(quantities, array_len);
 			ImChart::SetupAxisY("Unit Cost");
-			ImChart::PushStyleVar(ImChartStyleVar_FillAlpha, 0.25f);
-			ImChart::PlotArea("##quantity", quantities, costs, array_len);
-			ImChart::PopStyleVar();
+			ImChart::PlotLine("##quantity", quantities, costs, array_len, ImChartLineFlags_NoSmooth);
+			// ImChart::PlotArea("##quantity", quantities, costs, array_len, ImChartLineFlags_NoSmooth);
 			ImChart::EndChart();
 		}
 	}
