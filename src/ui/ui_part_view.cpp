@@ -3,7 +3,10 @@
 #include <cstdlib>
 #include <imgui.h>
 #include <imchart.h>
+#include <cstring>
 #include <string>
+#include <utility>
+#include <misc/cpp/imgui_stdlib.h>
 #include <ui/ui_part_view.h>
 #include <ui/ui_utils.h>
 #include <wc-api/wc-api-cpp.h>
@@ -25,6 +28,11 @@ struct PartTabObj {
 	Part** part; /* Part to display */
 	bool   open;	/* Whether tab is open*/
 	bool   edit_flag;   /* Whether part is being edited */
+	Part** edit_part = nullptr; /* Working copy during edit */
+	std::string edit_mpn;
+	std::string edit_mfg;
+	int         edit_status = 0;
+	std::vector<std::pair<std::string, std::string>> edit_info;
 };
 
 static std::vector<PartTabObj> part_tab_items;
@@ -36,7 +44,7 @@ static void part_analytic_tab(DataCache **cache, char *ptype);
 static void part_data_window(DataCache **cache );
 static void part_info_tab(DataCache **cache, char *ptype);
 void        partinfo_window(DataCache** cache);
-static void partinfo_tab(DataCache** cache, Part** selected_item);
+static void partinfo_tab(DataCache** cache, PartTabObj* tab);
 
 
 void show_part_view(DataCache** cache, ImGuiTableFlags table_flags, ImVec2 dimensions) {
@@ -299,11 +307,14 @@ static void part_data_window(DataCache** cache ){
 				char** name = part_get_mpn(p->part);
 
 				if ( ImGui::BeginTabItem(*name, &p->open, f) ) {
-					partinfo_tab(cache, p->part);
+					partinfo_tab(cache, &(*p));
 					ImGui::EndTabItem();
 				}
 				if ( !p->open ) {
 					y_log_message(Y_LOG_LEVEL_INFO, "Closing part tab item: %s", *name);
+					if ( p->edit_part ) {
+						free_part(p->edit_part);
+					}
 					free_part(p->part);
 					p = part_tab_items.erase(p);
 				}
@@ -775,7 +786,8 @@ void partinfo_window( DataCache** cache ){
 
 }
 
-static void partinfo_tab(DataCache** cache, Part** selected_item) {
+static void partinfo_tab(DataCache** cache, PartTabObj* tab) {
+	Part** selected_item = tab->part;
 	if ( NULL != selected_item ) {
 
 		uint64_t   ipn     = part_get_ipn(selected_item);
@@ -796,6 +808,80 @@ static void partinfo_tab(DataCache** cache, Part** selected_item) {
 		ImGui::BeginChild(id.c_str(), ImGui::GetContentRegionAvail(), ImGuiChildFlags_None,
 						ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse);
 		ImGui::SeparatorText("Part Info");
+
+		if ( !tab->edit_flag ) {
+			if ( ImGui::Button("Edit") ) {
+				tab->edit_flag = true;
+				tab->edit_mpn = mpn;
+				tab->edit_mfg = mfg;
+				tab->edit_status = (int)status;
+
+				/* Copy part for editing */
+				tab->edit_part = new_part(0, (uint64_t)status, mpn, mfg, *ptype);
+				part_set_ipn(tab->edit_part, ipn);
+
+				/* Copy info fields */
+				tab->edit_info.clear();
+				size_t ninfo_init = part_info_get_len(selected_item);
+				char** info_keys_init;
+				part_get_info_keys(selected_item, &info_keys_init);
+				for ( unsigned int i = 0; i < ninfo_init; i++ ) {
+					char** val = part_get_info_val(selected_item, info_keys_init[i]);
+					part_add_info(tab->edit_part, info_keys_init[i], *val);
+					tab->edit_info.push_back({info_keys_init[i], *val});
+					free_string_boxed(val);
+				}
+				if ( ninfo_init ) {
+					free_string_vec(info_keys_init, ninfo_init);
+				}
+
+				/* Copy distributors */
+				size_t ndist_init = part_dist_get_len(selected_item);
+				char** dnames_init = part_dist_get_names(selected_item);
+				for ( unsigned int i = 0; i < ndist_init; i++ ) {
+					char** dpn = part_get_dist_pn(selected_item, dnames_init[i]);
+					part_add_dist(tab->edit_part, dnames_init[i], *dpn);
+					uint64_t* pbreaks;
+					size_t npb = part_dist_get_pb_quantities(selected_item, dnames_init[i], &pbreaks);
+					for ( unsigned int j = 0; j < npb; j++ ) {
+						double price = part_dist_get_pb(selected_item, dnames_init[i], pbreaks[j]);
+						part_dist_add_pb(tab->edit_part, dnames_init[i], price, pbreaks[j]);
+					}
+					free_u64_vec(pbreaks, npb);
+					free_string_boxed(dpn);
+				}
+				if ( ndist_init ) {
+					free_string_vec(dnames_init, ndist_init);
+				}
+			}
+		} else {
+			if ( ImGui::Button("Save") ) {
+				/* Apply edited values to the copy */
+				char* tmp;
+				tmp = strdup(tab->edit_mpn.c_str());
+				part_set_mpn(tab->edit_part, &tmp);
+				tmp = strdup(tab->edit_mfg.c_str());
+				part_set_mfg(tab->edit_part, &tmp);
+				part_set_status(tab->edit_part, (Lifecycle)tab->edit_status);
+				for ( auto& kv : tab->edit_info ) {
+					part_add_info(tab->edit_part, kv.first.c_str(), kv.second.c_str());
+				}
+				cache_edit_part(cache, *ptype, tab->edit_part);
+
+				/* Swap copy into tab, free original */
+				free_part(tab->part);
+				tab->part = tab->edit_part;
+				selected_item = tab->part;
+				tab->edit_part = nullptr;
+				tab->edit_flag = false;
+			}
+			ImGui::SameLine();
+			if ( ImGui::Button("Cancel") ) {
+				free_part(tab->edit_part);
+				tab->edit_part = nullptr;
+				tab->edit_flag = false;
+			}
+		}
 
 
 		if ( !cache_get_part_all_sensor_quantity(cache, *ptype, ipn, &q) ) {
@@ -823,14 +909,22 @@ static void partinfo_tab(DataCache** cache, Part** selected_item) {
 			ImGui::Text("Part Number");
 			ImGui::TableSetColumnIndex(1);
 
-			ImGui::Text("%s", mpn);
+			if ( tab->edit_flag ) {
+				ImGui::InputText("##edit_mpn", &tab->edit_mpn);
+			} else {
+				ImGui::Text("%s", mpn);
+			}
 			free_string_boxed(mpn_ptr);
 			ImGui::TableNextRow();
 
 			ImGui::TableSetColumnIndex(0);
 			ImGui::Text("Manufacturer");
 			ImGui::TableSetColumnIndex(1);
-			ImGui::Text("%s", mfg);
+			if ( tab->edit_flag ) {
+				ImGui::InputText("##edit_mfg", &tab->edit_mfg);
+			} else {
+				ImGui::Text("%s", mfg);
+			}
 			free_string_boxed(mfg_ptr);
 			ImGui::TableNextRow();
 
@@ -839,25 +933,30 @@ static void partinfo_tab(DataCache** cache, Part** selected_item) {
 			ImGui::Text("Lifecycle Status");
 			ImGui::TableSetColumnIndex(1);
 
-			switch ( status ) {
-				case Lifecycle::Production:
-					ImGui::Text("Production");
-					break;
-				case Lifecycle::Nrnd:
-					ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),
-					                   "Not Recommended for New Designs");
-					break;
-				case Lifecycle::LastTimeBuy:
-					ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "Last Time Buy");
-					break;
-				case Lifecycle::Obsolete:
-					ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "Obsolete");
-					break;
-				case Lifecycle::Unknown:
-				default:
-					/* FALLTHRU */
-					ImGui::TextColored(ImVec4(1.0f, 0.8117647f, 0.0f, 1.0f), "Unknown");
-					break;
+			if ( tab->edit_flag ) {
+				ImGui::Combo("##edit_status", &tab->edit_status,
+				             part_status_str, (int)Lifecycle::MaxStatus);
+			} else {
+				switch ( status ) {
+					case Lifecycle::Production:
+						ImGui::Text("Production");
+						break;
+					case Lifecycle::Nrnd:
+						ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f),
+						                   "Not Recommended for New Designs");
+						break;
+					case Lifecycle::LastTimeBuy:
+						ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "Last Time Buy");
+						break;
+					case Lifecycle::Obsolete:
+						ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "Obsolete");
+						break;
+					case Lifecycle::Unknown:
+					default:
+						/* FALLTHRU */
+						ImGui::TextColored(ImVec4(1.0f, 0.8117647f, 0.0f, 1.0f), "Unknown");
+						break;
+				}
 			}
 
 			// ImGui::TableNextRow();
@@ -880,16 +979,27 @@ static void partinfo_tab(DataCache** cache, Part** selected_item) {
 			size_t ninfo = part_info_get_len(selected_item);
 			char** info_fields;
 			part_get_info_keys(selected_item, &info_fields);
-			for ( unsigned int i = 0; i < ninfo; i++ ) {
-				char** val = part_get_info_val(selected_item, info_fields[i]);
-				ImGui::TableNextRow();
-				ImGui::TableSetColumnIndex(0);
+			if ( tab->edit_flag ) {
+				for ( unsigned int i = 0; i < tab->edit_info.size(); i++ ) {
+					ImGui::TableNextRow();
+					ImGui::TableSetColumnIndex(0);
+					ImGui::Text("%s", tab->edit_info[i].first.c_str());
+					ImGui::TableSetColumnIndex(1);
+					std::string input_id = "##edit_info_" + std::to_string(i);
+					ImGui::InputText(input_id.c_str(), &tab->edit_info[i].second);
+				}
+			} else {
+				for ( unsigned int i = 0; i < ninfo; i++ ) {
+					char** val = part_get_info_val(selected_item, info_fields[i]);
+					ImGui::TableNextRow();
+					ImGui::TableSetColumnIndex(0);
 
-				ImGui::Text("%s", info_fields[i]);
-				ImGui::TableSetColumnIndex(1);
-				ImGui::Text("%s", *val);
+					ImGui::Text("%s", info_fields[i]);
+					ImGui::TableSetColumnIndex(1);
+					ImGui::Text("%s", *val);
 
-				free_string_boxed(val);
+					free_string_boxed(val);
+				}
 			}
 
 			if ( ninfo ) {
