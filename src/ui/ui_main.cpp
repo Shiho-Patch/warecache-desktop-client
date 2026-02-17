@@ -8,9 +8,14 @@
 #include <ui/ui_settings.h>
 #include <utils.h>
 #include <ui/ui_users.h>
+#include <ui/ui_login.h>
+#include <yder.h>
+
 
 bool root_view(DataCache*** cache, WCSettings* settings, struct fonts_t fonts, bool db_connected){
     static enum view_type current_view = project_view;
+    static bool is_logged_in = false;
+
     /* Create menu items */
     bool quit = show_menu_bar(&current_view, cache, settings);
 
@@ -26,7 +31,7 @@ bool root_view(DataCache*** cache, WCSettings* settings, struct fonts_t fonts, b
 	float table_height = window_height - status_height;
 	ImVec2 view_dimensions = ImVec2(window_width, table_height);
 	ImVec2 status_dimensions = ImVec2(window_width, status_height);
-	
+
     switch (current_view) {
         case part_view:
             show_part_view(*cache, table_flags, view_dimensions);
@@ -48,6 +53,21 @@ bool root_view(DataCache*** cache, WCSettings* settings, struct fonts_t fonts, b
 			break;
     }
 
+    if ( !is_logged_in ){
+  		login_popup(*cache, settings, &is_logged_in);
+    	// Initialize right after logging in, don't need to duplicate
+    	if( is_logged_in ) {
+	   		/* Initialize data cache */
+			if ( !init_cache(*cache) ) {
+				y_log_message(Y_LOG_LEVEL_WARNING, "Was not able to initialize the datacache. Check your "
+				                                   "internet connection, or server settings");
+			}
+			else {
+				y_log_message(Y_LOG_LEVEL_DEBUG, "Initialized cache after login");
+			}
+	     }
+	}
+
 	// ImGui::Dummy(ImVec2(0, ImGui::GetStyle().WindowPadding.y));
 	ImGuiWindowFlags flags
 		= ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse;
@@ -67,4 +87,5 @@ bool root_view(DataCache*** cache, WCSettings* settings, struct fonts_t fonts, b
     ImGui::EndChild();
 
 	return quit;
+
 }

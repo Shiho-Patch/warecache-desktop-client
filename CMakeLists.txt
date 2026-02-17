@@ -102,7 +102,7 @@ else()
             set_target_properties(
                 GTK::GTK
                 PROPERTIES
-                    INTERTFACE_INCLUDE_DIRECTORIES "${GTK_INCLUDE_DIR}"   
+                    INTERTFACE_INCLUDE_DIRECTORIES "${GTK_INCLUDE_DIR}"
                     INTERFACE_LINK_LIBRARIES "${GTK_LIBRARIES}"
             )
         endif(GTK_FOUND)
@@ -336,6 +336,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     src/ui/ui_users.cpp
     src/ui/ui_dashboard.cpp
     src/ui/ui_settings.cpp
+    src/ui/ui_login.cpp
     src/settings/settings.cpp
 )
 

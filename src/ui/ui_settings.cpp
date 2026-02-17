@@ -40,10 +40,6 @@ static int server_settings(DataCache*** cache, WCSettings* settings) {
 
     static bool first_run = true;
 
-    const uint64_t maxprjs = 256;   // 32768;
-    const uint64_t maxboms = 256;   // 32768;
-    const uint64_t maxptypes = 256; // 32768;
-
     static char server_address[256] = {'\0'};
     static char server_port_string[7] = {'\0'};
     static unsigned int server_port = 443;
@@ -66,7 +62,7 @@ static int server_settings(DataCache*** cache, WCSettings* settings) {
         ImGui::TableSetupColumn("##Selection", ImGuiTableColumnFlags_NoHide|ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableNextRow();
         ImGui::TableSetColumnIndex(0);
-		
+
         ImGui::Text("Server Name");
         ImGui::TableSetColumnIndex(1);
         ImGui::InputText("##server_name_setting", server_address, 255, ImGuiInputTextFlags_CharsNoBlank);
@@ -243,7 +239,7 @@ static void log_settings(WCSettings* settings) {
         ImGui::TableNextRow();
         ImGui::TableSetColumnIndex(0);
         ImGui::Text("Log Output");
-        
+
         ImGui::TableSetColumnIndex(1);
 		if ( ImGui::BeginCombo("##log_output_combo", log_output_selection, comboflags) ) {
 			for ( size_t i = 0; i < IM_ARRAYSIZE(log_output_strings); i++ ) {

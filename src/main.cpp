@@ -33,6 +33,7 @@
 #include <settings/settings.h>
 #include <ui/ui_main.h>
 #include <ui/ui_themes.h>
+#include <ui/ui_login.h>
 
 #include <wc-api/wc-api-cpp.h>
 
@@ -342,19 +343,10 @@ int main(int, char**) {
 	static std::shared_ptr<struct wc_flags_t> wc_flags_ptr = std::make_shared<struct wc_flags_t>();
 	wc_flags_ptr->db_connected                             = api_check_server(cfg);
 
-	/* Login to the server */
-	std::string username  = (*client_settings)->get_user_username();
-	std::string usertoken = (*client_settings)->get_user_token();
-	if ( !cache_login(**data_cache_ptr, username.c_str(), usertoken.c_str()) ) {
-		y_log_message(Y_LOG_LEVEL_WARNING,
-		              "Was not able to login to server connection. Check your credentials");
-	}
+	/* Check if logged in, or token is not expired */
 
-	/* Initialize data cache */
-	if ( !init_cache(**data_cache_ptr) ) {
-		y_log_message(Y_LOG_LEVEL_WARNING, "Was not able to initialize the datacache. Check your "
-		                                   "internet connection, or server settings");
-	}
+
+
 
 
 

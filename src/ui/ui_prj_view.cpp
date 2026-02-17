@@ -608,7 +608,9 @@ static void prj_bom_tab( DataCache **cache ){
 }
 
 static void display_prj_node(DataCache **cache, uint64_t ipn, const char* pinned_version){
-	ImGuiTreeNodeFlags node_flags = ImGuiTreeNodeFlags_None | ImGuiTreeNodeFlags_DrawLinesToNodes;
+	ImGuiTreeNodeFlags node_flags = ImGuiTreeNodeFlags_None
+						| ImGuiTreeNodeFlags_DrawLinesToNodes
+						| ImGuiTreeNodeFlags_FramePadding;
 
 	ImGui::TableNextRow();
 	ImGui::TableNextColumn();
@@ -654,7 +656,7 @@ static void display_prj_node(DataCache **cache, uint64_t ipn, const char* pinned
 
 			node_flags |= ImGuiTreeNodeFlags_OpenOnArrow |
                             ImGuiTreeNodeFlags_OpenOnDoubleClick |
-                            ImGuiTreeNodeFlags_SpanFullWidth | ImGuiTreeNodeFlags_DrawLinesToNodes;
+                            ImGuiTreeNodeFlags_SpanFullWidth | ImGuiTreeNodeFlags_DrawLinesToNodes | ImGuiTreeNodeFlags_FramePadding;
 
 			/* Check if has been clicked or not */
 			bool open = ImGui::TreeNodeEx(prjname, node_flags);

@@ -68,6 +68,10 @@ static void login_display(DataCache** cache, WCSettings* settings) {
 		/* Not really anything to do right now, but can save the username at least */
 		if (cache_login( cache, username.c_str(), password.c_str() ) ) {
 			y_log_message(Y_LOG_LEVEL_INFO, "Login succeeded for username: %s", username.c_str());
+			/* TODO: Fix this to not be so poor security wise.
+			 * Not ideal, should be storing the JWT or something instead. */
+			settings->set_user_token(password);
+			password = "";
 		}
 		else {
 			y_log_message(Y_LOG_LEVEL_INFO, "Login failed for username: %s", username.c_str());
@@ -76,7 +80,7 @@ static void login_display(DataCache** cache, WCSettings* settings) {
 		}
 
 
-		
+
 		/* Save username */
 		settings->set_user_username(username);
 

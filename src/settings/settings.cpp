@@ -214,6 +214,10 @@ void WCSettings::set_server_name(char *addr){
     this->server.address = addr;
 }
 
+void WCSettings::set_server_name(std::string addr){
+    this->server.address = addr;
+}
+
 void WCSettings::set_server_port(unsigned int port){
     this->server.port = port;
     if( port == 443) {
@@ -279,7 +283,7 @@ void WCSettings::to_toml(){
                 {"address", this->server.address},
                 {"port", this->server.port },
                 {"https", this->server.https_enabled}
-            }  
+            }
         },
         {
             "ui", toml::table {
@@ -297,6 +301,6 @@ void WCSettings::to_toml(){
 				{"username", this->user.username}
             }
         }
-        
+
     };
 }

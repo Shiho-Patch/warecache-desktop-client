@@ -51,7 +51,7 @@ class WCSettings {
         void write_default();
 
 		/* Get default settings as WCSettings object */
-		
+
 		/** Accessor Functions **/
         std::string get_server_name();
         unsigned int get_server_port();
@@ -63,6 +63,7 @@ class WCSettings {
 		std::string    get_user_token();
 
         void set_server_name(char *addr);
+        void set_server_name(std::string addr);
         void set_server_port(unsigned int port);
         void set_server_https(bool en);
         void set_default_view(enum view_type view);
@@ -89,7 +90,7 @@ class WCSettings {
 
         /** Private functions **/
         void to_toml();
-        
+
         /* Parse the current file */
         bool parse();
 };
