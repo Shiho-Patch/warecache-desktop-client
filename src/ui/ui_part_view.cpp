@@ -33,6 +33,7 @@ struct PartTabObj {
 	std::string edit_mfg;
 	int         edit_status = 0;
 	std::vector<std::pair<std::string, std::string>> edit_info;
+	size_t      edit_info_orig_count = 0;
 };
 
 static std::vector<PartTabObj> part_tab_items;
@@ -831,6 +832,7 @@ static void partinfo_tab(DataCache** cache, PartTabObj* tab) {
 					tab->edit_info.push_back({info_keys_init[i], *val});
 					free_string_boxed(val);
 				}
+				tab->edit_info_orig_count = ninfo_init;
 				if ( ninfo_init ) {
 					free_string_vec(info_keys_init, ninfo_init);
 				}
@@ -864,22 +866,42 @@ static void partinfo_tab(DataCache** cache, PartTabObj* tab) {
 				part_set_mfg(tab->edit_part, &tmp);
 				part_set_status(tab->edit_part, (Lifecycle)tab->edit_status);
 				for ( auto& kv : tab->edit_info ) {
-					part_add_info(tab->edit_part, kv.first.c_str(), kv.second.c_str());
+					if ( !kv.first.empty() ) {
+						part_add_info(tab->edit_part, kv.first.c_str(), kv.second.c_str());
+					}
 				}
-				cache_edit_part(cache, *ptype, tab->edit_part);
-
-				/* Swap copy into tab, free original */
-				free_part(tab->part);
-				tab->part = tab->edit_part;
-				selected_item = tab->part;
-				tab->edit_part = nullptr;
-				tab->edit_flag = false;
+				uint64_t save_result = cache_edit_part(cache, *ptype, tab->edit_part);
+				if ( save_result != 0 ) {
+					/* Success - swap copy into tab, free original */
+					free_part(tab->part);
+					tab->part = tab->edit_part;
+					selected_item = tab->part;
+					tab->edit_part = nullptr;
+					tab->edit_flag = false;
+				} else {
+					ImGui::OpenPopup("Save Error");
+				}
 			}
 			ImGui::SameLine();
 			if ( ImGui::Button("Cancel") ) {
 				free_part(tab->edit_part);
 				tab->edit_part = nullptr;
 				tab->edit_flag = false;
+			}
+			if ( ImGui::BeginPopupModal("Save Error", NULL, ImGuiWindowFlags_AlwaysAutoResize) ) {
+				ImGui::Text("Failed to save part changes.");
+				ImGui::Spacing();
+				ImGui::Text("Part Type: %s", *ptype);
+				ImGui::Text("IPN: %lu", ipn);
+				ImGui::Text("MPN: %s", tab->edit_mpn.c_str());
+				ImGui::Spacing();
+				ImGui::TextWrapped("The cache or server rejected the edit. "
+				                   "Check that the part type exists and the server is reachable.");
+				ImGui::Spacing();
+				if ( ImGui::Button("OK") ) {
+					ImGui::CloseCurrentPopup();
+				}
+				ImGui::EndPopup();
 			}
 		}
 
@@ -980,13 +1002,33 @@ static void partinfo_tab(DataCache** cache, PartTabObj* tab) {
 			char** info_fields;
 			part_get_info_keys(selected_item, &info_fields);
 			if ( tab->edit_flag ) {
-				for ( unsigned int i = 0; i < tab->edit_info.size(); i++ ) {
+				unsigned int i = 0;
+				while ( i < tab->edit_info.size() ) {
 					ImGui::TableNextRow();
 					ImGui::TableSetColumnIndex(0);
-					ImGui::Text("%s", tab->edit_info[i].first.c_str());
+					if ( i < tab->edit_info_orig_count ) {
+						ImGui::Text("%s", tab->edit_info[i].first.c_str());
+					} else {
+						std::string key_id = "##edit_info_key_" + std::to_string(i);
+						ImGui::InputText(key_id.c_str(), &tab->edit_info[i].first);
+					}
 					ImGui::TableSetColumnIndex(1);
-					std::string input_id = "##edit_info_" + std::to_string(i);
-					ImGui::InputText(input_id.c_str(), &tab->edit_info[i].second);
+					std::string val_id = "##edit_info_val_" + std::to_string(i);
+					ImGui::InputText(val_id.c_str(), &tab->edit_info[i].second);
+					if ( i >= tab->edit_info_orig_count ) {
+						ImGui::SameLine();
+						std::string rm_id = "X##rm_info_" + std::to_string(i);
+						if ( ImGui::Button(rm_id.c_str()) ) {
+							tab->edit_info.erase(tab->edit_info.begin() + i);
+							continue;
+						}
+					}
+					i++;
+				}
+				ImGui::TableNextRow();
+				ImGui::TableSetColumnIndex(0);
+				if ( ImGui::Button("+ Add Field") ) {
+					tab->edit_info.push_back({"", ""});
 				}
 			} else {
 				for ( unsigned int i = 0; i < ninfo; i++ ) {
