@@ -333,15 +333,15 @@ void edit_part_window(bool *show, DataCache **cache) {
 		/* Populate all the required fields from the part */
 		char** tmp_mfg = part_get_mfg(part);
 		strncpy(mfg, *tmp_mfg, 511);
-		free_string_boxed(tmp_mfg);
+		free_string(tmp_mfg);
 
 		char** tmp_mpn = part_get_mpn(part);
 		strncpy(mpn, *tmp_mpn, 511);
-		free_string_boxed(tmp_mpn);
+		free_string(tmp_mpn);
 
 		char** tmp_ptype = part_get_ptype(part);
 		strncpy(ptype, *tmp_ptype, 255);
-		free_string_boxed(tmp_ptype);
+		free_string(tmp_ptype);
 		status_sel_idx = (int)part_get_status(part);
 
         /* Setup info fields */
@@ -353,7 +353,7 @@ void edit_part_window(bool *show, DataCache **cache) {
 				char** field = part_get_info_val( part, keys[i] );
 				info_val.push_back(*field);
 				info_key.push_back(keys[i]);
-				free_string_boxed(field);
+				free_string(field);
 			}
 		}
 		first_run = false;

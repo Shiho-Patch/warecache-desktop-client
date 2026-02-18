@@ -91,6 +91,8 @@ static void show_container_select_window(DataCache **cache){
 								   ImGuiTableFlags_BordersOuterH | \
 								   ImGuiTableFlags_Resizable | \
 								   ImGuiTableFlags_RowBg | \
+                                   ImGuiTableFlags_HighlightHoveredColumn | \
+                                   ImGuiTableFlags_HighlightHoveredColumn | \
 								   ImGuiTableFlags_NoBordersInBody;
 
     /* Table for displaying all containers, selecting between them */
@@ -327,9 +329,9 @@ static void display_sensor(DataCache** cache, Sensor **sensor){
 
             // printf("Found part for sensor: %s\n", sn);
 
-            free_string_boxed(ptype);
-            free_string_boxed(mpn);
-            free_string_boxed(mfg);
+            free_string(ptype);
+            free_string(mpn);
+            free_string(mfg);
             free_part(part);
         }
         /* Sensor has not been registered */

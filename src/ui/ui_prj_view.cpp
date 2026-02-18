@@ -133,6 +133,7 @@ static void show_prj_select_window(DataCache **cache){
 								   ImGuiTableFlags_BordersOuterH |
 								   ImGuiTableFlags_Resizable |
 								   ImGuiTableFlags_RowBg |
+								   ImGuiTableFlags_HighlightHoveredColumn |
 								   ImGuiTableFlags_NoBordersInBody;
 
 	ImGui::Text("Projects");
@@ -340,6 +341,7 @@ static void prj_info_tab(DataCache **cache){
 														ImGuiTableFlags_ScrollY | \
 														ImGuiTableFlags_BordersV | \
 														ImGuiTableFlags_Reorderable | \
+														ImGuiTableFlags_HighlightHoveredColumn | \
 														ImGuiTableFlags_ContextMenuInBody;
 			ImGui::Text("Requires order of the following parts for the quantities requested");
 			if( ImGui::BeginTable("MissingParts", 5, table_flags) ){
@@ -378,9 +380,9 @@ static void prj_info_tab(DataCache **cache){
 					ImGui::TableSetColumnIndex(4);
 					ImGui::Text("%u", q);
 
-					free_string_boxed(ptype_ptr);
-					free_string_boxed(mfg_ptr);
-					free_string_boxed(mpn_ptr);
+					free_string(ptype_ptr);
+					free_string(mfg_ptr);
+					free_string(mpn_ptr);
 				}
 				ImGui::EndTable();
 			}
@@ -444,10 +446,10 @@ static void display_bom_line(DataCache** cache, Item** item){
 		ImGui::TableSetColumnIndex(4);
 		ImGui::Text(ptype);
 
-		free_string_boxed(mfg_ptr);
-		free_string_boxed(mpn_ptr);
+		free_string(mfg_ptr);
+		free_string(mpn_ptr);
 		// free(mpn);
-		free_string_boxed(ptype_ptr);
+		free_string(ptype_ptr);
 		free_part(part);
 	}
 }
@@ -462,6 +464,7 @@ static void prj_bom_tab( DataCache **cache ){
 												ImGuiTableFlags_ScrollY | \
 												ImGuiTableFlags_BordersV | \
 												ImGuiTableFlags_Reorderable | \
+												ImGuiTableFlags_HighlightHoveredColumn | \
 												ImGuiTableFlags_ContextMenuInBody;
 												// ImGuiTableFlags_Sortable | \
 												// ImGuiTableFlags_SortMulti | \

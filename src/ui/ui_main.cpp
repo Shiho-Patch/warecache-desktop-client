@@ -25,7 +25,7 @@ bool root_view(DataCache*** cache, WCSettings* settings, struct fonts_t fonts, b
     static ImGuiTableFlags table_flags =
         ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingFixedSame |
         ImGuiTableFlags_BordersOuter | ImGuiTableFlags_BordersV |
-        ImGuiTableFlags_Reorderable | ImGuiTableFlags_ContextMenuInBody;
+        ImGuiTableFlags_Reorderable | ImGuiTableFlags_ContextMenuInBody | ImGuiTableFlags_HighlightHoveredColumn;
 
 	float window_height = ImGui::GetWindowSize().y - (ImGui::GetStyle().WindowPadding.y*6);
 	float status_height = ImGui::GetStyle().WindowPadding.y + (ImGui::GetFontSize() * 2.5f);

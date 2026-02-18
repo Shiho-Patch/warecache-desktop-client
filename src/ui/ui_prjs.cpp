@@ -42,7 +42,7 @@ void new_prj_window(bool* show, DataCache** cache){
 									ImGuiWindowFlags_NoCollapse | \
 									ImGuiWindowFlags_NoSavedSettings;
 
-    const ImGuiTableFlags table_flags = ImGuiTableFlags_NoBordersInBody |
+    const ImGuiTableFlags table_flags = ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_HighlightHoveredColumn |
 										ImGuiTableFlags_SortTristate;
 
 	if( ImGui::Begin("New Project Window", show, flags ) ){
@@ -266,7 +266,7 @@ void new_prjversion_window(bool* show, DataCache** cache, Prj** prj){
     const ImGuiWindowFlags flags =   ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse \
 							 | ImGuiWindowFlags_NoSavedSettings;
 
-    const ImGuiTableFlags table_flags = ImGuiTableFlags_NoBordersInBody |
+    const ImGuiTableFlags table_flags = ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_HighlightHoveredColumn |
 										ImGuiTableFlags_SortTristate;
 
 	if( ImGui::Begin("New Project Version", show, flags ) ){

@@ -110,10 +110,8 @@ static void show_part_select_window(DataCache** cache ){
 								   ImGuiTableFlags_BordersOuterH | \
 								   ImGuiTableFlags_Resizable | \
 								   ImGuiTableFlags_RowBg | \
-								   ImGuiTableFlags_NoBordersInBody | \
-								   ImGuiTreeNodeFlags_OpenOnArrow | \
-								   ImGuiTreeNodeFlags_OpenOnDoubleClick | \
-								   ImGuiTreeNodeFlags_SpanFullWidth;
+								   ImGuiTableFlags_HighlightHoveredColumn | \
+								   ImGuiTableFlags_NoBordersInBody;
 
 	ImGui::Text("Parts");
 
@@ -322,14 +320,14 @@ static void part_data_window(DataCache** cache ){
 				else {
 					++p;
 				}
-				free_string_boxed(name);
+				free_string(name);
 			}
 
 			ImGui::EndTabBar();
 		}
 
 		if( ptype != nullptr ){
-			free_string_boxed(ptype);
+			free_string(ptype);
 		}
 	}
 	else {
@@ -425,6 +423,7 @@ static void part_analytic_tab(DataCache **cache, char *ptype){
 														ImGuiTableFlags_ScrollY | \
 														ImGuiTableFlags_BordersV | \
 														ImGuiTableFlags_Reorderable | \
+														ImGuiTableFlags_HighlightHoveredColumn | \
 														ImGuiTableFlags_ContextMenuInBody;
 			ImGui::Text("The following parts are in low quantity");
 			if( ImGui::BeginTable("LowStockParts", 4, table_flags) ){
@@ -458,8 +457,8 @@ static void part_analytic_tab(DataCache **cache, char *ptype){
 					ImGui::TableNextColumn();
 					ImGui::Text("%u", q);
 
-					free_string_boxed(mfg_ptr);
-					free_string_boxed(mpn_ptr);
+					free_string(mfg_ptr);
+					free_string(mpn_ptr);
 					// free_part(part);
 				}
 				lowstock_parts.clear();
@@ -492,6 +491,7 @@ static void part_info_tab(DataCache **cache, char *ptype){
 										 ImGuiTableFlags_ScrollY | \
 										 ImGuiTableFlags_BordersV | \
 										 ImGuiTableFlags_Reorderable | \
+										 ImGuiTableFlags_HighlightHoveredColumn | \
 										 ImGuiTableFlags_ContextMenuInBody;
 
 	if( ImGui::BeginTable("Part", 5, table_flags ) ){
@@ -601,7 +601,8 @@ static void part_info_tab(DataCache **cache, char *ptype){
 							PartTabObj new_tab = {
 								.part = cache_get_part(cache, ptype, ipn),
 								.open = true,
-								.edit_flag = false
+								.edit_flag = false,
+								.edit_mpn = ""
 							};
 							part_tab_items.push_back(new_tab);
 
@@ -612,8 +613,8 @@ static void part_info_tab(DataCache **cache, char *ptype){
 		//					free_part_t( part );
 		//					part = nullptr;
 		//				}
-						free_string_boxed(mfg_ptr);
-						free_string_boxed(mpn_ptr);
+						free_string(mfg_ptr);
+						free_string(mpn_ptr);
 						free_part(part);
 					}
 					else {
@@ -659,7 +660,7 @@ void partinfo_window( DataCache** cache ){
 			ImGui::Text("Part Number:");
 			ImGui::SameLine(PARTINFO_SPACING);
 			ImGui::Text("%s", mpn);
-			free_string_boxed(mpn_ptr);
+			free_string(mpn_ptr);
 
 			ImGui::Text("Part Status:");
 			ImGui::SameLine(PARTINFO_SPACING);
@@ -699,7 +700,7 @@ void partinfo_window( DataCache** cache ){
 				ImGui::SameLine(PARTINFO_SPACING);
 				ImGui::Text("%s", *val);
 
-				free_string_boxed(val);
+				free_string(val);
 			}
 
 			if( ninfo ){
@@ -755,7 +756,7 @@ void partinfo_window( DataCache** cache ){
 				ImGui::Spacing();
 
 				free_u64_vec(pbreaks, nbreaks);
-				free_string_boxed(dist_pn);
+				free_string(dist_pn);
 			}
 			if( ndist ) {
 				free_string_vec(dist_names, ndist);
@@ -830,7 +831,7 @@ static void partinfo_tab(DataCache** cache, PartTabObj* tab) {
 					char** val = part_get_info_val(selected_item, info_keys_init[i]);
 					part_add_info(tab->edit_part, info_keys_init[i], *val);
 					tab->edit_info.push_back({info_keys_init[i], *val});
-					free_string_boxed(val);
+					free_string(val);
 				}
 				tab->edit_info_orig_count = ninfo_init;
 				if ( ninfo_init ) {
@@ -850,7 +851,7 @@ static void partinfo_tab(DataCache** cache, PartTabObj* tab) {
 						part_dist_add_pb(tab->edit_part, dnames_init[i], price, pbreaks[j]);
 					}
 					free_u64_vec(pbreaks, npb);
-					free_string_boxed(dpn);
+					free_string(dpn);
 				}
 				if ( ndist_init ) {
 					free_string_vec(dnames_init, ndist_init);
@@ -936,7 +937,7 @@ static void partinfo_tab(DataCache** cache, PartTabObj* tab) {
 			} else {
 				ImGui::Text("%s", mpn);
 			}
-			free_string_boxed(mpn_ptr);
+			free_string(mpn_ptr);
 			ImGui::TableNextRow();
 
 			ImGui::TableSetColumnIndex(0);
@@ -947,7 +948,7 @@ static void partinfo_tab(DataCache** cache, PartTabObj* tab) {
 			} else {
 				ImGui::Text("%s", mfg);
 			}
-			free_string_boxed(mfg_ptr);
+			free_string(mfg_ptr);
 			ImGui::TableNextRow();
 
 
@@ -1040,7 +1041,7 @@ static void partinfo_tab(DataCache** cache, PartTabObj* tab) {
 					ImGui::TableSetColumnIndex(1);
 					ImGui::Text("%s", *val);
 
-					free_string_boxed(val);
+					free_string(val);
 				}
 			}
 
@@ -1077,7 +1078,7 @@ static void partinfo_tab(DataCache** cache, PartTabObj* tab) {
 					ImGui::TableSetColumnIndex(1);
 					ImGui::Text("%lu", quantity);
 
-					free_string_boxed(sensor_serial);
+					free_string(sensor_serial);
 					free_sensor( sensors[i] );
 				}
 				ImGui::EndTable();
@@ -1136,7 +1137,7 @@ static void partinfo_tab(DataCache** cache, PartTabObj* tab) {
 					// ImGui::Spacing();
 
 					free_u64_vec(pbreaks, nbreaks);
-					free_string_boxed(dist_pn);
+					free_string(dist_pn);
 				}
 				free_string_vec(dist_names, ndist);
 

@@ -83,6 +83,9 @@ void login_popup(DataCache** cache, WCSettings* settings, bool* login_status){
 				if ( !cache_login(cache, username.c_str(), password.c_str()) ) {
 					y_log_message(Y_LOG_LEVEL_WARNING,
 					              "Was not able to login to server connection. Check your credentials");
+				} else {
+					settings->set_user_username(username);
+					settings->write();
 				}
 
 				ImGui::CloseCurrentPopup();

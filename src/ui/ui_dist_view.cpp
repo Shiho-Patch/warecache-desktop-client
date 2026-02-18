@@ -51,6 +51,7 @@ static void show_dist_select_window(DataCache** cache) {
 								   ImGuiTableFlags_BordersOuterH |
 								   ImGuiTableFlags_Resizable |
 								   ImGuiTableFlags_RowBg |
+								   ImGuiTableFlags_HighlightHoveredColumn |
 								   ImGuiTableFlags_NoBordersInBody;
 
 	ImGui::Text("Distributors");
@@ -192,7 +193,7 @@ static void dist_parts_tab(DataCache** cache, const char* dist_name) {
 			ImGui::TableSetColumnIndex(4);
 			if( dpn_ptr != nullptr ){
 				ImGui::Text("%s", *dpn_ptr);
-				free_string_boxed(dpn_ptr);
+				free_string(dpn_ptr);
 			}
 			else {
 				ImGui::Text("-");
@@ -202,9 +203,9 @@ static void dist_parts_tab(DataCache** cache, const char* dist_name) {
 			ImGui::TableSetColumnIndex(5);
 			ImGui::Text("%lu", (unsigned long)moq);
 
-			free_string_boxed(mpn_ptr);
-			free_string_boxed(mfg_ptr);
-			free_string_boxed(ptype_ptr);
+			free_string(mpn_ptr);
+			free_string(mfg_ptr);
+			free_string(ptype_ptr);
 		}
 		ImGui::EndTable();
 	}
