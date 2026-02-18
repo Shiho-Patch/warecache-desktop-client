@@ -113,6 +113,12 @@ bool show_menu_bar(enum view_type *view, DataCache ***cache, WCSettings* setting
 			else if ( ImGui::MenuItem("User View") ) {
 				*view = user_view;
 			}
+			else if ( ImGui::MenuItem("Distributor View") ) {
+				*view = dist_view;
+			}
+			// else if ( ImGui::MenuItem("Orders View") ) {
+			// 	*view = orders_view;
+			// }
 			/* Can't use default here, since it causes jittery operation.
              * Don't add else clause!! */
             ImGui::EndMenu();

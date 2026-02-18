@@ -1,9 +1,11 @@
 #include "imgui.h"
+#include "ui/ui_view_settings.h"
 #include <ui/ui_main.h>
 #include <ui/ui_menu_bar.h>
 #include <ui/ui_part_view.h>
 #include <ui/ui_prj_view.h>
 #include <ui/ui_inv_view.h>
+#include <ui/ui_dist_view.h>
 #include <ui/ui_dashboard_view.h>
 #include <ui/ui_settings.h>
 #include <utils.h>
@@ -50,6 +52,11 @@ bool root_view(DataCache*** cache, WCSettings* settings, struct fonts_t fonts, b
 			break;
 		case settings_view:
 			show_settings_view(cache, settings, view_dimensions);
+			break;
+		case dist_view:
+			show_dist_view(*cache, table_flags, view_dimensions);
+			break;
+		case orders_view:
 			break;
     }
 
