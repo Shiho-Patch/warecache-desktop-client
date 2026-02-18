@@ -3,6 +3,7 @@
 #include <imgui.h>
 #include <string>
 #include <vector>
+#include <nfd.h>
 #include <ui/ui_inv_view.h>
 #include <ui/ui_inv_sensor.h>
 #include <ui/ui_utils.h>
@@ -18,6 +19,15 @@ static void display_container(DataCache **cache, uint64_t ipn, bool *clicked);
 static void display_sensor(DataCache **cache, Sensor **sensor);
 static void sensor_context_window(DataCache **cache, Sensor **sensor, uint16_t x, uint16_t y, bool* show);
 static void sensor_register_window(bool* show, DataCache **cache, Sensor **sensor);
+static void setup_container_popup(DataCache **cache);
+
+/* Setup container form buffers */
+static char setup_sn[256]        = {'\0'};
+static char setup_location[256]  = {'\0'};
+static char setup_save_dir[1024] = {'\0'};
+static int  setup_ctype_idx      = -1;
+static const char *setup_ctype_sel = NULL;
+
 
 
 
@@ -43,6 +53,13 @@ void show_inv_view(DataCache** cache, ImGuiTableFlags table_flags, ImVec2 dimens
         if( ImGui::BeginTabBar("Inventory Selectors", tabbar_flags)) {
         	if(ImGui::BeginTabItem("\ue9b0 Containers")) {
 		        if( nullptr != cache ) {
+		            if ( ImGui::Button("Setup Container") ) {
+		                ImGui::OpenPopup("Setup Container");
+		            }
+		            setup_container_popup(cache);
+
+		            ImGui::Spacing();
+
 		            /* Get all containers available to display */
 		            if (0 != cache_get_num_container(cache)) {
 		                show_container_select_window(cache);
@@ -79,6 +96,131 @@ void show_inv_view(DataCache** cache, ImGuiTableFlags table_flags, ImVec2 dimens
         ImGui::EndChild();
         ImGui::EndTable();
     }
+}
+
+static void setup_container_popup(DataCache **cache) {
+	ImGui::SetNextWindowSize(ImVec2(500, 0), ImGuiCond_Appearing);
+	if ( !ImGui::BeginPopupModal("Setup Container", NULL, ImGuiWindowFlags_AlwaysAutoResize) ) {
+		return;
+	}
+
+	char** ctype_names = nullptr;
+	size_t nctype_names = cache_get_container_type_names(cache, &ctype_names);
+
+	if ( setup_ctype_idx < 0 || setup_ctype_idx >= (int)nctype_names ) {
+		setup_ctype_idx = 0;
+	}
+	if ( nctype_names > 0 ) {
+		setup_ctype_sel = ctype_names[setup_ctype_idx];
+	}
+	else {
+		setup_ctype_sel = NULL;
+	}
+
+	if ( ImGui::BeginTable("##setup_form", 2, ImGuiTableFlags_None) ) {
+		ImGui::TableSetupColumn("##label", ImGuiTableColumnFlags_WidthFixed, 120);
+		ImGui::TableSetupColumn("##input", ImGuiTableColumnFlags_WidthStretch);
+
+		ImGui::TableNextRow();
+		ImGui::TableNextColumn();
+		ImGui::Text("Serial Number");
+		ImGui::TableNextColumn();
+		ImGui::SetNextItemWidth(-FLT_MIN);
+		ImGui::InputText("##setup_sn", setup_sn, sizeof(setup_sn));
+
+		ImGui::TableNextRow();
+		ImGui::TableNextColumn();
+		ImGui::Text("Location");
+		ImGui::TableNextColumn();
+		ImGui::SetNextItemWidth(-FLT_MIN);
+		ImGui::InputText("##setup_location", setup_location, sizeof(setup_location));
+
+		ImGui::TableNextRow();
+		ImGui::TableNextColumn();
+		ImGui::Text("Container Type");
+		ImGui::TableNextColumn();
+		ImGui::SetNextItemWidth(-FLT_MIN);
+		if ( ImGui::BeginCombo("##setup_ctype", setup_ctype_sel, 0) ) {
+			for ( int i = 0; i < (int)nctype_names; i++ ) {
+				const bool is_selected = (setup_ctype_idx == i);
+				if ( ImGui::Selectable(ctype_names[i], is_selected) ) {
+					setup_ctype_idx = i;
+				}
+				if ( is_selected ) {
+					ImGui::SetItemDefaultFocus();
+				}
+			}
+			ImGui::EndCombo();
+		}
+
+		ImGui::TableNextRow();
+		ImGui::TableNextColumn();
+		ImGui::Text("Save Directory");
+		ImGui::TableNextColumn();
+		ImGui::SetNextItemWidth(-FLT_MIN - ImGui::CalcTextSize("Browse").x - ImGui::GetStyle().ItemSpacing.x - ImGui::GetStyle().FramePadding.x * 2);
+		ImGui::InputText("##setup_save_dir", setup_save_dir, sizeof(setup_save_dir));
+		ImGui::SameLine();
+		if ( ImGui::Button("Browse") ) {
+			nfdu8char_t *folder_path = nullptr;
+			nfdresult_t result = NFD_PickFolder(&folder_path, nullptr);
+			if ( result == NFD_OKAY ) {
+				strncpy(setup_save_dir, folder_path, sizeof(setup_save_dir) - 1);
+				NFD_FreePathU8(folder_path);
+			}
+			else if ( result != NFD_CANCEL ) {
+				y_log_message(Y_LOG_LEVEL_ERROR, "Folder dialog error: %s", NFD_GetError());
+			}
+		}
+
+		ImGui::EndTable();
+	}
+
+	ImGui::Spacing();
+
+	if ( ImGui::Button("Register") ) {
+		if ( strlen(setup_sn) == 0 || strlen(setup_save_dir) == 0 || setup_ctype_sel == NULL ) {
+			ImGui::OpenPopup("Setup Error");
+		}
+		else if ( cache_setup_container(cache, setup_sn, setup_location, setup_ctype_sel, setup_save_dir) ) {
+			y_log_message(Y_LOG_LEVEL_INFO, "Container %s registered, certificates saved to %s", setup_sn, setup_save_dir);
+			memset(setup_sn, '\0', sizeof(setup_sn));
+			memset(setup_location, '\0', sizeof(setup_location));
+			memset(setup_save_dir, '\0', sizeof(setup_save_dir));
+			setup_ctype_idx = -1;
+			setup_ctype_sel = NULL;
+			ImGui::CloseCurrentPopup();
+		}
+		else {
+			ImGui::OpenPopup("Setup Error");
+		}
+	}
+	ImGui::SameLine();
+	if ( ImGui::Button("Cancel") ) {
+		memset(setup_sn, '\0', sizeof(setup_sn));
+		memset(setup_location, '\0', sizeof(setup_location));
+		memset(setup_save_dir, '\0', sizeof(setup_save_dir));
+		setup_ctype_idx = -1;
+		setup_ctype_sel = NULL;
+		ImGui::CloseCurrentPopup();
+	}
+
+	if ( ImGui::BeginPopupModal("Setup Error", NULL, ImGuiWindowFlags_AlwaysAutoResize) ) {
+		ImGui::Text("Failed to setup container.");
+		ImGui::Spacing();
+		ImGui::TextWrapped("Ensure all fields are filled, the save directory exists, "
+		                   "and the server is reachable.");
+		ImGui::Spacing();
+		if ( ImGui::Button("OK") ) {
+			ImGui::CloseCurrentPopup();
+		}
+		ImGui::EndPopup();
+	}
+
+	if ( nctype_names > 0 ) {
+		free_string_vec(ctype_names, nctype_names);
+	}
+
+	ImGui::EndPopup();
 }
 
 static void show_container_select_window(DataCache **cache){
