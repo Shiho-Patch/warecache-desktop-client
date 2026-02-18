@@ -6,6 +6,7 @@
 #include <ui/ui_prj_view.h>
 #include <ui/ui_inv_view.h>
 #include <ui/ui_dist_view.h>
+#include <ui/ui_orders_view.h>
 #include <ui/ui_dashboard_view.h>
 #include <ui/ui_settings.h>
 #include <utils.h>
@@ -57,6 +58,7 @@ bool root_view(DataCache*** cache, WCSettings* settings, struct fonts_t fonts, b
 			show_dist_view(*cache, table_flags, view_dimensions);
 			break;
 		case orders_view:
+			show_orders_view(*cache, table_flags, view_dimensions);
 			break;
     }
 

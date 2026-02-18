@@ -13,25 +13,28 @@ void prj_search_dropdown(DataCache** cache, Prj*** selection ) {
     static std::string prj_selection;
     static size_t prj_selection_idx = 0;
     static char **prjs = nullptr;
-    static size_t nprjs = 0; // cache_get_all_prj_names(cache, &prjs);
-    ImGui::InputText("##prj_select_search", &prj_name);
-
-
-    if( prj_name != old_prj_name ){
-        /* Free strings if already allocated */
-        if( nullptr != prjs ){
-            free_string_vec(prjs, nprjs);
-            nprjs = 0;
-            prjs = nullptr;
-        }
-
-        nprjs = cache_search_project_name(cache, prj_name.c_str(), &prjs);
-
-        /* Overwrite old name; May cause memory leaks? */
-        old_prj_name = prj_name;
-    }
+    static size_t nprjs = 0;
 
     if (ImGui::BeginCombo("##prj_select", prj_selection.c_str())) {
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if( ImGui::IsWindowAppearing() ) ImGui::SetKeyboardFocusHere();
+        ImGui::InputText("##prj_select_search", &prj_name);
+
+        if( prj_name != old_prj_name ){
+            /* Free strings if already allocated */
+            if( nullptr != prjs ){
+                free_string_vec(prjs, nprjs);
+                nprjs = 0;
+                prjs = nullptr;
+            }
+
+            nprjs = cache_search_project_name(cache, prj_name.c_str(), &prjs);
+
+            /* Overwrite old name; May cause memory leaks? */
+            old_prj_name = prj_name;
+        }
+
+        ImGui::Separator();
         for( unsigned int i = 0; i < nprjs; i++ ){
             const bool is_selected = ( prj_selection_idx == i );
             if (ImGui::Selectable(prjs[i], is_selected)) {
