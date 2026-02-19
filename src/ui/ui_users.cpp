@@ -352,7 +352,7 @@ void show_users_view(DataCache** cache, WCSettings* settings, ImVec2 dimensions)
 			}
 
 			ImGui::TableNextColumn();
-			// ImGui::PushID((int)i);
+			ImGui::PushID((int)i);
 			if ( ImGui::SmallButton("Edit") ) {
 				selected_user_idx = i;
 				edit_first        = std::string(*fname_ptr);
@@ -374,12 +374,17 @@ void show_users_view(DataCache** cache, WCSettings* settings, ImVec2 dimensions)
 				pw_confirm.clear();
 				ImGui::OpenPopup("Change Password");
 			}
+			ImGui::SameLine();
+			if ( ImGui::SmallButton("Delete") ) {
+				selected_user_idx = i;
+				ImGui::OpenPopup("Delete User");
+			}
 
 			edit_user_popup(cache);
 			edit_role_popup(cache);
 			change_password_popup(cache);
 
-			// ImGui::PopID();
+			ImGui::PopID();
 
 			free_string(uname_ptr);
 			free_string(fname_ptr);

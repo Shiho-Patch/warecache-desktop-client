@@ -396,18 +396,6 @@ static void order_detail_panel(DataCache** cache) {
                     else
                         ImGui::TextColored(ImVec4(0.2f, 1.0f, 0.2f, 1.0f), "%d", deficit);
 
-                    /* Record production button per line when InProgress */
-                    if (status == 3 && deficit > 0) {
-                        ImGui::SameLine();
-                        char btn_id[64];
-                        snprintf(btn_id, sizeof(btn_id), "+1##rec_%zu", i);
-                        if (ImGui::SmallButton(btn_id)) {
-                            if (mpn && ver) {
-                                cache_create_produced(cache, *mpn, *ver, id);
-                            }
-                        }
-                    }
-
                     if (mpn) free_string(mpn);
                     if (ver) free_string(ver);
                 }
