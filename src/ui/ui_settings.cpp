@@ -282,6 +282,7 @@ static void log_settings(WCSettings* settings) {
 
         settings->set_log_output(output_to_log_setting(output_selection));
         settings->set_log_level(level_to_log_setting(level_selection));
+        settings->write();
         first_run = true;
     }
     ImGui::EndChild();
@@ -331,6 +332,7 @@ static void ui_settings(WCSettings* settings) {
     if ( ImGui::Button("Save") ) {
 		/* Convert back and save*/
 		settings->set_default_view(view_selection);
+		settings->write();
 		first_run = true;
 	}
 	ImGui::EndChild();

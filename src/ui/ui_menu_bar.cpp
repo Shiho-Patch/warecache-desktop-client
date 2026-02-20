@@ -97,10 +97,10 @@ bool show_menu_bar(enum view_type* view, DataCache*** cache, WCSettings* setting
 
 		/* View Menu */
 		if ( ImGui::BeginMenu("View") ) {
-			// if ( ImGui::MenuItem("Dashboard View") ) {
-			// 	*view = dashboard_view;
-			// }
-			if ( ImGui::MenuItem("Project View") ) {
+			if ( ImGui::MenuItem("Dashboard View") ) {
+				*view = dashboard_view;
+			}
+			else if ( ImGui::MenuItem("Project View") ) {
 				*view = project_view;
 			}
 			else if ( ImGui::MenuItem("Part View") ) {

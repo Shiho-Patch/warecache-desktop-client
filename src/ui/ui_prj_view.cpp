@@ -21,17 +21,6 @@ static const char *part_status_str[(uint64_t)Lifecycle::MaxStatus] = {
 	"Obsolete"
 };
 
-static const char* prod_status_label(int32_t s) {
-	switch(s) {
-		case 0: return "Draft";
-		case 1: return "Pending";
-		case 2: return "Confirmed";
-		case 3: return "In Progress";
-		case 4: return "Completed";
-		case 5: return "Cancelled";
-		default: return "Unknown";
-	}
-}
 
 static void show_prj_select_window(DataCache **cache);
 static void prj_data_window(DataCache **cache);
@@ -761,15 +750,17 @@ static void prj_production_tab( DataCache **cache ){
 	/* Produced units table */
 	if( nproduced > 0 && produced != nullptr ){
 		ImGui::Text("Produced Units");
-		if( ImGui::BeginTable("ProducedUnits", 4, table_flags, ImVec2(0, 200)) ){
+		if( ImGui::BeginTable("ProducedUnits", 5, table_flags, ImVec2(0, 200)) ){
 			ImGui::TableSetupColumn("Serial #", ImGuiTableColumnFlags_DefaultSort);
 			ImGui::TableSetupColumn("Order ID", ImGuiTableColumnFlags_PreferSortAscending);
 			ImGui::TableSetupColumn("Status",   ImGuiTableColumnFlags_WidthFixed, 80);
 			ImGui::TableSetupColumn("Time Completed", ImGuiTableColumnFlags_PreferSortAscending);
+			ImGui::TableSetupColumn("##Action", ImGuiTableColumnFlags_WidthFixed, 80);
 			ImGui::TableHeadersRow();
 
 			for( size_t i = 0; i < nproduced; i++ ){
 				ProducedProject **pp = produced[i];
+				int32_t id = produced_project_get_id(pp);
 				int32_t serial = produced_project_get_serial_number(pp);
 				int32_t order_id = produced_project_get_order_id(pp);
 				uint64_t tc = produced_project_get_time_completed(pp);
@@ -797,6 +788,15 @@ static void prj_production_tab( DataCache **cache ){
 				else {
 					ImGui::Text("-");
 				}
+
+				ImGui::TableSetColumnIndex(4);
+				if( tc == 0 ){
+					ImGui::PushID(id);
+					if( ImGui::SmallButton("Complete") ){
+						cache_produced_complete(cache, id);
+					}
+					ImGui::PopID();
+				}
 			}
 			ImGui::EndTable();
 		}
@@ -805,146 +805,7 @@ static void prj_production_tab( DataCache **cache ){
 		ImGui::Text("No produced units recorded for this version.");
 	}
 
-	/* Record Production section */
-	ImGui::Separator();
-	ImGui::Text("Record Production");
-
-	/* Get all orders to pick from */
-	static int selected_order_id = -1;
-	ProductionOrder ***orders = nullptr;
-	size_t norders = cache_get_all_orders(cache, &orders);
-
-	/* Build label for selected order */
-	const char *order_preview = "Select Order...";
-	static char order_preview_buf[128] = {0};
-	if( selected_order_id > 0 ){
-		/* Find the selected order to build a descriptive preview */
-		bool found = false;
-		for( size_t i = 0; i < norders; i++ ){
-			if( production_order_get_id(orders[i]) == selected_order_id ){
-				char** req = production_order_get_requestor(orders[i]);
-				int32_t st = production_order_get_status(orders[i]);
-				snprintf(order_preview_buf, sizeof(order_preview_buf),
-						 "#%d - %s (%s)", selected_order_id,
-						 req ? *req : "-", prod_status_label(st));
-				if( req ) free_string(req);
-				found = true;
-				break;
-			}
-		}
-		if( !found ){
-			snprintf(order_preview_buf, sizeof(order_preview_buf), "#%d", selected_order_id);
-		}
-		order_preview = order_preview_buf;
-	}
-
-	ImGui::SetNextItemWidth(300);
-	if( ImGui::BeginCombo("##order_select", order_preview) ){
-		for( size_t i = 0; i < norders; i++ ){
-			int32_t oid = production_order_get_id(orders[i]);
-			int32_t status = production_order_get_status(orders[i]);
-
-			/* Only show Confirmed or InProgress orders */
-			if( status != 2 && status != 3 ){
-				continue;
-			}
-
-			/* Only show orders that have a line matching this project + version */
-			size_t line_count = production_order_get_line_count(orders[i]);
-			bool has_match = false;
-			for( size_t li = 0; li < line_count; li++ ){
-				char** line_mpn = production_order_get_line_project_mpn(orders[i], li);
-				char** line_ver = production_order_get_line_project_version(orders[i], li);
-				if( line_mpn && line_ver &&
-					strcmp(*line_mpn, prj_pn) == 0 &&
-					strcmp(*line_ver, prod_version) == 0 ){
-					has_match = true;
-				}
-				if( line_mpn ) free_string(line_mpn);
-				if( line_ver ) free_string(line_ver);
-				if( has_match ) break;
-			}
-			if( !has_match ) continue;
-
-			char** req = production_order_get_requestor(orders[i]);
-			char label[128];
-			snprintf(label, sizeof(label), "#%d - %s (%s)",
-					 oid, req ? *req : "-", prod_status_label(status));
-			if( req ) free_string(req);
-
-			bool is_selected = (selected_order_id == oid);
-			if( ImGui::Selectable(label, is_selected) ){
-				selected_order_id = oid;
-			}
-			if( is_selected ){
-				ImGui::SetItemDefaultFocus();
-			}
-		}
-		ImGui::EndCombo();
-	}
-
-	ImGui::SameLine();
-	static int record_qty = 1;
-	ImGui::SetNextItemWidth(80);
-	ImGui::InputInt("##record_qty", &record_qty);
-	if( record_qty < 1 ) record_qty = 1;
-
-	ImGui::SameLine();
-	static bool show_error = false;
-	static bool show_success = false;
-	static int recorded_count = 0;
-	static int failed_count = 0;
-	if( ImGui::Button("Record") && selected_order_id > 0 ){
-		recorded_count = 0;
-		failed_count = 0;
-		for( int q = 0; q < record_qty; q++ ){
-			if( cache_create_produced(cache, prj_pn, prod_version, selected_order_id) ){
-				recorded_count++;
-			}
-			else {
-				failed_count++;
-				break;
-			}
-		}
-		if( failed_count > 0 ){
-			show_error = true;
-		}
-		else {
-			show_success = true;
-		}
-	}
-
-	/* Error popup */
-	if( show_error ){
-		ImGui::OpenPopup("Record Error");
-		show_error = false;
-	}
-	if( ImGui::BeginPopupModal("Record Error", nullptr, ImGuiWindowFlags_AlwaysAutoResize) ){
-		ImGui::Text("Recorded %d of %d units before failure.", recorded_count, record_qty);
-		ImGui::Text("Check that the order is active and has sufficient ordered quantity.");
-		if( ImGui::Button("OK") ){
-			ImGui::CloseCurrentPopup();
-		}
-		ImGui::EndPopup();
-	}
-
-	/* Success popup */
-	if( show_success ){
-		ImGui::OpenPopup("Record Success");
-		show_success = false;
-	}
-	if( ImGui::BeginPopupModal("Record Success", nullptr, ImGuiWindowFlags_AlwaysAutoResize) ){
-		ImGui::Text("Recorded %d production unit(s).", recorded_count);
-		if( ImGui::Button("OK") ){
-			ImGui::CloseCurrentPopup();
-		}
-		ImGui::EndPopup();
-	}
-
 	/* Cleanup */
-	if( norders > 0 && orders != nullptr ){
-		free_production_order_vec(orders, norders);
-	}
 	if( nproduced > 0 && produced != nullptr ){
 		free_produced_project_vec(produced, nproduced);
 	}
@@ -1167,7 +1028,7 @@ static void display_unit_cost_plot(DataCache **cache, Prj **prj, char *version) 
 
     if( prj != nullptr && cache != nullptr && version != nullptr) {
 		/* Calculate costs if not calculated before */
-		if( (old_prj != prj) && (old_version != version) ){
+		if( (old_prj != prj) || (old_version != version) ){
 			old_prj = prj;
 			old_version = version;
 			for (size_t i = 0; i < array_len; i++){

@@ -298,16 +298,38 @@ static void order_detail_panel(DataCache** cache) {
             /* Status change dropdown */
             static bool show_status_error = false;
             ImGui::SameLine();
-            if (ImGui::BeginCombo("##change_status", "Change...")) {
-                for (int s = 0; s <= 5; s++) {
-                    if (s == status) continue;
-                    if (ImGui::Selectable(status_label(s))) {
-                        if (!cache_update_order_status(cache, id, s)) {
-                            show_status_error = true;
+            /* Only show valid manual transitions for current status:
+             *   Draft(0)      → Pending(1), Cancelled(5)
+             *   Pending(1)    → Confirmed(2), Cancelled(5)
+             *   Confirmed(2)  → Cancelled(5)
+             *   InProgress(3) → Cancelled(5)
+             *   Completed(4)  → (none)
+             *   Cancelled(5)  → (none)
+             */
+            {
+                const int *targets = nullptr;
+                int ntargets = 0;
+                static const int from_draft[]      = { 1, 5 };
+                static const int from_pending[]    = { 2, 5 };
+                static const int from_confirmed[]  = { 5 };
+                static const int from_inprogress[] = { 5 };
+                switch (status) {
+                    case 0: targets = from_draft;      ntargets = 2; break;
+                    case 1: targets = from_pending;    ntargets = 2; break;
+                    case 2: targets = from_confirmed;  ntargets = 1; break;
+                    case 3: targets = from_inprogress; ntargets = 1; break;
+                    default: break;
+                }
+                if (ntargets > 0 && ImGui::BeginCombo("##change_status", "Change...")) {
+                    for (int i = 0; i < ntargets; i++) {
+                        if (ImGui::Selectable(status_label(targets[i]))) {
+                            if (!cache_update_order_status(cache, id, targets[i])) {
+                                show_status_error = true;
+                            }
                         }
                     }
+                    ImGui::EndCombo();
                 }
-                ImGui::EndCombo();
             }
 
             if (show_status_error) {

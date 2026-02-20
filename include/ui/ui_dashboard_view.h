@@ -2,7 +2,9 @@
 #define DASHBOARD_WINDOW_H
 
 #include <imgui.h>
+#include <imchart.h>
 #include <settings/settings.h>
+#include <ui/ui_inv_sensor.h>
 #include <wc-api/wc-api-cpp.h>
 #include <yder.h>
 

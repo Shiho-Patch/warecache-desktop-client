@@ -16,7 +16,7 @@
 
 
 bool root_view(DataCache*** cache, WCSettings* settings, struct fonts_t fonts, bool db_connected){
-    static enum view_type current_view = project_view;
+    static enum view_type current_view = settings->get_default_view();
     static bool is_logged_in = false;
 
     /* Create menu items */
@@ -49,7 +49,7 @@ bool root_view(DataCache*** cache, WCSettings* settings, struct fonts_t fonts, b
 			show_users_view(*cache, settings, view_dimensions);
 			break;
         case dashboard_view:
-			// show_dashboard_view(*cache, settings, view_dimensions);
+			show_dashboard_view(*cache, settings, view_dimensions);
 			break;
 		case settings_view:
 			show_settings_view(cache, settings, view_dimensions);
