@@ -19,10 +19,10 @@ void new_part_window(bool *show, DataCache **cache){
 	static bool first_run = true;
     static Part **part = nullptr;
     /* For entering in dynamic fields */
-    static unsigned int ninfo = 0;
-    static unsigned int nprice = 0;
-    static unsigned int ndist = 0;
-    static unsigned int ninv = 0;
+    static int ninfo = 0;
+    static int nprice = 0;
+    static int ndist = 0;
+    static int ninv = 0;
 
     /* Info fields */
     static std::vector<std::string> info_key;
@@ -113,25 +113,28 @@ void new_part_window(bool *show, DataCache **cache){
         /* Inputs for fields */
         ImGui::Text("Number of custom part fields");
         ImGui::SameLine(NEWPART_SPACING);
-        ImGui::InputInt("##newpart_ninfo", (int *)&ninfo);
+        ImGui::InputInt("##newpart_ninfo", &ninfo);
 
         ImGui::Text("Number of Distributors");
         ImGui::SameLine(NEWPART_SPACING);
-        ImGui::InputInt("##newpart_ndist", (int *)&ndist);
+        ImGui::InputInt("##newpart_ndist", &ndist);
 
         // ImGui::Text("Number of inventory locations");
         // ImGui::SameLine(NEWPART_SPACING);
         // ImGui::InputInt("##newpart_ninv", (int *)&ninv);
 
         if( ninfo > 0 ){
-			if( info_key.size() != ninfo ){
+			if( (int)info_key.size() != ninfo ){
 				info_key.resize( ninfo );
 			}
-			if( info_val.size() != ninfo ){
+			if( (int)info_val.size() != ninfo ){
 				info_val.resize( ninfo );
 			}
 			ImGui::Text("Info Fields");
 			ImGui::Text("Field Name"); ImGui::SameLine(NEWPART_SPACING); ImGui::Text("Value");
+		}
+		else {
+			ninfo = 0;
 		}
 
 		std::vector<std::string>::iterator info_key_itr;
@@ -142,7 +145,7 @@ void new_part_window(bool *show, DataCache **cache){
 		std::string info_key_ident;
 		std::string info_val_ident;
 
-		for( unsigned int i = 0; i < ninfo; i++ ){
+		for( int i = 0; i < ninfo; i++ ){
 			info_key_ident = "##info_key" + std::to_string(i);
 			info_val_ident = "##info_val" + std::to_string(i);
 
@@ -158,10 +161,10 @@ void new_part_window(bool *show, DataCache **cache){
 
 		/* Distributor entries */
 		if( ndist > 0 ){
-			if( dist_name.size() != ndist ){
+			if( (int)dist_name.size() != ndist ){
 				dist_name.resize( ndist );
 			}
-			if( dist_pn.size() != ndist ){
+			if( (int)dist_pn.size() != ndist ){
 				dist_pn.resize( ndist );
 			}
 			ImGui::Text("Distributor Information");
@@ -175,7 +178,7 @@ void new_part_window(bool *show, DataCache **cache){
 		std::string dist_name_ident;
 		std::string dist_pn_ident;
 
-		for( unsigned int i = 0; i < ndist; i++ ){
+		for( int i = 0; i < ndist; i++ ){
 			dist_name_ident = "##dist_name" + std::to_string(i);
 			dist_pn_ident = "##dist_pn" + std::to_string(i);
 
@@ -226,12 +229,12 @@ void new_part_window(bool *show, DataCache **cache){
             part = new_part( 0, (uint64_t)status_sel_idx, mpn, mfg, ptype );
 
             /* Add info fields */
-            for( size_t i = 0; i < ninfo; i++ ){
+            for( int i = 0; i < ninfo; i++ ){
                 part_add_info(part, sanitize_redis_string((char*)info_key[i].c_str()), sanitize_redis_string((char*)info_val[i].c_str()));
             }
 
             /* Add Distributor information */
-            for (size_t i = 0; i < ndist; i++ ){
+            for (int i = 0; i < ndist; i++ ){
                 part_add_dist(part, sanitize_redis_string((char*)  dist_name[i].c_str()), sanitize_redis_string( (char*) dist_pn[i].c_str()));
             }
 
@@ -288,10 +291,10 @@ void edit_part_window(bool *show, DataCache **cache) {
   
     static Part **part = nullptr;
     /* For entering in dynamic fields */
-    static unsigned int ninfo = 0;
-    static unsigned int nprice = 0;
-    static unsigned int ndist = 0;
-    static unsigned int ninv = 0;
+    static int ninfo = 0;
+    static int nprice = 0;
+    static int ndist = 0;
+    static int ninv = 0;
 
     /* Info fields */
     static std::vector<std::string> info_key;
@@ -349,7 +352,7 @@ void edit_part_window(bool *show, DataCache **cache) {
 		char** keys = nullptr;
 		part_get_info_keys(part, &keys);
 		if( keys != nullptr ){
-			for( unsigned int i = 0 ; i < ninfo; i++ ){
+			for( int i = 0 ; i < ninfo; i++ ){
 				char** field = part_get_info_val( part, keys[i] );
 				info_val.push_back(*field);
 				info_key.push_back(keys[i]);
@@ -418,21 +421,21 @@ void edit_part_window(bool *show, DataCache **cache) {
         /* Inputs for fields */
         ImGui::Text("Number of custom part fields");
         ImGui::SameLine(NEWPART_SPACING);
-        ImGui::InputInt("##newpart_ninfo", (int *)&ninfo);
+        ImGui::InputInt("##newpart_ninfo", &ninfo);
 
         ImGui::Text("Number of Distributors");
         ImGui::SameLine(NEWPART_SPACING);
-        ImGui::InputInt("##newpart_ndist", (int *)&ndist);
+        ImGui::InputInt("##newpart_ndist", &ndist);
 
         // ImGui::Text("Number of inventory locations");
         // ImGui::SameLine(NEWPART_SPACING);
         // ImGui::InputInt("##newpart_ninv", (int *)&ninv);
 
         if( ninfo > 0 ){
-			if( info_key.size() != ninfo ){
+			if( (int)info_key.size() != ninfo ){
 				info_key.resize( ninfo );
 			}
-			if( info_val.size() != ninfo ){
+			if( (int)info_val.size() != ninfo ){
 				info_val.resize( ninfo );
 			}
 			ImGui::Text("Info Fields");
@@ -447,7 +450,7 @@ void edit_part_window(bool *show, DataCache **cache) {
 		std::string info_key_ident;
 		std::string info_val_ident;
 
-		for( unsigned int i = 0; i < ninfo; i++ ){
+		for( int i = 0; i < ninfo; i++ ){
 			info_key_ident = "##info_key" + std::to_string(i);
 			info_val_ident = "##info_val" + std::to_string(i);
 
@@ -463,10 +466,10 @@ void edit_part_window(bool *show, DataCache **cache) {
 
 		/* Distributor entries */
 		if( ndist > 0 ){
-			if( dist_name.size() != ndist ){
+			if( (int)dist_name.size() != ndist ){
 				dist_name.resize( ndist );
 			}
-			if( dist_pn.size() != ndist ){
+			if( (int)dist_pn.size() != ndist ){
 				dist_pn.resize( ndist );
 			}
 			ImGui::Text("Distributor Information");
@@ -480,7 +483,7 @@ void edit_part_window(bool *show, DataCache **cache) {
 		std::string dist_name_ident;
 		std::string dist_pn_ident;
 
-		for( unsigned int i = 0; i < ndist; i++ ){
+		for( int i = 0; i < ndist; i++ ){
 			dist_name_ident = "##dist_name" + std::to_string(i);
 			dist_pn_ident = "##dist_pn" + std::to_string(i);
 
@@ -533,12 +536,12 @@ void edit_part_window(bool *show, DataCache **cache) {
             part = new_part( 0, (uint64_t)status_sel_idx, mpn, mfg, ptype );
 
             /* Add info fields */
-            for( size_t i = 0; i < ninfo; i++ ){
+            for( int i = 0; i < ninfo; i++ ){
                 part_add_info(part, sanitize_redis_string((char*)info_key[i].c_str()), sanitize_redis_string((char*)info_val[i].c_str()));
             }
 
             /* Add Distributor information */
-            for (size_t i = 0; i < ndist; i++ ){
+            for (int i = 0; i < ndist; i++ ){
                 part_add_dist(part, sanitize_redis_string((char*)  dist_name[i].c_str()), sanitize_redis_string( (char*) dist_pn[i].c_str()));
             }
 

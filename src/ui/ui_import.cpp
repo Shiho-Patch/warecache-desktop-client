@@ -31,7 +31,7 @@ void import_part_window(bool *show, DataCache **cache){
 		/* Button to open filepicker dialog */
 		if( ImGui::Button("Browse##import_filepath") ){
 			nfdu8filteritem_t filters[1] = {{"CSV", "csv"}};
-			nfdresult_t result = NFD_OpenDialog(&file_dialog_buffer, filters, 2, nullptr);
+			nfdresult_t result = NFD_OpenDialog(&file_dialog_buffer, filters, 1, nullptr);
 			if( result == NFD_OKAY) {
 				strncpy(filepath, file_dialog_buffer, (sizeof(filepath) / sizeof(char)) - 1);
 				y_log_message(Y_LOG_LEVEL_INFO, "New file to import: %s", filepath);
@@ -105,7 +105,7 @@ uint64_t import_bom_window(bool *show, DataCache **cache, Prj** prj_in){
 		/* Button to open filepicker dialog */
 		if( ImGui::Button("Browse##import_filepath") ){
 			nfdu8filteritem_t filters[1] = {{"CSV", "csv"}};
-			nfdresult_t result = NFD_OpenDialog(&file_dialog_buffer, filters, 2, nullptr);
+			nfdresult_t result = NFD_OpenDialog(&file_dialog_buffer, filters, 1, nullptr);
 			if( result == NFD_OKAY) {
 				strncpy(filepath, file_dialog_buffer, (sizeof(filepath) / sizeof(char)) - 1);
 				y_log_message(Y_LOG_LEVEL_INFO, "New file to import: %s", filepath);

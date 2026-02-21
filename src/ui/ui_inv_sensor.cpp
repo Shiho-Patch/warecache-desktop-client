@@ -79,10 +79,10 @@ static ImU32 getBorderColor(SensorStatus status) {
 
 void drawSensorWidget(const char* name, DataCache** cache, Sensor** sensor, ImVec2 size = ImVec2(300, 150)) {
 
- 	char **sn_ptr = sensor_get_serial(sensor);
+ 	char **sn_ptr = nullptr;
     static char sn[33];
 
-    uint64_t q = sensor_get_quantity(sensor);
+    uint64_t q  = 0;
     time_t last_updated = 0;
 
     Part **part = nullptr;
@@ -92,6 +92,8 @@ void drawSensorWidget(const char* name, DataCache** cache, Sensor** sensor, ImVe
 
     /* If sensor exists, check if assigned part */
     if( sensor != nullptr ){
+		sn_ptr = sensor_get_serial(sensor);
+		q = sensor_get_quantity(sensor);
     	snprintf(sn, 33, "%s\0", *sn_ptr);
 		last_updated = sensor_get_last_updated(sensor);
     	part = cache_sensor_get_part(cache, sn_ptr);

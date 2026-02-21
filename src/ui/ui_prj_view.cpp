@@ -441,16 +441,16 @@ static void display_bom_line(DataCache** cache, Item** item){
 
 
 		ImGui::TableSetColumnIndex(1);
-		ImGui::Text(mpn);
+		ImGui::Text("%s", mpn);
 
 		ImGui::TableSetColumnIndex(2);
-		ImGui::Text(mfg);
+		ImGui::Text("%s", mfg);
 
 		ImGui::TableSetColumnIndex(3);
 		ImGui::Text("%d",item_q);
 
 		ImGui::TableSetColumnIndex(4);
-		ImGui::Text(ptype);
+		ImGui::Text("%s", ptype);
 
 		free_string(mfg_ptr);
 		free_string(mpn_ptr);
@@ -875,10 +875,10 @@ static void display_prj_node(DataCache **cache, uint64_t ipn, const char* pinned
 
 			/* Table display data */
 			ImGui::TableNextColumn();
-			ImGui::Text( asctime( localtime(&time)) );
+			ImGui::Text("%s", asctime( localtime(&time)) );
 			ImGui::TableNextColumn();
 			/* Show pinned version if provided by parent, otherwise show latest */
-			ImGui::Text(pinned_version != nullptr ? pinned_version : latest_version);
+			ImGui::Text("%s", pinned_version != nullptr ? pinned_version : latest_version);
 
 			/* Get subproject version strings for passing to children */
 			char **sub_versions = nullptr;
@@ -921,10 +921,10 @@ static void display_prj_node(DataCache **cache, uint64_t ipn, const char* pinned
 
 			/* Table display data */
 			ImGui::TableNextColumn();
-			ImGui::Text( asctime( localtime(&time)) );
+			ImGui::Text("%s", asctime( localtime(&time)) );
 			ImGui::TableNextColumn();
 			if( latest_version != nullptr) {
-				ImGui::Text(latest_version);
+				ImGui::Text("%s", latest_version);
 			}
 			else {
 				ImGui::Text("N/A");
@@ -993,10 +993,10 @@ static void display_prj_node_flat(DataCache **cache, uint64_t ipn){
 
 		/* Table display data */
 		ImGui::TableNextColumn();
-		ImGui::Text( asctime( localtime(&time)) );
+		ImGui::Text("%s", asctime( localtime(&time)) );
 		ImGui::TableNextColumn();
 		if( latest_version != nullptr) {
-			ImGui::Text(latest_version);
+			ImGui::Text("%s", latest_version);
 		}
 		else {
 			ImGui::Text("N/A");

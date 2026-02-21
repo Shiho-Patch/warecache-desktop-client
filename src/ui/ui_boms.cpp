@@ -525,11 +525,11 @@ void new_bom_window(bool *show, DataCache **cache){
     /* Buffers for text input. Can also be used for santizing inputs */
 	static char version[256] = {};
 	static char name[1024] = {};
-	static unsigned int nparts = 0;
+	static int nparts = 0;
 
     static std::vector<std::string> line_mpns;
     static std::vector<std::string> line_ptype;
-    static std::vector<unsigned int> line_q;
+    static std::vector<int> line_q;
 
     /* Ensure popup is in the center */
 	ImVec2 center = ImGui::GetMainViewport()->GetCenter();
@@ -553,7 +553,7 @@ void new_bom_window(bool *show, DataCache **cache){
 
 		ImGui::Text("Number of Line Items");
 		ImGui::SameLine();
-		ImGui::InputInt("##newbom_lineitems", (int *)&nparts);
+		ImGui::InputInt("##newbom_lineitems", &nparts);
 
 
 		/* Figure out what size the vectors should be */
@@ -566,7 +566,7 @@ void new_bom_window(bool *show, DataCache **cache){
         /* Line item entries */
 		std::vector<std::string>::iterator line_mpn_itr;
 		std::vector<std::string>::iterator line_ptype_itr;
-		std::vector<unsigned int>::iterator line_q_itr;
+		std::vector<int>::iterator line_q_itr;
 		line_mpn_itr = line_mpns.begin();
 		line_ptype_itr = line_ptype.begin();
 		line_q_itr = line_q.begin();
@@ -594,7 +594,7 @@ void new_bom_window(bool *show, DataCache **cache){
 
 			ImGui::Text("Quantity");
 			ImGui::SameLine();
-			ImGui::InputInt(line_q_ident.c_str(), (int *)&(*line_q_itr));
+			ImGui::InputInt(line_q_ident.c_str(), &(*line_q_itr));
 
 			line_ptype_itr++;
 			line_mpn_itr++;
@@ -610,7 +610,7 @@ void new_bom_window(bool *show, DataCache **cache){
             bom_new_version(bom, version);
 
             /* Add line items to BOM */
-            for (unsigned int i = 0; i < nparts; i++) {
+            for (int i = 0; i < nparts; i++) {
                 Part **part_vec = nullptr;
                 cache_search_ptype_part_mpn(cache, line_ptype[i].c_str(), line_mpns[i].c_str(), &part_vec);
 
@@ -665,11 +665,11 @@ uint64_t new_bom_window_with_prj(bool* show_window, DataCache** cache, Prj** prj
     /* Buffers for text input. Can also be used for santizing inputs */
 	static char version[256] = "1.0.0"; /* Default version */
 	static char name[1024] = {};
-	static unsigned int nparts = 0;
+	static int nparts = 0;
 
     static std::vector<std::string> line_mpns;
     static std::vector<std::string> line_ptype;
-    static std::vector<unsigned int> line_q;
+    static std::vector<int> line_q;
 
     /* Ensure popup is in the center */
 	ImVec2 center = ImGui::GetMainViewport()->GetCenter();
@@ -695,7 +695,7 @@ uint64_t new_bom_window_with_prj(bool* show_window, DataCache** cache, Prj** prj
 
 		ImGui::Text("Number of Line Items");
 		ImGui::SameLine();
-		ImGui::InputInt("##newbom_lineitems", (int *)&nparts);
+		ImGui::InputInt("##newbom_lineitems", &nparts);
 
 
 		/* Figure out what size the vectors should be */
@@ -708,7 +708,7 @@ uint64_t new_bom_window_with_prj(bool* show_window, DataCache** cache, Prj** prj
         /* Line item entries */
 		std::vector<std::string>::iterator line_mpn_itr;
 		std::vector<std::string>::iterator line_ptype_itr;
-		std::vector<unsigned int>::iterator line_q_itr;
+		std::vector<int>::iterator line_q_itr;
 		line_mpn_itr = line_mpns.begin();
 		line_ptype_itr = line_ptype.begin();
 		line_q_itr = line_q.begin();
@@ -717,7 +717,7 @@ uint64_t new_bom_window_with_prj(bool* show_window, DataCache** cache, Prj** prj
 		std::string line_mpn_ident;
 		std::string line_q_ident;
 
-		for( unsigned int i = 0; i < nparts; i++ ){
+		for( int i = 0; i < nparts; i++ ){
 			line_ptype_ident = "##line_ptype" + std::to_string(i);
 			line_mpn_ident = "##line_mpn" + std::to_string(i);
 			line_q_ident = "##line_q" + std::to_string(i);
@@ -733,7 +733,7 @@ uint64_t new_bom_window_with_prj(bool* show_window, DataCache** cache, Prj** prj
 
 			ImGui::Text("Quantity");
 			ImGui::SameLine();
-			ImGui::InputInt(line_q_ident.c_str(), (int *)&(*line_q_itr));
+			ImGui::InputInt(line_q_ident.c_str(), &(*line_q_itr));
 
 			line_ptype_itr++;
 			line_mpn_itr++;
@@ -750,7 +750,7 @@ uint64_t new_bom_window_with_prj(bool* show_window, DataCache** cache, Prj** prj
             bom_new_version(bom, version);
 
             /* Add line items to BOM */
-            for (unsigned int i = 0; i < nparts; i++) {
+            for (int i = 0; i < nparts; i++) {
                 Part **part_vec = nullptr;
                 cache_search_ptype_part_mpn(cache, line_ptype[i].c_str(), line_mpns[i].c_str(), &part_vec);
 

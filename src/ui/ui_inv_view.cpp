@@ -314,7 +314,7 @@ static void show_sensor_select_window(DataCache **cache) {
 	            ImGui::TableNextColumn();
 	            char** serial_number = sensor_get_serial(&sensors[i]);
 
-	            ImGui::Text(*serial_number);
+	            ImGui::Text("%s", *serial_number);
 	            free_string(serial_number);
 
                 ImGui::TableNextColumn();
@@ -330,7 +330,7 @@ static void show_sensor_select_window(DataCache **cache) {
                 
                 time_t time_delta = time(NULL) - sensor_get_last_updated(&sensors[i]);
                 std::string time_delta_string = formatTimeDuration(time_delta);
-                ImGui::Text(time_delta_string.c_str());
+                ImGui::Text("%s", time_delta_string.c_str());
             }
             free_sensor_vec(sensors, nsensors);
         }
@@ -384,7 +384,7 @@ static void sensor_info_window(DataCache **cache){
         uint64_t ipn = container_get_ipn(container);
         char *sn = nullptr;
         size_t sn_len = container_get_serial(container, &sn);
-        ImGui::Text(sn);
+        ImGui::Text("%s", sn);
         ImGui::Separator();
 
         if( strncmp(sn, last_container_sn, 256) ){
@@ -464,9 +464,9 @@ static void display_sensor(DataCache** cache, Sensor **sensor){
                 ImGui::Text("Last updated: %s", asctime(localtime(&last_updated)));
             }
 
-            ImGui::Text(*ptype);
-            ImGui::Text(*mpn);
-            ImGui::Text(*mfg);
+            ImGui::Text("%s", *ptype);
+            ImGui::Text("%s", *mpn);
+            ImGui::Text("%s", *mfg);
             ImGui::Text("%u", q);
 
             // printf("Found part for sensor: %s\n", sn);
@@ -481,7 +481,7 @@ static void display_sensor(DataCache** cache, Sensor **sensor){
             // printf("Sensor %s has no part\n", sn);
 
             // y_log_message(Y_LOG_LEVEL_DEBUG, "Sensor has not been registered");
-            ImGui::Text(sn);
+            ImGui::Text("%s", sn);
             ImGui::Text("No Part Found");
         }
     }
