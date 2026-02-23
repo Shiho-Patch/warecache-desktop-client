@@ -1,9 +1,6 @@
 [submodule "imgui"]
 	path = imgui
 	url = https://github.com/ocornut/imgui.git
-[submodule "implot"]
-	path = implot
-	url = git@gitlab.slant.tech:open-source/implot.git
 [submodule "libs/yder"]
 	path = libs/yder
 	url = git@gitlab.slant.tech:open-source/yder.git
