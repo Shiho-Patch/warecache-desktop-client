@@ -92,10 +92,9 @@ if( CROSS_COMPILE )
 	# 	set(CMAKE_TOOLCHAIN_FILE cmake/gcc-windows.cmake)
 	# endif( ${CROSS_COMPILE_TGT} STREQUAL "Windows" )
 else()
-# 	if (WIN32)
-# 	    include(${CMAKE_SOURCE_DIR}/cmake/gcc-windows.cmake)
-# 	endif(WIN32)
-	if(UNIX)
+	if(APPLE)
+	    include(${CMAKE_SOURCE_DIR}/cmake/clang-macos.cmake)
+	elseif(UNIX)
         find_package(GTK REQUIRED)
         if(GTK_FOUND)
             add_library(GTK::GTK INTERFACE IMPORTED)
@@ -108,20 +107,34 @@ else()
         endif(GTK_FOUND)
 
 	    include(${CMAKE_SOURCE_DIR}/cmake/gcc-linux.cmake)
-	endif(UNIX)
+	endif()
 endif( CROSS_COMPILE )
 
 # Add rust library
 add_subdirectory(wc-api)
 
-if(WIN32)
+if(WIN32 OR APPLE)
 
 set( SAVE_C_FLAGS ${CMAKE_C_FLAGS})
 set( SAVE_CXX_FLAGS ${CMAKE_CXX_FLAGS})
-set(CMAKE_C_FLAGS "-fstack-protector -fstack-clash-protection -D_FORTIFY_SOURCES=2 -D_GNU_SOURCE")
-set(CMAKE_CXX_FLAGS "-std=gnu++17 -DIMGUI_USE_WCHAR32 -fstack-protector -fstack-clash-protection -D_FORTIFY_SOURCES=2 -D_GNU_SOURCE -fsanitize=undefined")
+
+if(APPLE)
+    set(CMAKE_C_FLAGS "-fstack-protector -D_FORTIFY_SOURCES=2")
+    set(CMAKE_CXX_FLAGS "-std=gnu++17 -DIMGUI_USE_WCHAR32 -fstack-protector -D_FORTIFY_SOURCES=2")
+    # macOS has no systemd — disable journald support in yder (matches old Makefile behavior)
+    set(WITH_JOURNALD OFF CACHE BOOL "Disable journald on macOS" FORCE)
+else()
+    set(CMAKE_C_FLAGS "-fstack-protector -fstack-clash-protection -D_FORTIFY_SOURCES=2 -D_GNU_SOURCE")
+    set(CMAKE_CXX_FLAGS "-std=gnu++17 -DIMGUI_USE_WCHAR32 -fstack-protector -fstack-clash-protection -D_FORTIFY_SOURCES=2 -D_GNU_SOURCE -fsanitize=undefined")
+endif()
 
 add_subdirectory(libs/orcania)
+if(APPLE)
+    # Point yder's find_package(Orcania) at the build dir config, and stub OrcaniaTargets.cmake
+    # which is only generated at install time (the ALIAS targets are already in scope).
+    set(Orcania_DIR "${CMAKE_CURRENT_BINARY_DIR}/libs/orcania" CACHE PATH "" FORCE)
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/libs/orcania/OrcaniaTargets.cmake" "")
+endif()
 add_subdirectory(libs/yder)
 
 
@@ -132,10 +145,14 @@ set(BUILD_TOMLPP ON CACHE BOOL "Build static TOML Plus Plus library")
 
 else()
 set(BUILD_TOMLPP OFF CACHE BOOL "Build static TOML Plus Plus library")
-endif(WIN32)
+endif()
 
 
 # Add additional packages
+if(APPLE)
+    list(APPEND CMAKE_PREFIX_PATH "/opt/homebrew" "/usr/local" "/opt/local")
+endif()
+
 find_package(glfw3 REQUIRED)
 find_package(OpenGL REQUIRED)
 find_package(OpenSSL REQUIRED)
@@ -152,7 +169,24 @@ add_subdirectory(libs/nativefiledialog-extended)
 # find_package(orcania REQUIRED)
 # find_package(yder REQUIRED)
 
-if(UNIX)
+if(APPLE)
+target_link_libraries(
+    glfw
+    INTERFACE
+        imgui
+        nfd
+        yder
+        orcania
+        OpenSSL::SSL
+        OpenSSL::Crypto
+        "-framework OpenGL"
+        "-framework Cocoa"
+        "-framework IOKit"
+        "-framework CoreVideo"
+        "-framework Security"
+        "-framework SystemConfiguration"
+)
+elseif(UNIX)
 target_link_libraries(
     glfw
     INTERFACE
@@ -167,7 +201,7 @@ target_link_libraries(
         crypto
 
 )
-endif(UNIX)
+endif()
 
 if(WIN32)
 target_link_libraries(
@@ -206,8 +240,13 @@ if(BUILD_TOMLPP)
     set( SAVE_C_FLAGS ${CMAKE_C_FLAGS})
     set( SAVE_CXX_FLAGS ${CMAKE_CXX_FLAGS})
 
-    set(CMAKE_C_FLAGS "-fstack-protector -fstack-clash-protection -D_FORTIFY_SOURCES=2 -D_GNU_SOURCE")
-    set(CMAKE_CXX_FLAGS "-std=gnu++17 -DIMGUI_USE_WCHAR32 -fstack-protector -fstack-clash-protection -D_FORTIFY_SOURCES=2 -D_GNU_SOURCE -fsanitize=undefined")
+    if(APPLE)
+        set(CMAKE_C_FLAGS "-fstack-protector -D_FORTIFY_SOURCES=2")
+        set(CMAKE_CXX_FLAGS "-std=gnu++17 -DIMGUI_USE_WCHAR32 -fstack-protector -D_FORTIFY_SOURCES=2")
+    else()
+        set(CMAKE_C_FLAGS "-fstack-protector -fstack-clash-protection -D_FORTIFY_SOURCES=2 -D_GNU_SOURCE")
+        set(CMAKE_CXX_FLAGS "-std=gnu++17 -DIMGUI_USE_WCHAR32 -fstack-protector -fstack-clash-protection -D_FORTIFY_SOURCES=2 -D_GNU_SOURCE -fsanitize=undefined")
+    endif()
     # set(TOMLPLUSPLUS_BUILD_MODULES OFF)
 
     # add_subdirectory(libs/tomlplusplus)
@@ -225,11 +264,10 @@ else()
     target_link_libraries(${CMAKE_PROJECT_NAME} PUBLIC tomlplusplus)
 endif(BUILD_TOMLPP)
 
-if(WIN32)
+if(WIN32 OR APPLE)
 add_dependencies(${CMAKE_PROJECT_NAME} orcania)
 add_dependencies(${CMAKE_PROJECT_NAME} yder)
-
-endif(WIN32)
+endif()
 
 # Setup include files
 # get_target_property( WCAPI_INC wcapi INTERFACE_INCLUDE_DIRECTORIES)
@@ -289,7 +327,25 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
 )
 endif(WIN32)
 
-if(UNIX)
+if(APPLE)
+
+include_directories(${CMAKE_PROJECT_NAME}
+    ${PROJECT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_BINARY_DIR}
+    ${IMGUI_INC}
+    ${IMCHART_INC}
+    ${TOMLPP_INC}
+)
+
+target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE
+    glfw
+    imgui
+    imchart
+    nfd
+    ${CMAKE_CURRENT_BINARY_DIR}/wc-api/libwc_api.a
+)
+
+elseif(UNIX)
 
 include_directories(${CMAKE_PROJECT_NAME}
     ${PROJECT_SOURCE_DIR}/include
@@ -308,7 +364,7 @@ target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE
     nfd
     ${CMAKE_CURRENT_BINARY_DIR}/wc-api/libwc_api.a
 )
-endif(UNIX)
+endif()
 
 # Setup source files
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE

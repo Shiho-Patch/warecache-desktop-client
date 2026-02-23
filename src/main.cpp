@@ -44,6 +44,7 @@
 #else
 	#if defined(__APPLE__)
 		#include <sysdir.h>
+		#include <wordexp.h>
 	#endif
 	#include <unistd.h>
 #endif
@@ -247,17 +248,24 @@ int main(int, char**) {
 	settings_path       = appdata + "\\warecache\\";
 #else
 	#if defined(__APPLE__)
-	/* MACOS paths*/
-
-	/*TODO: Need to actually test this and integrate; no way to do so right now. Just placeholder */
+	/* MACOS paths — Application Support via sysdir, with tilde expansion */
 	char path[PATH_MAX];
 	auto state = sysdir_start_search_path_enumeration(SYSDIR_DIRECTORY_APPLICATION_SUPPORT,
 	                                                  SYSDIR_DOMAIN_MASK_USER);
 	if ( (state = sysdir_get_next_search_path_enumeration(state, path)) ) {
-		return expandTilde(path);
+		wordexp_t exp_result;
+		if (wordexp(path, &exp_result, 0) == 0) {
+			settings_path  = exp_result.we_wordv[0];
+			settings_path += "/warecache/";
+			wordfree(&exp_result);
+		} else {
+			y_log_message(Y_LOG_LEVEL_ERROR, "Could not expand settings path. Exiting");
+			return -1;
+		}
 	}
 	else {
-		throw std::exception("Failed to get settings folder");
+		y_log_message(Y_LOG_LEVEL_ERROR, "Could not get Application Support directory. Exiting");
+		return -1;
 	}
 
 	#else
