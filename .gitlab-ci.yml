@@ -20,6 +20,18 @@ stages:          # List of stages for jobs, and their order of execution
   - deploy
   - release
 
+.get-secure-files-macos:
+  before_script:
+    - brew install --quiet glab || true
+    - glab auth login --job-token $CI_JOB_TOKEN --hostname $CI_SERVER_FQDN --api-protocol $CI_SERVER_PROTOCOL
+    - mkdir -p .secure_files
+    - |
+      for name in $SECURE_FILES; do
+        glab securefile download --name "$name" \
+          --path ".secure_files/$name" \
+          -R $CI_PROJECT_PATH
+      done
+
 .build_common:
   stage: build
   rules:
@@ -87,20 +99,75 @@ build-windows:       # This job runs in the build stage, which runs first.
       - ./build/warecache.exe
 
 build-macos:       # This job runs in the build stage, which runs first
-  extends: .build_common
+  extends:
+    - .build_common
+    - .get-secure-files-macos
   tags:
     - macos
+  variables:
+    SECURE_FILES: "warecache-macos.p12"
   script:
     - echo "Compiling the code..."
     - mkdir build
     - cmake -B build -DCMAKE_BUILD_TYPE=$RELEASE_TYPE -DCMAKE_TOOLCHAIN_FILE=../cmake/clang-macos.cmake .
     - cd build && make
+    # Import signing certificate into a temporary keychain
+    - |
+      if [ -f "../.secure_files/warecache-macos.p12" ] && [ -n "$MACOS_P12_PASSWORD" ]; then
+        KEYCHAIN="build.keychain-db"
+        KEYCHAIN_PASSWORD="$(openssl rand -base64 32)"
+        security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+        security set-keychain-settings -lut 1800 "$KEYCHAIN"
+        security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+        security import "../.secure_files/warecache-macos.p12" -k "$KEYCHAIN" -P "$MACOS_P12_PASSWORD" -T /usr/bin/codesign
+        security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+        security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+        CODESIGN_IDENTITY=$(security find-identity -v -p codesigning "$KEYCHAIN" | head -1 | sed 's/.*"\(.*\)".*/\1/')
+        echo "Signing with: $CODESIGN_IDENTITY"
+      fi
+    # Create .app bundle
+    - mkdir -p warecache.app/Contents/MacOS
+    - mkdir -p warecache.app/Contents/Resources
+    - cp warecache warecache.app/Contents/MacOS/warecache
+    - cp ../cmake/macos/Info.plist.in warecache.app/Contents/Info.plist
+    - test -f ../cmake/macos/warecache.icns && cp ../cmake/macos/warecache.icns warecache.app/Contents/Resources/ || true
+    # Code sign if certificate was imported
+    - |
+      if [ -n "$CODESIGN_IDENTITY" ]; then
+        codesign --force --options runtime --sign "$CODESIGN_IDENTITY" --keychain "$KEYCHAIN" warecache.app
+      fi
+    # Create DMG with Applications symlink and volume icon
+    - mkdir -p dmg_staging
+    - cp -R warecache.app dmg_staging/
+    - ln -s /Applications dmg_staging/Applications
+    - test -f ../cmake/macos/warecache.icns && cp ../cmake/macos/warecache.icns dmg_staging/.VolumeIcon.icns || true
+    - hdiutil create -volname "warecache" -srcfolder dmg_staging -ov -format UDRW warecache-rw.dmg
+    - |
+      if [ -f dmg_staging/.VolumeIcon.icns ]; then
+        hdiutil attach warecache-rw.dmg -mountpoint /tmp/warecache-dmg
+        SetFile -a C /tmp/warecache-dmg
+        hdiutil detach /tmp/warecache-dmg
+      fi
+    - hdiutil convert warecache-rw.dmg -format UDZO -o warecache.dmg
+    - rm warecache-rw.dmg
+    # Notarize if credentials are available
+    - |
+      if [ -n "$MACOS_NOTARIZE_APPLE_ID" ] && [ -n "$MACOS_NOTARIZE_PASSWORD" ] && [ -n "$MACOS_NOTARIZE_TEAM_ID" ]; then
+        xcrun notarytool submit warecache.dmg --apple-id "$MACOS_NOTARIZE_APPLE_ID" --password "$MACOS_NOTARIZE_PASSWORD" --team-id "$MACOS_NOTARIZE_TEAM_ID" --wait
+        xcrun stapler staple warecache.dmg
+      fi
+    # Clean up keychain
+    - |
+      if [ -n "$KEYCHAIN" ]; then
+        security delete-keychain "$KEYCHAIN" || true
+      fi
     - mv warecache warecache-macos
     - echo "Compile complete."
   artifacts:
     name: "macos-aarch-bin"
     paths:
       - ./build/warecache-macos
+      - ./build/warecache.dmg
 
 code_quality:
   image: docker:26.0
@@ -202,9 +269,10 @@ deploy:staging:      # This job runs in the deploy stage.
     - aws configure set default.endpoint https://${BUCKET_ENDPOINT}
     - aws configure set default.region fr-par
   script:
-    - aws s3api put-object --bucket ${BUCKET_ID} --key staging/windows/warecache.exe --body build/warecache.exe  --endpoint-url https://${BUCKET_ENDPOINT}
+    - aws s3api put-object --bucket ${BUCKET_ID} --key staging/windows/warecache.exe --body build/warecache.exe --endpoint-url https://${BUCKET_ENDPOINT}
     - aws s3api put-object --bucket ${BUCKET_ID} --key staging/linux/warecache --body build/warecache --endpoint-url https://${BUCKET_ENDPOINT}
     - aws s3api put-object --bucket ${BUCKET_ID} --key staging/macos/warecache --body build/warecache-macos --endpoint-url https://${BUCKET_ENDPOINT}
+    - aws s3api put-object --bucket ${BUCKET_ID} --key staging/macos/warecache.dmg --body build/warecache.dmg --endpoint-url https://${BUCKET_ENDPOINT}
   environment:
     name: staging
     url: https://${BUCKET_ID}.${BUCKET_ENDPOINT}/staging
@@ -224,6 +292,7 @@ deploy:nightly:      # This job runs in the deploy stage.
     - aws s3api put-object --bucket ${BUCKET_ID} --key nightly/windows/warecache.exe --body build/warecache.exe --endpoint-url https://${BUCKET_ENDPOINT}
     - aws s3api put-object --bucket ${BUCKET_ID} --key nightly/linux/warecache --body build/warecache --endpoint-url https://${BUCKET_ENDPOINT}
     - aws s3api put-object --bucket ${BUCKET_ID} --key nightly/macos/warecache --body build/warecache-macos --endpoint-url https://${BUCKET_ENDPOINT}
+    - aws s3api put-object --bucket ${BUCKET_ID} --key nightly/macos/warecache.dmg --body build/warecache.dmg --endpoint-url https://${BUCKET_ENDPOINT}
 
   environment:
     name: nightly
@@ -244,6 +313,7 @@ deploy:release:      # This job runs in the deploy stage.
     - aws s3api put-object --bucket ${BUCKET_ID} --key release/windows/${CI_COMMIT_REF_SLUG}/warecache.exe --body build/warecache.exe --endpoint-url https://${BUCKET_ENDPOINT}
     - aws s3api put-object --bucket ${BUCKET_ID} --key release/linux/${CI_COMMIT_REF_SLUG}/warecache --body build/warecache --endpoint-url https://${BUCKET_ENDPOINT}
     - aws s3api put-object --bucket ${BUCKET_ID} --key release/macos/${CI_COMMIT_REF_SLUG}/warecache --body build/warecache-macos --endpoint-url https://${BUCKET_ENDPOINT}
+    - aws s3api put-object --bucket ${BUCKET_ID} --key release/macos/${CI_COMMIT_REF_SLUG}/warecache.dmg --body build/warecache.dmg --endpoint-url https://${BUCKET_ENDPOINT}
   environment:
     name: production
     url: https://${BUCKET_ID}.${BUCKET_ENDPOINT}/releases/${CI_COMMIT_TAG}
