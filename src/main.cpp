@@ -98,6 +98,8 @@ static int thread_srv_update(std::shared_ptr<DataCache***>      cache,
 				if ( cfg != nullptr ) {
 					flags->db_connected = api_check_server(cfg);
 					if ( flags->db_connected ) {
+						/* Update inventory (containers + sensors) */
+						cache_update_inv(**cache);
 						/* Use incremental changelog sync instead of full cache refreshes.
 						 * This holds the write lock only briefly to apply diffs,
 						 * avoiding contention with the UI thread. */
@@ -119,7 +121,7 @@ static int thread_srv_update(std::shared_ptr<DataCache***>      cache,
 			}
 		}
 
-		std::this_thread::sleep_for(1s);
+		std::this_thread::sleep_for(5s);
 	}
 	return 0;
 }

@@ -578,7 +578,12 @@ static void sensor_register_window(bool* show, DataCache **cache, Sensor **senso
 
 
 
-    ptype_sel_string = ptypes[ptype_sel_idx];
+    if( nptypes > 0 ){
+        ptype_sel_string = ptypes[ptype_sel_idx];
+    }
+    else {
+        ptype_sel_string = nullptr;
+    }
 
     if ( ptype_sel_string != nullptr) {
         nmpns = cache_get_part_mpns(cache, ptype_sel_string, & mpns);
@@ -587,7 +592,12 @@ static void sensor_register_window(bool* show, DataCache **cache, Sensor **senso
             mpn_sel_idx = 0;
         }
 
-        mpn_sel_string   = mpns[mpn_sel_idx];
+        if( nmpns > 0 ){
+            mpn_sel_string   = mpns[mpn_sel_idx];
+        }
+        else {
+            mpn_sel_string   = nullptr;
+        }
 
     }
     else {

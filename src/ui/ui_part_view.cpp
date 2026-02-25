@@ -383,7 +383,9 @@ static void part_analytic_tab(DataCache **cache, char *ptype){
 		const uint64_t low_part_threshold = 10;
 		for( size_t i = 0; i < nparts; i++){
 			Part ** p = parts[i];
-			if (part_get_q(p) < low_part_threshold) {
+			uint64_t q = 0;
+			cache_get_part_all_sensor_quantity(cache, ptype, part_get_ipn(p), &q);
+			if (q < low_part_threshold) {
 				lowstock_parts.push_back(p);
 			}
 		}
@@ -436,7 +438,8 @@ static void part_analytic_tab(DataCache **cache, char *ptype){
 				std::vector<Part **>::iterator lowstock_itr;
 				for (lowstock_itr = lowstock_parts.begin(); lowstock_itr != lowstock_parts.end(); lowstock_itr++) {
 					Part** part = *lowstock_itr;
-					uint64_t q  = part_get_q(part);
+					uint64_t q = 0;
+					cache_get_part_all_sensor_quantity(cache, ptype, part_get_ipn(part), &q);
 					Lifecycle lifecycle = part_get_status(part);
 
 					char** mfg_ptr   = part_get_mfg(part);
