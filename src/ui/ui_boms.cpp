@@ -611,15 +611,18 @@ void new_bom_window(bool *show, DataCache **cache){
 
             /* Add line items to BOM */
             for (int i = 0; i < nparts; i++) {
-                Part **part_vec = nullptr;
-                cache_search_ptype_part_mpn(cache, line_ptype[i].c_str(), line_mpns[i].c_str(), &part_vec);
+                Part ***part_vec = nullptr;
+                size_t nresults = cache_search_ptype_part_mpn(cache, line_ptype[i].c_str(), line_mpns[i].c_str(), &part_vec);
 
                 /* Should only get first occurrance, if it exists*/
-                uint64_t ipn = part_get_ipn(part_vec);
+                uint64_t ipn = (nresults > 0 && part_vec != nullptr) ? part_get_ipn(part_vec[0]) : 0;
 
                 /* IPN of 0 is not valid; means it was not found */
                 if( ipn != 0 ){
                     bom_version_add_item(bom, version, line_ptype[i].c_str(), ipn, line_q[i]);
+                }
+                if (nresults > 0 && part_vec != nullptr) {
+                    free_part_vec(part_vec, nresults);
                 }
             }
 
@@ -751,15 +754,18 @@ uint64_t new_bom_window_with_prj(bool* show_window, DataCache** cache, Prj** prj
 
             /* Add line items to BOM */
             for (int i = 0; i < nparts; i++) {
-                Part **part_vec = nullptr;
-                cache_search_ptype_part_mpn(cache, line_ptype[i].c_str(), line_mpns[i].c_str(), &part_vec);
+                Part ***part_vec = nullptr;
+                size_t nresults = cache_search_ptype_part_mpn(cache, line_ptype[i].c_str(), line_mpns[i].c_str(), &part_vec);
 
                 /* Should only get first occurrance, if it exists*/
-                uint64_t ipn = part_get_ipn(part_vec);
+                uint64_t ipn = (nresults > 0 && part_vec != nullptr) ? part_get_ipn(part_vec[0]) : 0;
 
                 /* IPN of 0 is not valid; means it was not found */
                 if( ipn != 0 ){
                     bom_version_add_item(bom, version, line_ptype[i].c_str(), ipn, line_q[i]);
+                }
+                if (nresults > 0 && part_vec != nullptr) {
+                    free_part_vec(part_vec, nresults);
                 }
             }
 

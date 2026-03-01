@@ -78,6 +78,9 @@ static int thread_srv_update(std::shared_ptr<DataCache***>      cache,
                              std::shared_ptr<WCSettings*>       settings,
                              std::shared_ptr<struct wc_flags_t> flags) {
 
+	int sync_count = 0;
+	const int DUMP_INTERVAL = 60; /* ~5 minutes at 5s sleep */
+
 	/* Check if database is connected */
 	while ( run_flag ) {
 		/* Update part quantities */
@@ -119,6 +122,17 @@ static int thread_srv_update(std::shared_ptr<DataCache***>      cache,
 					}
 				}
 			}
+		}
+
+		/* Periodically dump cache to disk */
+		if (++sync_count >= DUMP_INTERVAL) {
+			std::string cache_path = (*settings)->get_cache_path();
+			if (!cache_path.empty()) {
+				std::filesystem::path cp(cache_path);
+				std::filesystem::create_directories(cp.parent_path());
+				cache_dump_to_file(**cache, cache_path.c_str());
+			}
+			sync_count = 0;
 		}
 
 		std::this_thread::sleep_for(5s);
@@ -489,6 +503,14 @@ int main(int, char**) {
 
 	/* Join threads */
 	db.join();
+
+	/* Dump cache to disk before freeing */
+	std::string cache_path = (*client_settings)->get_cache_path();
+	if (!cache_path.empty()) {
+		std::filesystem::path cp(cache_path);
+		std::filesystem::create_directories(cp.parent_path());
+		cache_dump_to_file(data_cache, cache_path.c_str());
+	}
 
 	/* Free the data cache */
 	free_cache(data_cache);

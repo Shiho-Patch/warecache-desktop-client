@@ -75,6 +75,9 @@ class WCSettings {
 
 		ConfigFfi get_server_cfg();
 
+		/* Get platform-appropriate cache file path for local cache persistence */
+		std::string get_cache_path();
+
     private:
         /* Parsed data; easier to keep here, to write or read later */
         toml::table data;

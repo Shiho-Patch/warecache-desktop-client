@@ -66,7 +66,7 @@ static bool prj_version_selection(Prj** prj, size_t* idx, char** selected_versio
 		}
 
 		free_string_vec(prj_versions, nprj_versions);
-		free_string(&prj_latest_version);
+		free_cstring(prj_latest_version);
 		return true;
 	}
 	else {
@@ -401,9 +401,9 @@ static void prj_info_tab(DataCache **cache){
 			ImGui::Text("All parts are available!");
 		}
 
-		free_string(&pn);
-		free_string(&prj_name);
-		free_string(&version);
+		free_cstring(pn);
+		free_cstring(prj_name);
+		free_cstring(version);
 		version = nullptr;
 		free_prj(prj);
 		prj = nullptr;
@@ -596,13 +596,13 @@ static void prj_bom_tab( DataCache **cache ){
 						}
 						free_bom(selected_bom);
 					}
-					free_string(&bom_version);
-				}
+					free_cstring(bom_version);
+	}
 
 				ImGui::EndTable();
 			}
 			free_string_vec(prj_versions, nprj_versions);
-			free_string(&prj_latest_version);
+			free_cstring(prj_latest_version);
 			free_prj(prj);
 		}
 		else {
@@ -739,7 +739,7 @@ static void prj_production_tab( DataCache **cache ){
 					ImGui::EndTable();
 				}
 			}
-			free_string(&bom_ver);
+			free_cstring(bom_ver);
 			free_bom(bom);
 		}
 		free_string_vec(bom_names, nboms);
@@ -809,8 +809,8 @@ static void prj_production_tab( DataCache **cache ){
 	if( nproduced > 0 && produced != nullptr ){
 		free_produced_project_vec(produced, nproduced);
 	}
-	free_string(&prj_pn);
-	free_string(&prod_version);
+	free_cstring(prj_pn);
+	free_cstring(prod_version);
 	prod_version = nullptr;
 	free_prj(prj);
 }
@@ -940,9 +940,9 @@ static void display_prj_node(DataCache **cache, uint64_t ipn, const char* pinned
 
 		/* cleanup */
 		// free(author);
-		free_string(&prj_pn);
-		free_string(&prjname);
-		free_string(&latest_version);
+		free_cstring(prj_pn);
+		free_cstring(prjname);
+		free_cstring(latest_version);
 		free_prj(prj);
 	}
 }
@@ -1011,9 +1011,9 @@ static void display_prj_node_flat(DataCache **cache, uint64_t ipn){
 
 		/* cleanup */
 		// free(author);
-		free_string(&prj_pn);
-		free_string(&prjname);
-		free_string(&latest_version);
+		free_cstring(prj_pn);
+		free_cstring(prjname);
+		free_cstring(latest_version);
 		free_prj(prj);
 	}
 }

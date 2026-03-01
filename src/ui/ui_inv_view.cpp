@@ -301,7 +301,7 @@ static void show_sensor_select_window(DataCache **cache) {
         ImGui::TableNextColumn();
 
         /* Get number of sensors, serial numbers available */
-        Sensor** sensors;
+        Sensor*** sensors = nullptr;
         size_t nsensors = cache_get_all_sensors(cache, &sensors);
 
         if( nsensors > 0 && sensors != nullptr) {
@@ -312,14 +312,14 @@ static void show_sensor_select_window(DataCache **cache) {
 
 	            ImGui::TableNextRow();
 	            ImGui::TableNextColumn();
-	            char** serial_number = sensor_get_serial(&sensors[i]);
+	            char** serial_number = sensor_get_serial(sensors[i]);
 
 	            ImGui::Text("%s", *serial_number);
 	            free_string(serial_number);
 
                 ImGui::TableNextColumn();
 
-                if( sensor_check_registered(&sensors[i]) ){
+                if( sensor_check_registered(sensors[i]) ){
                     ImGui::Text("Yes");
                 }
                 else {
@@ -327,8 +327,8 @@ static void show_sensor_select_window(DataCache **cache) {
                 }
 
                 ImGui::TableNextColumn();
-                
-                time_t time_delta = time(NULL) - sensor_get_last_updated(&sensors[i]);
+
+                time_t time_delta = time(NULL) - sensor_get_last_updated(sensors[i]);
                 std::string time_delta_string = formatTimeDuration(time_delta);
                 ImGui::Text("%s", time_delta_string.c_str());
             }

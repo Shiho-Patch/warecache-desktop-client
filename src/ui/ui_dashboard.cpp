@@ -232,7 +232,7 @@ static void draw_alerts(DataCache** cache) {
 		bool has_alerts = false;
 
 		/* ── Stale sensors ────────────────────────────── */
-		Sensor** sensors = nullptr;
+		Sensor*** sensors = nullptr;
 		size_t nsensors = cache_get_all_sensors(cache, &sensors);
 		time_t now = time(NULL);
 
@@ -246,19 +246,19 @@ static void draw_alerts(DataCache** cache) {
 
 		for (size_t i = 0; i < nsensors; i++) {
 			if (sensors[i] == nullptr) continue;
-			if (!sensor_check_registered(&sensors[i])) continue;
+			if (!sensor_check_registered(sensors[i])) continue;
 
-			int64_t last = sensor_get_last_updated(&sensors[i]);
+			int64_t last = sensor_get_last_updated(sensors[i]);
 			time_t staleness = (last == 0) ? now : (now - (time_t)last);
 
 			if (staleness > 86400) { /* > 24 hours */
 				StaleSensorInfo info;
-				char** sn = sensor_get_serial(&sensors[i]);
+				char** sn = sensor_get_serial(sensors[i]);
 				if (sn) {
 					info.serial = *sn;
 					free_string(sn);
 				}
-				char** pt = sensor_get_part_type(&sensors[i]);
+				char** pt = sensor_get_part_type(sensors[i]);
 				if (pt && *pt) {
 					info.part_type = *pt;
 					free_string(pt);
@@ -486,7 +486,7 @@ static void draw_data_tables(DataCache** cache) {
 						free_item_vec(items, nitems);
 					}
 
-					free_string(&latest);
+					free_cstring(latest);
 				}
 				if (nprjs > 0) {
 					cache_free_toplevel_prj_vec(prjs, nprjs);

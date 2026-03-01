@@ -643,7 +643,7 @@ static void create_order_popup(DataCache** cache) {
             prj_get_latest_version_name(selected_prj, &latest);
             if (latest) {
                 snprintf(selected_version, sizeof(selected_version), "%s", latest);
-                free_string(&latest);
+                free_cstring(latest);
             }
         }
         nvers = prj_get_version_names(selected_prj, &ver_names);
@@ -674,13 +674,13 @@ static void create_order_popup(DataCache** cache) {
         prj_get_pn(selected_prj, &pn);
         if (pn) {
             snprintf(le.mpn, sizeof(le.mpn), "%s", pn);
-            free_string(&pn);
+            free_cstring(pn);
         }
         char* nm = nullptr;
         prj_get_name(selected_prj, &nm);
         if (nm) {
             snprintf(le.name, sizeof(le.name), "%s", nm);
-            free_string(&nm);
+            free_cstring(nm);
         }
         le.ipn = prj_get_ipn(selected_prj);
         snprintf(le.version, sizeof(le.version), "%s", selected_version);

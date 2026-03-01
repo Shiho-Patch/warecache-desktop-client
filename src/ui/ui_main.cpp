@@ -66,6 +66,11 @@ bool root_view(DataCache*** cache, WCSettings* settings, struct fonts_t fonts, b
   		login_popup(*cache, settings, &is_logged_in);
     	// Initialize right after logging in, don't need to duplicate
     	if( is_logged_in ) {
+			/* Try loading local cache first for faster startup */
+			std::string cache_path = settings->get_cache_path();
+			if (!cache_path.empty()) {
+				cache_load_from_file(*cache, cache_path.c_str());
+			}
 	   		/* Initialize data cache */
 			if ( !init_cache(*cache) ) {
 				y_log_message(Y_LOG_LEVEL_WARNING, "Was not able to initialize the datacache. Check your "

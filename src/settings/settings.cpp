@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <cstdlib>
 #include <filesystem>
 #include <settings/settings.h>
 #include <toml++/toml.hpp>
@@ -187,6 +189,55 @@ uint16_t WCSettings::get_log_level(){
 
 uint32_t WCSettings::get_log_output(){
     return this->log.output;
+}
+
+std::string WCSettings::get_cache_path() {
+	if (this->server.address.empty() || this->user.username.empty()) {
+		return "";
+	}
+
+	std::filesystem::path cache_dir;
+#if defined(_WIN32)
+	const char* local_app_data = std::getenv("LOCALAPPDATA");
+	if (local_app_data) {
+		cache_dir = std::filesystem::path(local_app_data) / "warecache";
+	} else {
+		return "";
+	}
+#elif defined(__APPLE__)
+	const char* home = std::getenv("HOME");
+	if (home) {
+		cache_dir = std::filesystem::path(home) / "Library" / "Caches" / "warecache";
+	} else {
+		return "";
+	}
+#else
+	const char* xdg_cache = std::getenv("XDG_CACHE_HOME");
+	if (xdg_cache && xdg_cache[0] != '\0') {
+		cache_dir = std::filesystem::path(xdg_cache) / "warecache";
+	} else {
+		const char* home = std::getenv("HOME");
+		if (home) {
+			cache_dir = std::filesystem::path(home) / ".cache" / "warecache";
+		} else {
+			return "";
+		}
+	}
+#endif
+
+	/* Sanitize server address for use as directory name */
+	std::string sanitized_addr = this->server.address;
+	for (char& c : sanitized_addr) {
+		if (c == '/' || c == '\\' || c == ':' || c == '*' ||
+		    c == '?' || c == '"' || c == '<' || c == '>' || c == '|') {
+			c = '_';
+		}
+	}
+
+	std::string server_dir = sanitized_addr + "_" + std::to_string(this->server.port);
+	cache_dir = cache_dir / server_dir / this->user.username / "cache.json";
+
+	return cache_dir.string();
 }
 
 ConfigFfi WCSettings::get_server_cfg(){

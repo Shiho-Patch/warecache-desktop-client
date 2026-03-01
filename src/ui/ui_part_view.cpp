@@ -1082,10 +1082,10 @@ static void partinfo_tab(DataCache** cache, PartTabObj* tab) {
 					ImGui::Text("%lu", quantity);
 
 					free_string(sensor_serial);
-					free_sensor( sensors[i] );
 				}
 				ImGui::EndTable();
 			}
+			free_sensor_vec(sensors, nsensors);
 		}
 		else {
 			ImGui::Text("No Sensors Found");
